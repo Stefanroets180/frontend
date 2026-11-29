@@ -88,6 +88,7 @@ interface TaxYearSummary {
   qualifyingCurrentExpenseCents: number;
   capitalOrAllowanceReviewCents: number;
   uncategorizedExpenseCents: number;
+  vatRemovedCents?: number;
   dataQualityWarnings: string[];
 }
 
@@ -983,6 +984,7 @@ export default function TaxSummaryPage() {
     qualifyingCurrentExpenseCents: allTaxSummaries.reduce((sum, s) => sum + (s.qualifyingCurrentExpenseCents || 0), 0),
     capitalOrAllowanceReviewCents: allTaxSummaries.reduce((sum, s) => sum + (s.capitalOrAllowanceReviewCents || 0), 0),
     uncategorizedExpenseCents: allTaxSummaries.reduce((sum, s) => sum + (s.uncategorizedExpenseCents || 0), 0),
+    vatRemovedCents: allTaxSummaries.reduce((sum, s) => sum + (s.vatRemovedCents || 0), 0),
     dataQualityWarnings: allTaxSummaries.flatMap(s => s.dataQualityWarnings || []),
     distanceSource: "Combined",
   } : null;
@@ -1300,6 +1302,23 @@ export default function TaxSummaryPage() {
                       </div>
                       <div className="space-y-2">
                         <span className="text-sm font-medium dark:text-gray-300">Maintenance Borne By: Self (Sole Proprietor)</span>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            id="vat-registered"
+                            checked={editingProfile.taxpayerVatRegistered || false}
+                            onChange={(e) => setEditingProfile({ ...editingProfile, taxpayerVatRegistered: e.target.checked })}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                          />
+                          <label htmlFor="vat-registered" className="text-sm font-medium dark:text-gray-300">
+                            VAT registered
+                          </label>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          If registered, the VAT included in qualifying running costs is excluded from the deduction.
+                        </p>
                       </div>
                     </>
                   ) : (
@@ -2089,9 +2108,19 @@ export default function TaxSummaryPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.qualifyingCurrentExpenseCents ? formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.qualifyingCurrentExpenseCents || 0) / 100) : 'N/A'}</div>
+                {((viewMode === 'individual' ? taxSummary : combinedSummary)?.vatRemovedCents ?? 0) > 0 && (
+                  <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                    VAT removed from running costs: {formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.vatRemovedCents ?? 0) / 100)}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground mt-1">
                   {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Classified as qualifying' : 'Tax-deductible'}
                 </p>
+                {((viewMode === 'individual' ? taxSummary : combinedSummary)?.vatRemovedCents ?? 0) > 0 && (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    VAT is only claimable with valid tax invoices
+                  </p>
+                )}
               </CardContent>
             </Card>
 
