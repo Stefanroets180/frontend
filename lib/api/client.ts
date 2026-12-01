@@ -75,7 +75,7 @@ async function handleAuthError(res: Response, url: string): Promise<never> {
       `[API] 404 for ${url}. Backend endpoint may not exist or backend needs restart.`
     );
   }
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('role');
     localStorage.removeItem('org_mode');

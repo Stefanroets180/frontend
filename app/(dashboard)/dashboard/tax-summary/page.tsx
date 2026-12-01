@@ -223,10 +223,13 @@ export default function TaxSummaryPage() {
 
   // Fetch Acquisition Facts after vehicleTaxProfile has loaded and recipientUserId is available
   useEffect(() => {
-    if (selectedVehicleId && vehicleTaxProfile?.recipientUserId) {
+    if (selectedVehicleId && vehicleTaxProfile?.taxpayerType === 'SOLE_PROPRIETOR' && vehicleTaxProfile?.recipientUserId) {
       fetchAcquisitionFacts();
+    } else {
+      // Clear acquisition facts if not SOLE_PROPRIETOR
+      setAcquisitionFacts(null);
     }
-  }, [selectedVehicleId, vehicleTaxProfile?.recipientUserId]);
+  }, [selectedVehicleId, vehicleTaxProfile?.taxpayerType, vehicleTaxProfile?.recipientUserId]);
 
   const fetchVehicles = async () => {
     setLoading(true);
