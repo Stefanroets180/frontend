@@ -1247,7 +1247,7 @@ export default function TaxSummaryPage() {
                     <SelectItem value="TRACKING_ONLY">Tracking Only / No Tax Claim</SelectItem>
                     <SelectItem value="EMPLOYEE">Employee</SelectItem>
                     <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor / Self-employed</SelectItem>
-                    <SelectItem value="COMPANY">Company</SelectItem>
+                    {!isSoloMode && <SelectItem value="COMPANY">Company</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>

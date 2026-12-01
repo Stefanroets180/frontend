@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 import { api } from "@/lib/api/client";
 import { Vehicle, FuelType } from "@/lib/types/database";
+import { useAuth } from "@/lib/contexts/auth-context";
 
 interface TaxProfile {
   id?: string;
@@ -41,6 +42,7 @@ export default function EditVehiclePage() {
   const [taxProfile, setTaxProfile] = useState<TaxProfile | null>(null);
   const [savingTaxProfile, setSavingTaxProfile] = useState(false);
   const [showTaxProfileSection, setShowTaxProfileSection] = useState(false);
+  const { isSoloMode } = useAuth();
   
   const [formData, setFormData] = useState({
     make: "",
@@ -689,7 +691,7 @@ export default function EditVehiclePage() {
                     <SelectContent>
                       <SelectItem value="EMPLOYEE">Employee</SelectItem>
                       <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor</SelectItem>
-                      <SelectItem value="COMPANY">Company</SelectItem>
+                      {!isSoloMode && <SelectItem value="COMPANY">Company</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
