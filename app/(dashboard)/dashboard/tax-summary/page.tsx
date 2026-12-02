@@ -111,6 +111,7 @@ interface TaxCalculationResult {
 
 interface TaxComparisonResponse {
   results: Record<string, TaxCalculationResult>;
+  dataQualityWarnings?: string[];
 }
 
 export default function TaxSummaryPage() {
@@ -126,6 +127,7 @@ export default function TaxSummaryPage() {
   const [comparisonResults, setComparisonResults] = useState<TaxCalculationResult[]>([]);
   const [vehicleComparisonResults, setVehicleComparisonResults] = useState<Record<string, TaxCalculationResult[]>>({});
   const [selectedMethodPerVehicle, setSelectedMethodPerVehicle] = useState<Record<string, string>>({});
+  const [comparisonWarnings, setComparisonWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [comparisonLoading, setComparisonLoading] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
@@ -786,6 +788,7 @@ export default function TaxSummaryPage() {
   };
 
   const fetchComparisonResults = async (preferredMethod?: string, silent?: boolean) => {
+    setComparisonWarnings([]);
     if (!selectedVehicleId || !selectedTaxYear) return;
 
     console.log("=== Fetching comparison results for vehicle:", selectedVehicleId, "===");
@@ -799,6 +802,8 @@ export default function TaxSummaryPage() {
       if (response.ok) {
         const data: TaxComparisonResponse = await response.json();
         console.log("Comparison response:", data);
+        // Store comparison warnings
+        setComparisonWarnings(data.dataQualityWarnings || []);
         // Map camelCase response keys to SCREAMING_SNAKE_CASE enum names
         const keyToEnum: Record<string, string> = {
           actualCosts: 'ACTUAL_COSTS',
@@ -850,11 +855,14 @@ export default function TaxSummaryPage() {
         }
       } else if (response.status === 404) {
         // No tax profile exists for this vehicle
+        setComparisonWarnings([]);
         if (!silent) setError("A tax profile is required to compare tax calculation methods. Please set up a tax profile for this vehicle first.");
       } else {
+        setComparisonWarnings([]);
         if (!silent) setError("Failed to fetch tax comparison results");
       }
     } catch (err) {
+      setComparisonWarnings([]);
       if (!silent) setError("Failed to fetch tax comparison results");
     } finally {
       setComparisonLoading(false);
@@ -1902,8 +1910,8 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Data Quality Banner */}
-      {((viewMode === 'individual' && taxSummary) || (viewMode === 'combined' && combinedSummary)) &&
-       ((viewMode === 'individual' ? taxSummary : combinedSummary)?.dataQualityWarnings?.length || 0) > 0 && (
+      {((viewMode === 'individual' && (taxSummary || comparisonWarnings.length > 0)) || (viewMode === 'combined' && combinedSummary)) &&
+       ((viewMode === 'individual' ? (taxSummary?.dataQualityWarnings?.length || 0) + comparisonWarnings.length : combinedSummary?.dataQualityWarnings?.length || 0) > 0) && (
         <Card className="border-orange-200 bg-orange-50">
           <CardContent className="pt-6">
             <div className="flex items-start gap-3">
@@ -1911,9 +1919,22 @@ export default function TaxSummaryPage() {
               <div className="flex-1">
                 <h3 className="font-semibold text-orange-900">Data Quality Warnings</h3>
                 <ul className="mt-2 space-y-1 text-sm text-orange-800">
-                  {(viewMode === 'individual' ? taxSummary : combinedSummary)?.dataQualityWarnings?.map((warning, index) => (
-                    <li key={index}>• {transformWarningForTrackingOnly(warning)}</li>
-                  ))}
+                  {viewMode === 'individual' ? (
+                    <>
+                      {taxSummary?.dataQualityWarnings?.map((warning, index) => (
+                        <li key={`summary-${index}`}>• {transformWarningForTrackingOnly(warning)}</li>
+                      ))}
+                      {comparisonWarnings
+                        .filter(w => !taxSummary?.dataQualityWarnings?.includes(w))
+                        .map((warning, index) => (
+                          <li key={`comparison-${index}`}>• {transformWarningForTrackingOnly(warning)}</li>
+                        ))}
+                    </>
+                  ) : (
+                    combinedSummary?.dataQualityWarnings?.map((warning, index) => (
+                      <li key={index}>• {transformWarningForTrackingOnly(warning)}</li>
+                    ))
+                  )}
                 </ul>
                 {/* Odometer drift warning for ALL users */}
                 {(viewMode === 'individual' ? taxSummary : combinedSummary)?.dataQualityWarnings?.some(w => w.includes('odometer drift')) && (
