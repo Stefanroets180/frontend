@@ -1236,7 +1236,7 @@ export default function TaxSummaryPage() {
                       newProfile.compensationType = undefined;
                       newProfile.isCompanyProvidedVehicle = false;
                       // Set default calculation method to ACTUAL_COSTS if current is not eligible for Sole Proprietor
-                      if (newProfile.defaultCalculationMethod === 'SIMPLIFIED_REIMBURSIVE') {
+                      if (newProfile.defaultCalculationMethod === 'SIMPLIFIED_REIMBURSIVE' || newProfile.defaultCalculationMethod === 'SARS_COST_SCALE' || !newProfile.defaultCalculationMethod) {
                         newProfile.defaultCalculationMethod = 'ACTUAL_COSTS';
                       }
                     }
@@ -1386,10 +1386,7 @@ export default function TaxSummaryPage() {
                         <SelectItem value="SIMPLIFIED_REIMBURSIVE">Simplified Reimbursive (SARS Prescribed Rate)</SelectItem>
                       )}
                       {editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && (
-                        <>
-                          <SelectItem value="ACTUAL_COSTS">Actual Costs</SelectItem>
-                          <SelectItem value="SARS_COST_SCALE">SARS Cost Scale</SelectItem>
-                        </>
+                        <SelectItem value="ACTUAL_COSTS">Actual Costs</SelectItem>
                       )}
                       {editingProfile.taxpayerType === 'COMPANY' && (
                         <SelectItem value="ACTUAL_COSTS">Actual Costs</SelectItem>
