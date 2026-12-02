@@ -218,6 +218,9 @@ export default function TaxSummaryPage() {
     if (viewMode === 'combined') {
       fetchAllTaxSummaries();
     } else if (selectedVehicleId) {
+      // Clear comparison data from previous vehicle
+      setComparisonResults([]);
+      setComparisonWarnings([]);
       fetchTaxSummary();
       fetchVehicleTaxProfile();
     }
