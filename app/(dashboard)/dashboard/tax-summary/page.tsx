@@ -226,6 +226,13 @@ export default function TaxSummaryPage() {
     }
   }, [selectedVehicleId, selectedTaxYear, viewMode, authLoading]);
 
+  useEffect(() => {
+    if (viewMode !== 'individual') return;
+    if (!selectedVehicleId || !vehicleTaxProfile) return;
+    if (vehicleTaxProfile.vehicleId !== selectedVehicleId) return;
+    fetchComparisonResults(undefined, true);
+  }, [vehicleTaxProfile?.id, vehicleTaxProfile?.vehicleId, selectedVehicleId, selectedTaxYear, viewMode]);
+
   // Fetch Acquisition Facts after vehicleTaxProfile has loaded and recipientUserId is available
   useEffect(() => {
     if (selectedVehicleId && vehicleTaxProfile?.taxpayerType === 'SOLE_PROPRIETOR' && vehicleTaxProfile?.recipientUserId) {
