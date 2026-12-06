@@ -48,6 +48,7 @@ import { useTyreRotationWarnings } from "@/lib/hooks/use-tyre-rotation-warnings"
 import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
 import { useMissingReceipts } from "@/lib/hooks/use-missing-receipts";
 import { useOdometerDriftAlerts, OdometerDriftAlert } from "@/lib/hooks/use-odometer-drift-alerts";
+import { RecurringOdometerAlerts, useRecurringOdometerAlerts } from "@/components/dashboard/recurring-odometer-alerts";
 import {
   TyreRotationWarning,
   getTyreRotationStatusColor,
@@ -394,6 +395,8 @@ export function DashboardHeader({
     refreshAlerts: refreshOdometerDriftAlerts,
     checkAllVehicles: checkAllOdometerDrift,
   } = useOdometerDriftAlerts();
+  // OPEN-ITEMS 40: recurring trips guessed > 650 km past the last real reading
+  const { alerts: recurringOdometerAlerts, refresh: refreshRecurringOdometerAlerts } = useRecurringOdometerAlerts();
 
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
@@ -450,7 +453,7 @@ export function DashboardHeader({
     expiryCounts.upcomingCount +
     (tyreWarningCount - tyreCriticalCount);
   const totalMissingReceipts = missingReceipts.length;
-  const totalOdometerDriftAlerts = odometerDriftAlerts.length;
+  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length;
   const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts;
 
   // Check for critical items
@@ -888,7 +891,7 @@ export function DashboardHeader({
                       </Button>
                     </div>
                     <div className="flex-1 max-h-[400px] overflow-y-auto p-2">
-                      {odometerDriftAlerts.length === 0 ? (
+                      {odometerDriftAlerts.length === 0 && recurringOdometerAlerts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-8 text-center">
                           <div className="p-3 rounded-full bg-muted mb-3">
                             <Check className="h-6 w-6 text-muted-foreground" />
@@ -900,6 +903,14 @@ export function DashboardHeader({
                         </div>
                       ) : (
                         <div className="space-y-2">
+                          <RecurringOdometerAlerts
+                            alerts={recurringOdometerAlerts}
+                            onSaved={async () => {
+                              await refreshRecurringOdometerAlerts();
+                              await refreshOdometerDriftAlerts();
+                            }}
+                          />
+
                           {odometerDriftAlerts.map((alert) => (
                             <div
                               key={alert.id}

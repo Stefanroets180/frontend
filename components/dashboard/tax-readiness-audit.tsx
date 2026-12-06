@@ -352,7 +352,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
     }
     if (v.readingType === OdometerReadingType.OPENING) {
       vehicleVerifications[v.vehicleId].opening = v;
-    } else {
+    } else if (v.readingType === OdometerReadingType.CLOSING) {
       vehicleVerifications[v.vehicleId].closing = v;
     }
   });
