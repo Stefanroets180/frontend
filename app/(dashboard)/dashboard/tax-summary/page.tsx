@@ -919,6 +919,7 @@ export default function TaxSummaryPage() {
         taxYear: backendTaxYear,
         organizationId: user?.organizationId,
         calculationMethod: toBackendCalculationMethod(overrideMethod || selectedMethod), // Use backend enum value
+        format: 'EXCEL', // OPEN-ITEMS 37: backend requires format (missing -> HTTP 500)
       };
 
       const response = await apiFetch(endpoint, {
@@ -1235,7 +1236,7 @@ export default function TaxSummaryPage() {
                         The date you originally purchased or acquired this vehicle. This is used to calculate the 7-year wear-and-tear period for Section 8(1)(b) travel allowance deductions.
                       </p>
                     ) : (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">When this vehicle was first used for business purposes. Auto-populated from first business trip: {editingProfile.datePlacedInBusinessUse || 'Not set'}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">When this vehicle was first used for business purposes. Filled in from the first business trip only when the profile is first created - check it if your first business trip changes (wear-and-tear is counted from this date).</p>
                     )}
                   </div>
                 </>
