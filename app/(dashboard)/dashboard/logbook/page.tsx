@@ -48,6 +48,9 @@ type TripRow = Trip & {
   vehicle: { registration: string; make: string; model: string };
 };
 
+// Generated recurring trips are saved as UNCLASSIFIED until the user confirms them (OPEN-ITEMS 36)
+const needsConfirmation = (purpose: unknown) => purpose === "UNCLASSIFIED";
+
 const emptySummary = {
   totalKm: 0,
   businessKm: 0,
@@ -73,7 +76,7 @@ export default function LogbookPage() {
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedVehicle, setSelectedVehicle] = useState<string>("");
   const [filterPurpose, setFilterPurpose] = useState<
-    "all" | "BUSINESS" | "PRIVATE"
+    "all" | "BUSINESS" | "PRIVATE" | "UNCLASSIFIED"
   >("all");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [trips, setTrips] = useState<TripRow[]>([]);
@@ -488,7 +491,11 @@ export default function LogbookPage() {
       ? [
           {
             label:
-              filterPurpose === "BUSINESS" ? "Business only" : "Private only",
+              filterPurpose === "BUSINESS"
+                ? "Business only"
+                : filterPurpose === "UNCLASSIFIED"
+                  ? "Needs confirmation only"
+                  : "Private only",
             tone:
               filterPurpose === "BUSINESS"
                 ? ("success" as const)
@@ -675,6 +682,7 @@ export default function LogbookPage() {
                 <SelectItem value="all">All Trips</SelectItem>
                 <SelectItem value="BUSINESS">Business Only</SelectItem>
                 <SelectItem value="PRIVATE">Private Only</SelectItem>
+                <SelectItem value="UNCLASSIFIED">Needs confirmation</SelectItem>
               </SelectContent>
             </Select>
             <Select value={selectedVehicle} onValueChange={setSelectedVehicle} name="selectedVehicle">
@@ -769,7 +777,9 @@ export default function LogbookPage() {
                 "overflow-hidden relative",
                 trip.purpose === "BUSINESS"
                   ? "border-l-4 border-l-primary"
-                  : "border-l-4 border-l-amber-500",
+                  : needsConfirmation(trip.purpose)
+                    ? "border-l-4 border-l-sky-500"
+                    : "border-l-4 border-l-amber-500",
                 trip.isLocked && "border-amber-500/50",
               )}
             >
@@ -797,14 +807,16 @@ export default function LogbookPage() {
                         "text-xs",
                         trip.purpose === "PRIVATE" &&
                           "bg-amber-500/20 text-amber-500 hover:bg-amber-500/30",
+                        needsConfirmation(trip.purpose) &&
+                          "bg-sky-500/20 text-sky-500 hover:bg-sky-500/30",
                       )}
                     >
                       {trip.purpose === "BUSINESS" ? (
                         <Briefcase className="h-3 w-3 mr-1" />
-                      ) : (
+                      ) : needsConfirmation(trip.purpose) ? null : (
                         <Palmtree className="h-3 w-3 mr-1" />
                       )}
-                      {trip.purpose}
+                      {needsConfirmation(trip.purpose) ? "NEEDS CONFIRMATION" : trip.purpose}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
                       {new Date(trip.tripDate).toLocaleDateString("en-ZA", {
