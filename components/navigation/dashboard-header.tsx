@@ -863,10 +863,34 @@ export function DashboardHeader({
                 </TabsContent>
 
                 <TabsContent value="odometer" className="m-0 h-full">
-                  <div className="flex flex-col h-full">
+                  {/* Two separate parts: recurring-trip logbook (OPEN-ITEMS 40) and expense odometer drift */}
+                  <div className="flex flex-col h-full max-h-[460px] overflow-y-auto">
                     <div className="flex items-center justify-between px-2 py-1 border-b border-border">
+                      <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                        Recurring Trips - real odometer needed ({recurringOdometerAlerts.length})
+                      </p>
+                    </div>
+                    <div className="p-2">
+                      {recurringOdometerAlerts.length === 0 ? (
+                        <p className="text-xs text-muted-foreground px-1 py-2">
+                          No recurring trips need a real odometer reading.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          <RecurringOdometerAlerts
+                            alerts={recurringOdometerAlerts}
+                            onSaved={async () => {
+                              await refreshRecurringOdometerAlerts();
+                              await refreshOdometerDriftAlerts();
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between px-2 py-1 border-y border-border">
                       <p className="text-xs font-medium text-purple-600 dark:text-purple-400">
-                        Odometer Drift Alerts ({odometerDriftAlerts.length})
+                        Odometer Drift (expenses) ({odometerDriftAlerts.length})
                       </p>
                       <Button
                         variant="ghost"
@@ -890,9 +914,9 @@ export function DashboardHeader({
                         {isCheckingOdometer ? 'Checking...' : 'Check All'}
                       </Button>
                     </div>
-                    <div className="flex-1 max-h-[400px] overflow-y-auto p-2">
-                      {odometerDriftAlerts.length === 0 && recurringOdometerAlerts.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <div className="p-2">
+                      {odometerDriftAlerts.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-6 text-center">
                           <div className="p-3 rounded-full bg-muted mb-3">
                             <Check className="h-6 w-6 text-muted-foreground" />
                           </div>
@@ -903,14 +927,6 @@ export function DashboardHeader({
                         </div>
                       ) : (
                         <div className="space-y-2">
-                          <RecurringOdometerAlerts
-                            alerts={recurringOdometerAlerts}
-                            onSaved={async () => {
-                              await refreshRecurringOdometerAlerts();
-                              await refreshOdometerDriftAlerts();
-                            }}
-                          />
-
                           {odometerDriftAlerts.map((alert) => (
                             <div
                               key={alert.id}
