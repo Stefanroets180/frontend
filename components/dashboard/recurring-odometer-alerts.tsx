@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Car } from 'lucide-react'
+import { AlertTriangle, Car, Check, ExternalLink, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -122,11 +122,166 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
           {errors[item.vehicleId] && (
             <p className="text-xs text-destructive">{errors[item.vehicleId]}</p>
           )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs"
+            onClick={() => (window.location.href = `/dashboard/logbook?vehicleId=${item.vehicleId}`)}
+          >
+            <ExternalLink className="h-3 w-3 mr-1" />
+            Open in Logbook
+          </Button>
           <p className="text-[11px] text-muted-foreground">
             Unconfirmed generated trips since your last real reading are recalculated to end at this reading.
           </p>
         </div>
       ))}
     </>
+  )
+}
+
+interface RecurringOdometerBannerProps {
+  selectedVehicleId: string
+  labelFor: (vehicleId: string) => string | undefined
+  onSelectVehicle: (vehicleId: string) => void
+  onChanged: () => Promise<void> | void
+}
+
+/**
+ * Logbook page: own place to fix the recurring-trip odometer (separate from Odometer Drift (expenses) on the
+ * vehicle page). Shows by itself while the alert is active.
+ */
+export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectVehicle, onChanged }: RecurringOdometerBannerProps) {
+  const { alerts, refresh } = useRecurringOdometerAlerts()
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [savedMessage, setSavedMessage] = useState('')
+
+  useEffect(() => {
+    setValue('')
+    setError('')
+    setSavedMessage('')
+  }, [selectedVehicleId])
+
+  const current = alerts.find((a) => a.vehicleId === selectedVehicleId)
+  const others = alerts.filter((a) => a.vehicleId !== selectedVehicleId)
+
+  if (!current && others.length === 0 && !savedMessage) {
+    return null
+  }
+
+  const name = (a: RecurringOdometerAlert) => labelFor(a.vehicleId) || a.vehicleRegistration
+
+  const reload = async () => {
+    setRefreshing(true)
+    try {
+      await refresh()
+      await onChanged()
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  const save = async () => {
+    if (!current) return
+    const reading = parseInt(value, 10)
+    if (isNaN(reading) || reading <= 0) {
+      setError('Enter the odometer reading shown in the car (km)')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      const res = await api.post(`/vehicles/${current.vehicleId}/real-odometer?odometerReading=${reading}`, {})
+      const recalculated = (res as unknown as { data?: { generatedTripsRecalculated?: number } })?.data?.generatedTripsRecalculated
+      setValue('')
+      setSavedMessage(
+        `Real odometer ${reading.toLocaleString()} km saved` +
+          (typeof recalculated === 'number' ? ` - ${recalculated} unconfirmed generated trip(s) recalculated to end at it.` : '.')
+      )
+      await refresh()
+      await onChanged()
+    } catch (err) {
+      const message = (err as { message?: string })?.message
+      setError(message || 'The reading was not accepted - please check it')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {savedMessage && (
+        <div className="flex items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 p-3 text-xs">
+          <Check className="h-4 w-4 text-green-600" />
+          <span>{savedMessage}</span>
+        </div>
+      )}
+
+      {current && (
+        <div className="space-y-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <p className="text-sm font-semibold">Recurring Trips - real odometer needed</p>
+            </div>
+            <Button variant="ghost" size="sm" className="h-7 text-xs" disabled={refreshing} onClick={reload}>
+              <RefreshCw className={`h-3 w-3 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            The recurring trips for {name(current)} have guessed {current.guessedKm.toLocaleString()} km since your
+            last real reading ({current.lastRealReference.toLocaleString()} km) - more than the {current.limitKm} km
+            limit. The guessed trips now end at {current.guessedOdometer.toLocaleString()} km, but that is only an
+            estimate.
+          </p>
+          <p className="text-xs">
+            <span className="font-medium">To fix it:</span> look at the odometer in your car, type the reading below and
+            click Save reading. It cannot be lower than {current.lastRealReference.toLocaleString()} km.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The unconfirmed generated trips (NEEDS CONFIRMATION) since your last real reading are recalculated so they
+            end exactly at your reading. Trips you entered or confirmed are not changed. This is separate from Odometer
+            Drift (expenses) on the vehicle page - do not use Recalculate Odometer for this.
+          </p>
+          <div className="flex gap-2">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={current.lastRealReference}
+              placeholder={`Real odometer, e.g. ${current.guessedOdometer.toLocaleString()}`}
+              className="h-9 text-sm"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+            <Button size="sm" className="h-9" disabled={saving} onClick={save}>
+              {saving ? 'Saving...' : 'Save reading'}
+            </Button>
+          </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+        </div>
+      )}
+
+      {others.map((a) => (
+        <div
+          key={`recurring-banner-${a.vehicleId}`}
+          className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <p className="text-xs">
+              <span className="font-medium">{name(a)}</span>: recurring trips have guessed{' '}
+              {a.guessedKm.toLocaleString()} km past the last real reading - a real odometer reading is needed.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => onSelectVehicle(a.vehicleId)}>
+            Select vehicle
+          </Button>
+        </div>
+      ))}
+    </div>
   )
 }

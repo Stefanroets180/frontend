@@ -38,7 +38,6 @@ export default function EditVehiclePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
-  const [initialOdometer, setInitialOdometer] = useState<number | null>(null); // OPEN-ITEMS 40
   const [showDriftWarning, setShowDriftWarning] = useState(fromOdometerDrift);
   const [taxProfile, setTaxProfile] = useState<TaxProfile | null>(null);
   const [savingTaxProfile, setSavingTaxProfile] = useState(false);
@@ -90,7 +89,6 @@ export default function EditVehiclePage() {
           "PETROL_UNLEADED_95": "PETROL",
         };
         const fuelCategory = fuelTypeToCategory[data.fuelType || ""] || data.fuelType || "";
-        setInitialOdometer(data.currentOdometer ?? null);
         
         setFormData({
           make: data.make || "",
@@ -219,16 +217,6 @@ export default function EditVehiclePage() {
       };
 
       await api.put(`/vehicles/${vehicleId}`, updateData);
-      // OPEN-ITEMS 40: a changed "Current Odometer" is the car's real reading (the vehicle update itself ignores it)
-      const typedOdometer = parseInt(formData.currentOdometer);
-      if (!isNaN(typedOdometer) && typedOdometer !== initialOdometer) {
-        try {
-          await api.post(`/vehicles/${vehicleId}/real-odometer?odometerReading=${typedOdometer}`, {});
-        } catch (odometerError) {
-          alert(`Vehicle saved, but the odometer reading was not accepted: ${(odometerError as { message?: string })?.message || "please check the reading"}`);
-          return;
-        }
-      }
       router.push("/dashboard/vehicles");
     } catch (error) {
       console.error("Error updating vehicle:", error);
@@ -250,7 +238,6 @@ export default function EditVehiclePage() {
     setRecalculating(true);
     try {
       const { data } = await api.post(`/vehicles/${vehicleId}/recalculate-odometer`, {});
-      setInitialOdometer(data.currentOdometer ?? null);
       setVehicle(data);
       setFormData(prev => ({
         ...prev,

@@ -36,6 +36,7 @@ import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-coll
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/lib/contexts/auth-context";
+import { RecurringOdometerBanner } from "@/components/dashboard/recurring-odometer-alerts";
 
 // Helper to format vehicle label same as dashboard
 function vehicleLabel(v: Vehicle): string {
@@ -436,6 +437,14 @@ export default function LogbookPage() {
     loadTrips();
   }, [selectedVehicle]);
 
+  // "Open in Logbook" from the Recurring Trips alert: /dashboard/logbook?vehicleId=...
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.search).get("vehicleId");
+    if (fromLink) {
+      setSelectedVehicle(fromLink);
+    }
+  }, []);
+
   const filteredTrips = trips.filter((trip) => {
     if (filterPurpose !== "all" && trip.purpose !== filterPurpose) return false;
     return true;
@@ -557,6 +566,16 @@ export default function LogbookPage() {
 
       {/* Content */}
       <div className="space-y-6">
+        {/* Recurring Trips - real odometer needed (OPEN-ITEMS 40) - own place, separate from Odometer Drift */}
+        <RecurringOdometerBanner
+          selectedVehicleId={selectedVehicle}
+          labelFor={(id) => {
+            const v = vehicles.find((x) => x.id === id);
+            return v ? vehicleLabel(v) : undefined;
+          }}
+          onSelectVehicle={setSelectedVehicle}
+          onChanged={loadTrips}
+        />
         <div className="flex justify-end">
           {!isLoadingPermissions && canExportTrips() && (
             <TripExportDialog
