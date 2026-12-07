@@ -1064,7 +1064,7 @@ function ReadingCard({
                   ? OdometerReadingType.OPENING
                   : OdometerReadingType.CLOSING;
                 router.push(
-                  `/dashboard/odometer-verification?vehicleId=${vehicleId}&type=${readingType}`,
+                  `/dashboard/odometer-verification?vehicleId=${vehicleId}&type=${readingType}&taxYear=${taxYear}`,
                 );
               }}
             >

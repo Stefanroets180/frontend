@@ -16,6 +16,9 @@ function OdometerVerificationContent() {
   const searchParams = useSearchParams()
   const vehicleId = searchParams.get('vehicleId')
   const typeParam = searchParams.get('type')
+  // OPEN-ITEMS 31: tax year (START year, e.g. 2026 for 2026/27) passed by Tax Readiness
+  const taxYearParam = searchParams.get('taxYear')
+  const taxYear = taxYearParam && /^\d{4}$/.test(taxYearParam) ? Number(taxYearParam) : undefined
 
   const readingType =
     typeParam === 'CLOSING' ? OdometerReadingType.CLOSING : OdometerReadingType.OPENING
@@ -84,6 +87,7 @@ function OdometerVerificationContent() {
           vehicleReg={vehicle.reg}
           readingType={readingType}
           lastKnownOdometer={vehicle.lastOdometer}
+          taxYear={taxYear}
         />
       </div>
     </div>

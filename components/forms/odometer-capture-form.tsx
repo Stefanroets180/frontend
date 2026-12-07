@@ -29,6 +29,8 @@ interface OdometerCaptureFormProps {
   vehicleReg: string
   readingType: OdometerReadingType
   lastKnownOdometer?: number
+  /** SARS tax year START year chosen in Tax Readiness (e.g. 2026 for 2026/27); falls back to today's tax year */
+  taxYear?: number
 }
 
 interface GpsPosition {
@@ -52,7 +54,8 @@ export function OdometerCaptureForm({
   vehicleId,
   vehicleReg,
   readingType,
-  lastKnownOdometer = 0
+  lastKnownOdometer = 0,
+  taxYear
 }: OdometerCaptureFormProps) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -71,7 +74,9 @@ export function OdometerCaptureForm({
   const [showCropModal, setShowCropModal] = useState(false)
   const [originalImageFile, setOriginalImageFile] = useState<File | null>(null)
 
-  const { currentTaxYear } = getTaxYearReadingWindow()
+  // OPEN-ITEMS 31: save the reading under the tax year selected in Tax Readiness (not always today's tax year)
+  const { currentTaxYear: windowTaxYear } = getTaxYearReadingWindow()
+  const currentTaxYear = taxYear ?? windowTaxYear
 
   // Get GPS position
   const getGpsPosition = useCallback((): Promise<GpsPosition | null> => {

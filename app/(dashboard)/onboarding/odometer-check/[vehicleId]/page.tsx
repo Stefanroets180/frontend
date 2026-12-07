@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { AlertCircle, Camera, CheckCircle2, Shield } from "lucide-react"
 import { apiFormFetch } from "@/lib/api/client"
+import { getSATaxYear } from "@/lib/types/database"
 import { ImageCropModal } from "@/components/ui/image-crop-modal"
 import { processReceiptImage, validateImageFile } from "@/lib/utils/image-converter"
 
@@ -82,7 +83,8 @@ export default function OdometerCheckPage() {
     setIsLoading(true)
 
     try {
-      const currentTaxYear = new Date().getFullYear()
+      // OPEN-ITEMS 31: SARS tax year (1 March - last day of February), START year - not the calendar year
+      const currentTaxYear = getSATaxYear()
       console.log("[Odometer Submit] Tax year:", currentTaxYear, "Vehicle:", vehicleId)
 
       const formData = new FormData()
