@@ -26,6 +26,7 @@ import { formatZAR } from "@/lib/utils/currency";
 import { api } from "@/lib/api/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -49,7 +50,22 @@ interface Expense {
   gpsLongitude?: number | null;
   gpsAccuracy?: number | null;
   taxExpenseClassification?: TaxExpenseClassification;
+  amountIncludesVat?: boolean | null; // OPEN-ITEMS 24: false = "No VAT on this slip"
 }
+
+// OPEN-ITEMS 24 (Stefan 7 Dec): categories whose slip carries VAT (same list as the backend VatHelper).
+// Only these show the "No VAT on this slip" switch.
+const VAT_BEARING_CATEGORIES: ExpenseCategory[] = [
+  ExpenseCategory.MECHANIC_SERVICE,
+  ExpenseCategory.MAINTENANCE_TOPUP,
+  ExpenseCategory.TIRES,
+  ExpenseCategory.CAR_WASH,
+  ExpenseCategory.INSURANCE_PREMIUM,
+  ExpenseCategory.VEHICLE_TRACKING,
+  ExpenseCategory.ETOLL_SANRAL,
+  ExpenseCategory.ROADWORTHY,
+  ExpenseCategory.OTHER_FIXED,
+];
 
 export default function ExpenseDetailPage() {
   const params = useParams();
@@ -62,6 +78,7 @@ export default function ExpenseDetailPage() {
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | null>(null);
   const [editingClassification, setEditingClassification] = useState(false);
   const [classificationSaving, setClassificationSaving] = useState(false);
+  const [vatSaving, setVatSaving] = useState(false);
 
   // GPS retroactive entry state
   const [gpsEditing, setGpsEditing] = useState(false);
@@ -91,6 +108,7 @@ export default function ExpenseDetailPage() {
             gpsLongitude: expenseData.fuelLog?.gpsLongitude ?? null,
             gpsAccuracy: expenseData.fuelLog?.gpsAccuracyMeters ?? null,
             taxExpenseClassification: expenseData.taxExpenseClassification,
+            amountIncludesVat: expenseData.amountIncludesVat ?? null,
           });
           // Set receipt image URL if available
           if (expenseData.receiptImageUrl) {
@@ -232,6 +250,23 @@ export default function ExpenseDetailPage() {
     }
   };
 
+  // OPEN-ITEMS 24: "No VAT on this slip" (supplier not VAT-registered) - saved as amountIncludesVat = false
+  const handleNoVatChange = async (noVat: boolean) => {
+    if (!expense) return;
+    setVatSaving(true);
+    try {
+      await api.put(`/expenses/${expenseId}`, {
+        amountIncludesVat: !noVat,
+      });
+      setExpense((prev) => (prev ? { ...prev, amountIncludesVat: !noVat } : prev));
+    } catch (err) {
+      console.error("Failed to update the VAT setting:", err);
+      alert("Failed to update the VAT setting.");
+    } finally {
+      setVatSaving(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="container mx-auto p-4">
@@ -343,6 +378,19 @@ export default function ExpenseDetailPage() {
                 </div>
               )}
             </div>
+            {VAT_BEARING_CATEGORIES.includes(expense.category) && (
+              <div className="flex items-center justify-between py-2 border-b">
+                <Label htmlFor="no-vat-on-slip" className="text-muted-foreground font-normal">
+                  No VAT on this slip
+                </Label>
+                <Switch
+                  id="no-vat-on-slip"
+                  checked={expense.amountIncludesVat === false}
+                  onCheckedChange={handleNoVatChange}
+                  disabled={vatSaving}
+                />
+              </div>
+            )}
             <div className="flex items-center justify-between py-2 border-b">
               <span className="text-muted-foreground">Vehicle</span>
               <span>{expense.vehicleReg}</span>
