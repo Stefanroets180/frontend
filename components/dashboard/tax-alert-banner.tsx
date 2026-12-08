@@ -100,9 +100,9 @@ export function TaxAlertBanner({
 
   const readingType = needsOpening ? OdometerReadingType.OPENING : OdometerReadingType.CLOSING
   const monthName = needsOpening ? 'March' : 'February'
-  const taxYearDisplay = needsOpening 
-    ? `${currentTaxYear}/${currentTaxYear + 1}` 
-    : `${currentTaxYear - 1}/${currentTaxYear}`
+  // currentTaxYear is the START year of the running SARS tax year in both windows: in March the year that just started,
+  // in February the year that ends this month (ROADMAP block 3 - February showed one year too early)
+  const taxYearDisplay = `${currentTaxYear}/${currentTaxYear + 1}`
 
   const handleSnapDashboard = () => {
     router.push(`/dashboard/odometer-verification?vehicleId=${vehicleId}&type=${readingType}`)

@@ -33,3 +33,29 @@ export function getSarsTaxYear() {
     dateRange: `Mar ${startYear} - Feb ${endYear}`,
   };
 }
+
+/** The first SARS tax year the app has data for (START year: 2026 = 2026/27). */
+export const FIRST_TAX_YEAR = 2026
+
+/**
+ * ROADMAP block 3: a calendar date as YYYY-MM-DD in the browser's local time (South Africa), NOT the UTC day of
+ * toISOString() - between 00:00 and 02:00 SA those differ, which dated a record one day early (on 1 March: in the
+ * previous tax year). A date typed into the forms (midnight UTC) gives the same day either way.
+ */
+export function toLocalDateString(d: Date = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/**
+ * SARS tax years (START year, 2026 = 2026/27) the user may choose: the current one from today's date back to 2026/27,
+ * newest first - never a future year (Stefan 8 Dec: from 1 March 2027 the list is 2027/28 (selected) and 2026/27).
+ */
+export function selectableTaxYears(now: Date = new Date()): number[] {
+  const current = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear()
+  const years: number[] = []
+  for (let y = Math.max(current, FIRST_TAX_YEAR); y >= FIRST_TAX_YEAR; y--) years.push(y)
+  return years
+}

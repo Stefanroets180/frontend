@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Briefcase, Palmtree, MapPin, CalendarDays } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, toLocalDateString } from "@/lib/utils";
 import { api, createRecurringTrip } from "@/lib/api/client";
 import { useOdometerMemory } from "@/lib/hooks/useOdometerMemory";
 import { OdometerInput } from "@/components/forms/odometer-input";
@@ -43,7 +43,7 @@ function NewTripContent() {
   // Form state
   const [formData, setFormData] = useState({
     vehicleId: initialVehicleId,
-    tripDate: new Date().toISOString().split("T")[0],
+    tripDate: toLocalDateString(), // local (SA) date, not the UTC day (ROADMAP block 3)
     startTime: "",
     endTime: "",
     startOdometer: "",

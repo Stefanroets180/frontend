@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Car, Calculator, Download, FileText, TrendingUp } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
+import { selectableTaxYears } from "@/lib/utils";
 import { useAuth } from "@/lib/contexts/auth-context";
 
 interface Vehicle {
@@ -61,13 +62,14 @@ export default function TaxSummaryPage() {
   const { user } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
-  const [selectedTaxYear, setSelectedTaxYear] = useState<number>(2026);
+  // START year of the SARS tax year (2026 = 2026/27), the same list as the Tax Summary (ROADMAP block 3)
+  const [selectedTaxYear, setSelectedTaxYear] = useState<number>(() => selectableTaxYears()[0]);
   const [taxProfiles, setTaxProfiles] = useState<VehicleTaxProfile[]>([]);
   const [calculationResults, setCalculationResults] = useState<TaxCalculationResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const taxYears = [2024, 2025, 2026, 2027];
+  const taxYears = selectableTaxYears();
 
   useEffect(() => {
     fetchVehicles();
@@ -113,7 +115,7 @@ export default function TaxSummaryPage() {
     setError(null);
     try {
       const response = await apiFetch(
-        `/api/v1/vehicles/${selectedVehicleId}/tax-profiles/tax-calculations?taxYear=${selectedTaxYear}`
+        `/api/v1/vehicles/${selectedVehicleId}/tax-profiles/tax-calculations?taxYear=${selectedTaxYear + 1}` // backend wants the year the tax year ENDS in
       );
       if (response.ok) {
         const data = await response.json();
@@ -144,7 +146,7 @@ export default function TaxSummaryPage() {
     const effectiveFrom = new Date(p.effectiveFrom);
     const effectiveTo = p.effectiveTo ? new Date(p.effectiveTo) : null;
     const taxYearStart = new Date(selectedTaxYear, 2, 1); // March 1st of tax year
-    const taxYearEnd = new Date(selectedTaxYear + 1, 1, 28); // Feb 28/29 of next year
+    const taxYearEnd = new Date(selectedTaxYear + 1, 2, 0); // last day of February of the next year (28 or 29)
     
     return effectiveFrom <= taxYearEnd && (!effectiveTo || effectiveTo >= taxYearStart);
   });

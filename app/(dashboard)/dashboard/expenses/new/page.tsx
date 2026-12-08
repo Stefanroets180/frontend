@@ -31,6 +31,7 @@ import RecurringExpensesList from '@/components/forms/recurring-expenses-list'
 import { ExpenseCategory, Vehicle } from '@/lib/types/database'
 import { api, apiPostMultipart, createRecurringExpense } from '@/lib/api/client'
 import { useExpiryAlerts } from '@/lib/hooks/use-expiry-alerts'
+import { toLocalDateString } from '@/lib/utils' // expense date = the local (SA) day, not the UTC day (ROADMAP block 3)
 
 const categoryMap: Record<string, ExpenseCategory> = {
   fuel: ExpenseCategory.FUEL_LOG,
@@ -113,8 +114,8 @@ function NewExpenseContent() {
       const dataToSend: Record<string, unknown> = {
         ...expenseData,
         date: expenseData.date instanceof Date 
-          ? expenseData.date.toISOString() 
-          : new Date().toISOString(),
+          ? toLocalDateString(expenseData.date) 
+          : toLocalDateString(),
         totalCost: totalCost,
         amount: totalCost,
         description: expenseData.stationName 
@@ -157,8 +158,8 @@ function NewExpenseContent() {
       
       // Serialize date properly
       const expenseDate = expenseData.date instanceof Date 
-        ? expenseData.date.toISOString() 
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date) 
+        : toLocalDateString()
       
       // Get vehicle registration
       const vehicle = vehicles.find(v => v.id === expenseData.vehicleId)
@@ -200,8 +201,8 @@ function NewExpenseContent() {
       
       // Serialize date properly
       const expenseDate = expenseData.date instanceof Date 
-        ? expenseData.date.toISOString() 
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date) 
+        : toLocalDateString()
       
       // Get vehicle registration
       const vehicle = vehicles.find(v => v.id === expenseData.vehicleId)
@@ -243,8 +244,8 @@ function NewExpenseContent() {
       
       // Serialize date properly
       const expenseDate = expenseData.date instanceof Date 
-        ? expenseData.date.toISOString() 
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date) 
+        : toLocalDateString()
       
       // Get vehicle registration
       const vehicle = vehicles.find(v => v.id === expenseData.vehicleId)
@@ -303,8 +304,8 @@ function NewExpenseContent() {
     try {
       // Serialize date properly
       const expenseDate = data.date instanceof Date
-        ? data.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(data.date)
+        : toLocalDateString()
 
       // Get vehicle registration
       const vehicle = vehicles.find(v => v.id === data.vehicleId)
@@ -352,8 +353,8 @@ function NewExpenseContent() {
 
       // Serialize dates properly
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const coverageStart = expenseData.coverageStartDate instanceof Date
         ? expenseData.coverageStartDate.toISOString()
         : new Date().toISOString()
@@ -434,8 +435,8 @@ function NewExpenseContent() {
 
       // Serialize dates properly
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const subscriptionStart = expenseData.subscriptionStartDate instanceof Date
         ? expenseData.subscriptionStartDate.toISOString()
         : new Date().toISOString()
@@ -514,8 +515,8 @@ function NewExpenseContent() {
       }
 
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const periodStart = expenseData.periodStartDate instanceof Date
         ? expenseData.periodStartDate.toISOString()
         : undefined
@@ -571,8 +572,8 @@ function NewExpenseContent() {
       const expenseData = data as Record<string, unknown>
 
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const prevExpiry = expenseData.previousExpiryDate instanceof Date
         ? expenseData.previousExpiryDate.toISOString()
         : undefined
@@ -629,8 +630,8 @@ function NewExpenseContent() {
       const expenseData = data as Record<string, unknown>
 
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const testDate = expenseData.testDate instanceof Date
         ? expenseData.testDate.toISOString()
         : new Date().toISOString()
@@ -689,8 +690,8 @@ function NewExpenseContent() {
       const expenseData = data as Record<string, unknown>
 
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const issueDate = expenseData.issueDate instanceof Date
         ? expenseData.issueDate.toISOString()
         : new Date().toISOString()
@@ -739,8 +740,8 @@ function NewExpenseContent() {
       const expenseData = data as Record<string, unknown>
 
       const expenseDate = expenseData.date instanceof Date
-        ? expenseData.date.toISOString()
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date)
+        : toLocalDateString()
       const periodStart = expenseData.periodStartDate instanceof Date
         ? expenseData.periodStartDate.toISOString()
         : undefined
@@ -826,8 +827,8 @@ function NewExpenseContent() {
       
       // Serialize date properly
       const expenseDate = expenseData.date instanceof Date 
-        ? expenseData.date.toISOString() 
-        : new Date().toISOString()
+        ? toLocalDateString(expenseData.date) 
+        : toLocalDateString()
       
       // Get vehicle registration
       const vehicle = vehicles.find(v => v.id === expenseData.vehicleId)

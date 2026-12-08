@@ -16,6 +16,7 @@ import { Car, Calculator, Download, AlertTriangle, CheckCircle } from "lucide-re
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { OrganizationMode } from "@/lib/types/database";
+import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
 
 interface Vehicle {
   id: string;
@@ -122,7 +123,7 @@ export default function TaxSummaryPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
   // UI stores the tax-year start year: 2026 means 2026/27.
-  const [selectedTaxYear, setSelectedTaxYear] = useState<number>(2026);
+  const [selectedTaxYear, setSelectedTaxYear] = useState<number>(() => selectableTaxYears()[0]);
   const [taxSummary, setTaxSummary] = useState<TaxYearSummary | null>(null);
   const [allTaxSummaries, setAllTaxSummaries] = useState<TaxYearSummary[]>([]);
   const [viewMode, setViewMode] = useState<'individual' | 'combined'>('individual');
@@ -195,10 +196,9 @@ export default function TaxSummaryPage() {
   const isFleetMode = user?.organizationMode === OrganizationMode.BUSINESS_FLEET || user?.organizationMode === OrganizationMode.COMPANY;
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
 
-  // Only expose completed/current tax years; do not show a future year with reused profile data.
-  // The app tax year runs 1 March through the following February.
-  // Keep the current 2026/27 year selected; do not expose future 2027/28 yet.
-  const taxYears = [2026];
+  // Only the current SARS tax year (from today's date, 1 March - end of February) and the years before it, back to
+  // 2026/27 - never a future year (ROADMAP block 3, Stefan 8 Dec). The current year is selected by default.
+  const taxYears = selectableTaxYears();
   const formatTaxYear = (year: number) => `${year}/${(year + 1).toString().slice(-2)}`;
   const backendTaxYear = selectedTaxYear + 1;
   const toBackendCalculationMethod = (method: string) => {
@@ -544,7 +544,7 @@ export default function TaxSummaryPage() {
         fuelBorneBy: isSoleProprietor ? 'SELF' : editingProfile.fuelBorneBy,
         maintenanceBorneBy: isSoleProprietor ? 'SELF' : editingProfile.maintenanceBorneBy,
         coveredByMaintenancePlan: editingProfile.coveredByMaintenancePlan || false,
-        effectiveFrom: editingProfile.effectiveFrom || new Date().toISOString().split('T')[0],
+        effectiveFrom: editingProfile.effectiveFrom || toLocalDateString(),
         effectiveTo: editingProfile.effectiveTo || null,
         defaultCalculationMethod: editingProfile.defaultCalculationMethod || 'ACTUAL_COSTS',
         isCompanyProvidedVehicle: isSoleProprietor ? false : (editingProfile.isCompanyProvidedVehicle || false),
@@ -1234,7 +1234,7 @@ export default function TaxSummaryPage() {
                       value={editingProfile.datePlacedInBusinessUse || ''}
                       onChange={(e) => setEditingProfile({ ...editingProfile, datePlacedInBusinessUse: e.target.value })}
                       className="w-full px-3 py-2 border rounded-md dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-                      max={new Date().toISOString().split('T')[0]}
+                      max={toLocalDateString()}
                       required
                     />
                     {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'TRAVEL_ALLOWANCE' ? (
@@ -1595,7 +1595,7 @@ export default function TaxSummaryPage() {
                       value={editingAcquisitionFacts.recipientAcquisitionDate || ''}
                       onChange={(e) => setEditingAcquisitionFacts({ ...editingAcquisitionFacts, recipientAcquisitionDate: e.target.value })}
                       className="w-full px-3 py-2 border rounded-md dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-                      max={new Date().toISOString().split('T')[0]}
+                      max={toLocalDateString()}
                       required
                     />
                     <p className="text-xs text-gray-500 dark:text-gray-400">Date this tax recipient acquired the vehicle.</p>
