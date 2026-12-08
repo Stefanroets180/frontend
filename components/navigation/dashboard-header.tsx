@@ -49,6 +49,7 @@ import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
 import { useMissingReceipts } from "@/lib/hooks/use-missing-receipts";
 import { useOdometerDriftAlerts, OdometerDriftAlert } from "@/lib/hooks/use-odometer-drift-alerts";
 import { RecurringOdometerAlerts, useRecurringOdometerAlerts } from "@/components/dashboard/recurring-odometer-alerts";
+import { BusinessKmAlerts, useBusinessKmAlerts } from "@/components/dashboard/business-km-alerts";
 import {
   TyreRotationWarning,
   getTyreRotationStatusColor,
@@ -397,6 +398,8 @@ export function DashboardHeader({
   } = useOdometerDriftAlerts();
   // OPEN-ITEMS 40: recurring trips guessed > 650 km past the last real reading
   const { alerts: recurringOdometerAlerts, refresh: refreshRecurringOdometerAlerts } = useRecurringOdometerAlerts();
+  // OPEN-ITEMS 2.6: business km more than total km - no tax result until fixed
+  const { alerts: businessKmAlerts } = useBusinessKmAlerts();
 
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
@@ -453,7 +456,7 @@ export function DashboardHeader({
     expiryCounts.upcomingCount +
     (tyreWarningCount - tyreCriticalCount);
   const totalMissingReceipts = missingReceipts.length;
-  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length;
+  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length;
   const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts;
 
   // Check for critical items
@@ -863,8 +866,20 @@ export function DashboardHeader({
                 </TabsContent>
 
                 <TabsContent value="odometer" className="m-0 h-full">
-                  {/* Two separate parts: recurring-trip logbook (OPEN-ITEMS 40) and expense odometer drift */}
+                  {/* Separate parts: business km more than total km (OPEN-ITEMS 2.6), recurring-trip logbook (OPEN-ITEMS 40) and expense odometer drift */}
                   <div className="flex flex-col h-full max-h-[460px] overflow-y-auto">
+                    {businessKmAlerts.length > 0 && (
+                      <>
+                        <div className="flex items-center justify-between px-2 py-1 border-b border-border">
+                          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                            Business km more than total km ({businessKmAlerts.length})
+                          </p>
+                        </div>
+                        <div className="p-2 space-y-2">
+                          <BusinessKmAlerts alerts={businessKmAlerts} />
+                        </div>
+                      </>
+                    )}
                     <div className="flex items-center justify-between px-2 py-1 border-b border-border">
                       <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                         Recurring Trips - real odometer needed ({recurringOdometerAlerts.length})
