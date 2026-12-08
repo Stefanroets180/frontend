@@ -997,6 +997,8 @@ export default function TaxSummaryPage() {
 
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId);
 
+  // OPEN-ITEMS 29: the summary cards use one car's tax profile wording only in the single-vehicle view
+  const profileForView = viewMode === 'individual' ? vehicleTaxProfile : null;
   const combinedSummary = allTaxSummaries.length > 0 ? {
     totalKm: allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0),
     businessKm: allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0),
@@ -1508,7 +1510,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Acquisition Facts Card */}
-      {vehicleTaxProfile && vehicleTaxProfile.recipientUserId && vehicleTaxProfile.taxpayerType === 'SOLE_PROPRIETOR' && (
+      {viewMode === 'individual' && vehicleTaxProfile && vehicleTaxProfile.recipientUserId && vehicleTaxProfile.taxpayerType === 'SOLE_PROPRIETOR' && ( /* OPEN-ITEMS 29: never in the combined view (saving would change a hidden car) */
         <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
           <CardHeader>
             <CardTitle className="text-green-900 dark:text-green-100">Acquisition Facts</CardTitle>
@@ -1909,10 +1911,10 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Fleet TOTAL TAX DEDUCTIBLE Display */}
-      {isFleetMode && viewMode === 'combined' && allTaxSummaries.length > 0 && Object.keys(vehicleComparisonResults).length > 0 && (
+      {viewMode === 'combined' && allTaxSummaries.length > 0 && Object.keys(vehicleComparisonResults).length > 0 && ( /* OPEN-ITEMS 29: sum of all vehicles, Solo and Fleet */
         <Card className="border-blue-200 bg-blue-50">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-blue-900">TOTAL TAX DEDUCTIBLE (Fleet)</CardTitle>
+            <CardTitle className="text-2xl font-bold text-blue-900">TOTAL TAX DEDUCTIBLE {isFleetMode ? '(Fleet)' : '(All Vehicles)'}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold text-blue-900">
@@ -1979,7 +1981,7 @@ export default function TaxSummaryPage() {
                 {/* Odometer drift warning for ALL users */}
                 {(viewMode === 'individual' ? taxSummary : combinedSummary)?.dataQualityWarnings?.some(w => w.includes('odometer drift')) && (
                   <p className="mt-3 text-xs text-orange-700 font-medium">
-                    {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY'
+                    {profileForView?.taxpayerType === 'TRACKING_ONLY'
                       ? '⚠️ Odometer drift affects distance accuracy. Please resolve to ensure reliable tracking data.'
                       : '⚠️ Tax calculations and SARS exports are blocked until odometer drift is resolved.'
                     }
@@ -2031,7 +2033,7 @@ export default function TaxSummaryPage() {
                 : 'Tax Year Summary'}
             </h2>
             <div className="flex flex-wrap gap-2">
-              {viewMode === 'individual' && vehicleTaxProfile?.taxpayerType !== 'TRACKING_ONLY' && (
+              {viewMode === 'individual' && profileForView?.taxpayerType !== 'TRACKING_ONLY' && (
                 <Button
                   onClick={() => fetchComparisonResults()}
                   disabled={comparisonLoading}
@@ -2041,7 +2043,7 @@ export default function TaxSummaryPage() {
                   {comparisonLoading ? "Calculating..." : "Compare Methods"}
                 </Button>
               )}
-              {viewMode === 'individual' && vehicleTaxProfile?.taxpayerType !== 'TRACKING_ONLY' && (
+              {viewMode === 'individual' && profileForView?.taxpayerType !== 'TRACKING_ONLY' && (
                 <>
                   <Button
                     onClick={() => handleSarsExport('submission')}
@@ -2076,21 +2078,21 @@ export default function TaxSummaryPage() {
                   <Badge variant="outline" className="text-xs">
                     {(viewMode === 'individual' ? taxSummary : combinedSummary)?.distanceSource ?? 'N/A'}
                   </Badge>
-                  {vehicleTaxProfile?.march1stPhotoOdometer && (
+                  {profileForView?.march1stPhotoOdometer && (
                     <p className="text-xs text-muted-foreground">
-                      Baseline: {vehicleTaxProfile.march1stPhotoOdometer.toLocaleString()}
+                      Baseline: {profileForView.march1stPhotoOdometer.toLocaleString()}
                     </p>
                   )}
-                  {vehicleTaxProfile?.feb28thPhotoOdometer && (
+                  {profileForView?.feb28thPhotoOdometer && (
                     <p className="text-xs text-muted-foreground">
-                      Closing: {vehicleTaxProfile.feb28thPhotoOdometer.toLocaleString()}
+                      Closing: {profileForView.feb28thPhotoOdometer.toLocaleString()}
                     </p>
                   )}
                 </div>
               </CardContent>
             </Card>
 
-            {vehicleTaxProfile?.isCompanyProvidedVehicle ? (
+            {profileForView?.isCompanyProvidedVehicle ? (
               // Company car mode: emphasize private KM with fringe benefit label
               <Card className="border-orange-200 bg-orange-50">
                 <CardHeader className="pb-3">
@@ -2123,7 +2125,7 @@ export default function TaxSummaryPage() {
               </Card>
             )}
 
-            {vehicleTaxProfile?.isCompanyProvidedVehicle ? (
+            {profileForView?.isCompanyProvidedVehicle ? (
               // Company car mode: show business KM as supporting evidence
               <Card>
                 <CardHeader className="pb-3">
@@ -2140,12 +2142,12 @@ export default function TaxSummaryPage() {
               // Personal car mode: do not show Private KM card (it's calculated internally)
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">{vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Recorded Business KM' : 'Business KM (Evidence)'}</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">{profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Recorded Business KM' : 'Business KM (Evidence)'}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.businessKm?.toLocaleString() ?? 'N/A'}</div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Logged business trips' : 'Logged business trips for tax deduction'}
+                    {profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Logged business trips' : 'Logged business trips for tax deduction'}
                   </p>
                 </CardContent>
               </Card>
@@ -2175,7 +2177,7 @@ export default function TaxSummaryPage() {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">
-                  {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Classified as qualifying' : 'Tax-deductible'}
+                  {profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Classified as qualifying' : 'Tax-deductible'}
                 </p>
                 {((viewMode === 'individual' ? taxSummary : combinedSummary)?.vatRemovedCents ?? 0) > 0 && (
                   <p className="text-xs text-muted-foreground mt-2">
@@ -2211,7 +2213,7 @@ export default function TaxSummaryPage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Business KM Share' : 'Business Percentage'}</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">{profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Business KM Share' : 'Business Percentage'}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
@@ -2220,22 +2222,22 @@ export default function TaxSummaryPage() {
                     : 'N/A'}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Recorded business use' : 'Business use ratio'}
+                  {profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Recorded business use' : 'Business use ratio'}
                 </p>
               </CardContent>
             </Card>
           </div>
 
           {/* TOTAL TAX DEDUCTIBLE Display */}
-          {selectedMethod && comparisonResults.length > 0 && (
+          {viewMode === 'individual' && selectedMethod && comparisonResults.length > 0 && ( /* OPEN-ITEMS 29: one car's total only in the single-vehicle view */
             <Card className="border-blue-200 bg-blue-50">
               <CardHeader>
                 <CardTitle className="text-2xl font-bold text-blue-900">
-                  {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? 'Tax Calculation Status' : 'TOTAL TAX DEDUCTIBLE'}
+                  {profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Tax Calculation Status' : 'TOTAL TAX DEDUCTIBLE'}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY' ? (
+                {profileForView?.taxpayerType === 'TRACKING_ONLY' ? (
                   <div className="text-2xl font-bold text-blue-900">
                     Not configured
                   </div>
