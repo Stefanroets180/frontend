@@ -49,6 +49,8 @@ interface VehicleTaxAcquisitionFacts {
   hadNonTradeUseBeforeTrade?: boolean | null;
   expectedRemainingUsefulLifeYears?: number | null;
   marketValueAtTradeUseCents?: number | null;
+  // OPEN-ITEMS 30: kind of vehicle for SARS wear-and-tear (empty = passenger car)
+  taxVehicleClass?: 'PASSENGER_CAR' | 'LIGHT_DELIVERY_VEHICLE' | 'MOTORCYCLE' | 'TRUCK_HEAVY_DUTY' | 'TRUCK_OTHER' | null;
 }
 
 interface VehicleTaxProfile {
@@ -732,6 +734,8 @@ export default function TaxSummaryPage() {
           ? Math.round(purchaseDebtNum * 100)
           : (editingAcquisitionFacts.originalPurchaseDebtCents ?? null),
         vehicleArrangementType: editingAcquisitionFacts.vehicleArrangementType,
+        // OPEN-ITEMS 30: kind of vehicle (empty = passenger car)
+        taxVehicleClass: editingAcquisitionFacts.taxVehicleClass ?? null,
         // Send selected value, preserve existing if empty, null if never had a value
         vehicleConditionAtAcquisition: vehicleConditionInput != null
           ? vehicleConditionInput
@@ -1550,6 +1554,31 @@ export default function TaxSummaryPage() {
                   {editingAcquisitionFacts.vehicleArrangementType === 'OWNED' 
                     ? 'Wear-and-tear may apply to owned vehicles. Lease payments are handled separately for leased vehicles.' 
                     : 'Lease payments apply instead of wear-and-tear for leased vehicles.'}
+                </p>
+              </div>
+
+              {/* OPEN-ITEMS 30: kind of vehicle - SARS write-off period (IN47) and whether the purchase VAT can be claimed */}
+              <div className="space-y-2">
+                <label htmlFor="tax-vehicle-class" className="text-sm font-medium dark:text-gray-300">Vehicle Type (SARS)</label>
+                <Select
+                  name="tax-vehicle-class"
+                  value={editingAcquisitionFacts.taxVehicleClass || 'PASSENGER_CAR'}
+                  onValueChange={(value) => setEditingAcquisitionFacts({ ...editingAcquisitionFacts, taxVehicleClass: value as VehicleTaxAcquisitionFacts['taxVehicleClass'] })}
+                >
+                  <SelectTrigger id="tax-vehicle-class" name="tax-vehicle-class" className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PASSENGER_CAR">Passenger car / SUV / double cab (5 years)</SelectItem>
+                    <SelectItem value="LIGHT_DELIVERY_VEHICLE">Bakkie / panel van - mainly for goods (4 years)</SelectItem>
+                    <SelectItem value="MOTORCYCLE">Motorcycle (4 years)</SelectItem>
+                    <SelectItem value="TRUCK_HEAVY_DUTY">Truck - heavy duty (3 years)</SelectItem>
+                    <SelectItem value="TRUCK_OTHER">Truck - other (4 years)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  The years are the SARS write-off period for a new vehicle. A used vehicle uses the remaining years you enter below.
+                  If you are VAT-registered and this is not a passenger car, the VAT you can claim on the purchase is taken out of the wear-and-tear base.
                 </p>
               </div>
 
