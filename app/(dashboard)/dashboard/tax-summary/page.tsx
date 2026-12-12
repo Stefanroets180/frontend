@@ -82,7 +82,9 @@ interface TaxYearSummary {
   totalKm: number | null;
   businessKm: number;
   privateKm: number;
-  unclassifiedKm: number;
+  // ROADMAP block 5 (item 5): the two fields the backend really sends (the old field name was never sent -> card always N/A)
+  unclassifiedLoggedKm?: number;
+  unloggedKm?: number;
   businessPercentage: number | null;
   distanceSource: string;
   openingOdometer?: number;
@@ -1003,7 +1005,8 @@ export default function TaxSummaryPage() {
     totalKm: allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0),
     businessKm: allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0),
     privateKm: allTaxSummaries.reduce((sum, s) => sum + (s.privateKm || 0), 0),
-    unclassifiedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unclassifiedKm || 0), 0),
+    unclassifiedLoggedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unclassifiedLoggedKm || 0), 0),
+    unloggedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unloggedKm || 0), 0),
     businessPercentage: (() => {
       const totalKm = allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0);
       const businessKm = allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0);
@@ -2158,9 +2161,22 @@ export default function TaxSummaryPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Unclassified KM</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.unclassifiedKm?.toLocaleString() ?? 'N/A'}</div>
+                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.unclassifiedLoggedKm?.toLocaleString() ?? 'N/A'}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Subset of private/non-business (needs classification)
+                  Trips still to confirm as business or private
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* ROADMAP block 5 (item 5): odometer km that are not in any trip (counted as private) */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-muted-foreground">KM Not in a Trip</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.unloggedKm?.toLocaleString() ?? 'N/A'}</div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Odometer km with no logged trip - counted as private
                 </p>
               </CardContent>
             </Card>
@@ -2192,7 +2208,7 @@ export default function TaxSummaryPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Capital/Review</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.capitalOrAllowanceReviewCents ? formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.capitalOrAllowanceReviewCents || 0) / 100) : 'N/A'}</div>
+                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.capitalOrAllowanceReviewCents != null ? formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.capitalOrAllowanceReviewCents || 0) / 100) : 'N/A'}</div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Requires review
                 </p>
@@ -2204,7 +2220,7 @@ export default function TaxSummaryPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Uncategorized</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.uncategorizedExpenseCents ? formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.uncategorizedExpenseCents || 0) / 100) : 'N/A'}</div>
+                <div className="text-2xl font-bold">{(viewMode === 'individual' ? taxSummary : combinedSummary)?.uncategorizedExpenseCents != null ? formatZAR(((viewMode === 'individual' ? taxSummary : combinedSummary)?.uncategorizedExpenseCents || 0) / 100) : 'N/A'}</div>
                 <p className="text-xs text-muted-foreground mt-1">
                   Needs classification
                 </p>
