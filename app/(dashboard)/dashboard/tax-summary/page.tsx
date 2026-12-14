@@ -90,6 +90,7 @@ interface TaxYearSummary {
   openingOdometer?: number;
   closingOdometer?: number;
   temporaryClosingOdometer?: number;
+  travelAllowanceCents?: number | null;
   qualifyingCurrentExpenseCents: number;
   capitalOrAllowanceReviewCents: number;
   uncategorizedExpenseCents: number;
@@ -193,6 +194,8 @@ export default function TaxSummaryPage() {
   const [marketValueAtTradeUseInput, setMarketValueAtTradeUseInput] = useState<string>('');
   const [temporaryClosingOdometer, setTemporaryClosingOdometer] = useState<number | null>(null);
   const [savingTemporaryOdometer, setSavingTemporaryOdometer] = useState(false);
+  const [travelAllowanceInput, setTravelAllowanceInput] = useState<string>('');
+  const [savingTravelAllowance, setSavingTravelAllowance] = useState(false);
 
   // Phase 8: Multi-tenant view switching based on organization mode
   const isFleetMode = user?.organizationMode === OrganizationMode.BUSINESS_FLEET || user?.organizationMode === OrganizationMode.COMPANY;
@@ -405,10 +408,12 @@ export default function TaxSummaryPage() {
         const data = await response.json();
         setTaxSummary(data);
         setTemporaryClosingOdometer(data.temporaryClosingOdometer || null);
+        setTravelAllowanceInput(data.travelAllowanceCents != null ? (data.travelAllowanceCents / 100).toFixed(2) : '');
       } else if (response.status === 404) {
         // No tax summary exists for this vehicle and tax year
         setTaxSummary(null);
         setTemporaryClosingOdometer(null);
+        setTravelAllowanceInput('');
         setError(null); // Clear error, this is expected
       } else {
         setError("Failed to fetch tax summary");
@@ -630,6 +635,43 @@ export default function TaxSummaryPage() {
       setError('Failed to save temporary closing odometer');
     } finally {
       setSavingTemporaryOdometer(false);
+    }
+  };
+
+  const saveTravelAllowance = async () => {
+    if (!selectedVehicleId || !selectedTaxYear) return;
+    let t = travelAllowanceInput.replace(/\s/g, '');
+    if (t.includes(',') && t.includes('.')) { t = t.replace(/,/g, ''); } else { t = t.replace(',', '.'); }
+    let travelAllowanceCents: number | null = null;
+    if (t !== '') {
+      if (!/^\d+(\.\d{1,2})?$/.test(t)) {
+        setError('Enter the travel allowance in rand, for example 85000.00 - it cannot be negative.');
+        return;
+      }
+      travelAllowanceCents = Math.round(parseFloat(t) * 100);
+    }
+    setSavingTravelAllowance(true);
+    setError(null);
+    try {
+      const response = await apiFetch(
+        `/tax-year-summaries/vehicle/${selectedVehicleId}/tax-year/${backendTaxYear}/travel-allowance`,
+        { method: 'PATCH', body: JSON.stringify({ travelAllowanceCents }) }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setTaxSummary(data);
+        setTravelAllowanceInput(data.travelAllowanceCents != null ? (data.travelAllowanceCents / 100).toFixed(2) : '');
+        if (vehicleTaxProfile) {
+          await fetchComparisonResults(undefined, true);
+        }
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || 'Failed to save travel allowance');
+      }
+    } catch (err) {
+      setError('Failed to save travel allowance');
+    } finally {
+      setSavingTravelAllowance(false);
     }
   };
 
@@ -1170,6 +1212,36 @@ export default function TaxSummaryPage() {
                 {temporaryClosingOdometer !== null && (
                   <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
                     This temporary odometer reading may be outdated. Check your vehicle's current odometer and update it for the most accurate estimate.
+                  </p>
+                )}
+              </div>
+            )}
+            {viewMode === 'individual' && (
+              (vehicleTaxProfile?.taxpayerType === 'EMPLOYEE' && vehicleTaxProfile?.compensationType === 'TRAVEL_ALLOWANCE')
+              || comparisonResults.some((r) => (r.ineligibilityReason || '').includes('IRP5 (code 3701)'))
+            ) && (
+              <div className="w-full md:w-64">
+                <label htmlFor="travel-allowance" className="text-sm font-medium mb-2 block">Travel allowance received (IRP5 code 3701)</label>
+                <div className="flex gap-2">
+                  <input
+                    id="travel-allowance"
+                    type="text"
+                    inputMode="decimal"
+                    value={travelAllowanceInput}
+                    onChange={(e) => setTravelAllowanceInput(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+                    placeholder="e.g. 85000.00"
+                  />
+                  <Button onClick={saveTravelAllowance} disabled={savingTravelAllowance} className="min-w-[60px] px-3 text-xs" size="sm">
+                    {savingTravelAllowance ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
+                  The full amount on your IRP5 for this tax year under code 3701 - not the 80% taxable part under code 4582. Your claim cannot be more than this. Leave empty and Save to clear it.
+                </p>
+                {taxSummary?.travelAllowanceCents == null && (
+                  <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
+                    Not entered yet - no claim can be shown until you enter it.
                   </p>
                 )}
               </div>
@@ -2259,15 +2331,30 @@ export default function TaxSummaryPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="text-4xl font-bold text-blue-900">
-                      {formatZAR((comparisonResults.find(r => r.method === selectedMethod)?.totalDeductionCents || 0) / 100)}
-                    </div>
-                    <p className="text-sm text-blue-700 mt-2">
-                      Based on {comparisonResults.find(r => r.method === selectedMethod)?.method.replace(/_/g, ' ')} method
-                    </p>
-                    <p className="text-xs text-blue-600 mt-1">
-                      This is the amount deductible from taxable income, not a cash refund.
-                    </p>
+                    {(() => {
+                      const sel = comparisonResults.find(r => r.method === selectedMethod);
+                      if (sel && !sel.eligible) {
+                        return (
+                          <>
+                            <div className="text-lg font-semibold text-blue-900">No figure yet</div>
+                            <p className="text-sm text-blue-700 mt-2">{sel.ineligibilityReason}</p>
+                          </>
+                        );
+                      }
+                      return (
+                        <>
+                          <div className="text-4xl font-bold text-blue-900">
+                            {formatZAR((comparisonResults.find(r => r.method === selectedMethod)?.totalDeductionCents || 0) / 100)}
+                          </div>
+                          <p className="text-sm text-blue-700 mt-2">
+                            Based on {comparisonResults.find(r => r.method === selectedMethod)?.method.replace(/_/g, ' ')} method
+                          </p>
+                          <p className="text-xs text-blue-600 mt-1">
+                            This is the amount deductible from taxable income, not a cash refund.
+                          </p>
+                        </>
+                      );
+                    })()}
                   </>
                 )}
               </CardContent>
@@ -2312,6 +2399,17 @@ export default function TaxSummaryPage() {
                           {formatZAR(result.totalDeductionCents / 100)}
                         </p>
                       </div>
+                      {result.breakdown?.travelAllowanceCents != null && (
+                        result.breakdown?.cappedAtTravelAllowance ? (
+                          <p className="text-xs text-amber-700 dark:text-amber-400">
+                            Calculated {formatZAR(Number(result.breakdown.uncappedDeductionCents) / 100)} - capped at your travel allowance of {formatZAR(Number(result.breakdown.travelAllowanceCents) / 100)} (SARS: the claim cannot be more than the allowance)
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            Within your travel allowance of {formatZAR(Number(result.breakdown.travelAllowanceCents) / 100)}
+                          </p>
+                        )
+                      )}
                       {result.bracketDescription && (
                         <div>
                           <p className="text-sm text-muted-foreground">Bracket/Rate Source</p>
@@ -2322,7 +2420,8 @@ export default function TaxSummaryPage() {
                         (() => {
                           const wearAndTearCents = result.wearAndTearCents || 0;
                           const financeChargeCents = result.financeChargeCents || 0;
-                          const runningExpenseDeductionCents = result.totalDeductionCents - wearAndTearCents - financeChargeCents;
+                          const baseDeductionCents = result.breakdown?.uncappedDeductionCents != null ? Number(result.breakdown.uncappedDeductionCents) : result.totalDeductionCents;
+                          const runningExpenseDeductionCents = baseDeductionCents - wearAndTearCents - financeChargeCents;
                           return (
                             <>
                               {runningExpenseDeductionCents >= 0 ? (
