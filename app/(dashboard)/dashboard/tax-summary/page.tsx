@@ -1030,7 +1030,18 @@ export default function TaxSummaryPage() {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
       } else {
-        setError("Failed to export tax data");
+        let message = "Failed to export tax data";
+        try {
+          const errorData = await response.json();
+          if (errorData?.error) {
+            message = errorData.error;
+          } else if (errorData?.message) {
+            message = errorData.message;
+          }
+        } catch {
+          // no JSON body - keep the general message
+        }
+        setError(message);
       }
     } catch (err) {
       setError("Failed to export tax data");
