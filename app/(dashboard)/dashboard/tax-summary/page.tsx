@@ -140,6 +140,7 @@ export default function TaxSummaryPage() {
   const [calculateLoading, setCalculateLoading] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>("");
   const [selectedExportFormat, setSelectedExportFormat] = useState<string>("EXCEL");
+  const [sarsFormat, setSarsFormat] = useState<'PDF' | 'EXCEL' | 'HTML'>('PDF');
   const [error, setError] = useState<string | null>(null);
   const [vehicleTaxProfile, setVehicleTaxProfile] = useState<VehicleTaxProfile | null>(null);
   const [showTaxProfileConfig, setShowTaxProfileConfig] = useState(false);
@@ -967,7 +968,7 @@ export default function TaxSummaryPage() {
         taxYear: backendTaxYear,
         organizationId: user?.organizationId,
         calculationMethod: toBackendCalculationMethod(overrideMethod || selectedMethod), // Use backend enum value
-        format: 'EXCEL', // OPEN-ITEMS 37: backend requires format (missing -> HTTP 500)
+        format: sarsFormat, // OPEN-ITEMS 37: backend requires format (missing -> HTTP 500)
       };
 
       const response = await apiFetch(endpoint, {
@@ -980,7 +981,10 @@ export default function TaxSummaryPage() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `sars-${exportType}-${selectedVehicleId}-${selectedTaxYear}${overrideMethod ? `-${overrideMethod}` : ''}.xlsx`;
+        const ext = sarsFormat === 'PDF' ? 'pdf' : sarsFormat === 'HTML' ? 'html' : 'xlsx';
+        const docName = exportType === 'submission' ? 'SARS-eFiling' : 'SARS-Travel-Logbook';
+        const registration = selectedVehicle?.registrationNumber?.replace(/\s/g, '-') || selectedVehicleId;
+        a.download = `${docName}-${registration}-${backendTaxYear}${overrideMethod ? `-${overrideMethod}` : ''}.${ext}`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
@@ -2157,6 +2161,20 @@ export default function TaxSummaryPage() {
               )}
               {viewMode === 'individual' && profileForView?.taxpayerType !== 'TRACKING_ONLY' && (
                 <>
+                  <Select
+                    value={sarsFormat}
+                    onValueChange={(v) => setSarsFormat(v as 'PDF' | 'EXCEL' | 'HTML')}
+                    disabled={exportLoading}
+                  >
+                    <SelectTrigger className="w-[110px]" aria-label="SARS file type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PDF">PDF</SelectItem>
+                      <SelectItem value="EXCEL">Excel</SelectItem>
+                      <SelectItem value="HTML">HTML</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button
                     onClick={() => handleSarsExport('submission')}
                     disabled={exportLoading}
@@ -2173,7 +2191,7 @@ export default function TaxSummaryPage() {
                     className="flex items-center gap-2"
                   >
                     <Download className="h-4 w-4" />
-                    {exportLoading ? "Exporting..." : "Enhanced Logbook"}
+                    {exportLoading ? "Exporting..." : "SARS Travel Logbook"}
                   </Button>
                 </>
               )}
