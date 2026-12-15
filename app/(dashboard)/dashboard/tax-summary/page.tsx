@@ -228,6 +228,7 @@ export default function TaxSummaryPage() {
     } else if (selectedVehicleId) {
       // Clear comparison data from previous vehicle
       setComparisonResults([]);
+      setSelectedMethod(""); // OPEN-ITEMS 49: the next car starts from its own default method, not the previous car's selection
       setComparisonWarnings([]);
       fetchTaxSummary();
       fetchVehicleTaxProfile();
@@ -893,7 +894,8 @@ export default function TaxSummaryPage() {
             setSelectedMethod(currentEligible.method);
           } else {
             // Try profile default if eligible
-            const defaultMethod = vehicleTaxProfile?.defaultCalculationMethod;
+            // OPEN-ITEMS 49: only use the default of the profile that belongs to the car on screen
+            const defaultMethod = vehicleTaxProfile?.vehicleId === selectedVehicleId ? vehicleTaxProfile?.defaultCalculationMethod : undefined;
             if (defaultMethod) {
               const defaultEligible = results.find((r) => r.method === defaultMethod && r.eligible);
               if (defaultEligible) {
