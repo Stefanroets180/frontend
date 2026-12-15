@@ -1340,6 +1340,23 @@ export default function TaxSummaryPage() {
                         newProfile.defaultCalculationMethod = 'ACTUAL_COSTS';
                       }
                     }
+                    // Normalize to valid Employee values when switching to EMPLOYEE
+                    if (value === 'EMPLOYEE') {
+                      if (!newProfile.compensationType) {
+                        newProfile.compensationType = 'TRAVEL_ALLOWANCE';
+                      }
+                      if (!newProfile.fuelBorneBy || newProfile.fuelBorneBy === 'SELF') {
+                        newProfile.fuelBorneBy = 'EMPLOYEE';
+                      }
+                      if (!newProfile.maintenanceBorneBy || newProfile.maintenanceBorneBy === 'SELF') {
+                        newProfile.maintenanceBorneBy = 'EMPLOYEE';
+                      }
+                      if (newProfile.compensationType === 'REIMBURSEMENT') {
+                        newProfile.defaultCalculationMethod = 'SIMPLIFIED_REIMBURSIVE';
+                      } else if (newProfile.defaultCalculationMethod !== 'ACTUAL_COSTS' && newProfile.defaultCalculationMethod !== 'SARS_COST_SCALE') {
+                        newProfile.defaultCalculationMethod = 'ACTUAL_COSTS';
+                      }
+                    }
                     setEditingProfile(newProfile);
                   }}
                 >
@@ -1384,7 +1401,16 @@ export default function TaxSummaryPage() {
                   <Select
                     name="compensation-type"
                     value={editingProfile.compensationType || 'TRAVEL_ALLOWANCE'}
-                    onValueChange={(value) => setEditingProfile({ ...editingProfile, compensationType: value as any })}
+                    onValueChange={(value) => {
+                      const next = { ...editingProfile, compensationType: value as any };
+                      // Keep the calculation method valid for the chosen compensation type
+                      if (value === 'REIMBURSEMENT') {
+                        next.defaultCalculationMethod = 'SIMPLIFIED_REIMBURSIVE';
+                      } else if (next.defaultCalculationMethod !== 'ACTUAL_COSTS' && next.defaultCalculationMethod !== 'SARS_COST_SCALE') {
+                        next.defaultCalculationMethod = 'ACTUAL_COSTS';
+                      }
+                      setEditingProfile(next);
+                    }}
                   >
                     <SelectTrigger id="compensation-type" name="compensation-type" className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                       <SelectValue />
