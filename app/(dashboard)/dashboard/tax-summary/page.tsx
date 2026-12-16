@@ -108,6 +108,7 @@ interface TaxCalculationResult {
   maintenanceCostCents: number;
   wearAndTearCents?: number;
   financeChargeCents?: number;
+  leasePaymentCents?: number;
   businessShare: number;
   businessUseDays: number | null;
   daysInTaxYear: number | null;
@@ -2477,8 +2478,9 @@ export default function TaxSummaryPage() {
                         (() => {
                           const wearAndTearCents = result.wearAndTearCents || 0;
                           const financeChargeCents = result.financeChargeCents || 0;
+                          const leasePaymentCents = result.leasePaymentCents || 0;
                           const baseDeductionCents = result.breakdown?.uncappedDeductionCents != null ? Number(result.breakdown.uncappedDeductionCents) : result.totalDeductionCents;
-                          const runningExpenseDeductionCents = baseDeductionCents - wearAndTearCents - financeChargeCents;
+                          const runningExpenseDeductionCents = baseDeductionCents - wearAndTearCents - financeChargeCents - leasePaymentCents;
                           return (
                             <>
                               {runningExpenseDeductionCents >= 0 ? (
@@ -2501,15 +2503,23 @@ export default function TaxSummaryPage() {
                                   )}
                                 </div>
                               )}
-                              {financeChargeCents > 0 ? (
+                              <div>
+                                <p className="text-sm text-muted-foreground">Finance charges</p>
+                                <p className="font-semibold">{formatZAR(financeChargeCents / 100)}</p>
+                                {result.breakdown?.financeCapRatio != null && result.breakdown.financeCapRatio < 1 && (
+                                  <p className="text-xs text-muted-foreground mt-1">Limited by SARS to the interest on R 920 000 (cost ceiling)</p>
+                                )}
+                              </div>
+                              {leasePaymentCents > 0 && (
                                 <div>
-                                  <p className="text-sm text-muted-foreground">Finance charges</p>
-                                  <p className="font-semibold">{formatZAR(financeChargeCents / 100)}</p>
-                                </div>
-                              ) : (
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Finance charges</p>
-                                  <p className="text-xs text-muted-foreground">Not calculated - finance data not tracked</p>
+                                  <p className="text-sm text-muted-foreground">Lease payments</p>
+                                  <p className="font-semibold">{formatZAR(leasePaymentCents / 100)}</p>
+                                  {result.breakdown?.leaseCapCents != null && result.breakdown.leasePaymentRecordedCents > result.breakdown.leaseCapCents && (
+                                    <p className="text-xs text-muted-foreground mt-1">Limited by SARS to the fixed cost for this vehicle value</p>
+                                  )}
+                                  {result.breakdown?.leaseCapMissing && (
+                                    <p className="text-xs text-muted-foreground mt-1">Not counted - add the vehicle value in the Tax Profile</p>
+                                  )}
                                 </div>
                               )}
                             </>
