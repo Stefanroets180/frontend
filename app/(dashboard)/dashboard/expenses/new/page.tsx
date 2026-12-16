@@ -27,6 +27,7 @@ import { LicenseRenewalForm } from '@/components/forms/license-renewal-form'
 import { RoadworthyForm } from '@/components/forms/roadworthy-form'
 import { PersonalLicenseForm } from '@/components/forms/personal-license-form-simple'
 import { OtherExpenseForm } from '@/components/forms/other-expense-form'
+import { FinanceLeaseForm } from '@/components/forms/finance-lease-form'
 import RecurringExpensesList from '@/components/forms/recurring-expenses-list'
 import { ExpenseCategory, Vehicle } from '@/lib/types/database'
 import { api, apiPostMultipart, createRecurringExpense } from '@/lib/api/client'
@@ -46,6 +47,8 @@ const categoryMap: Record<string, ExpenseCategory> = {
   personal: ExpenseCategory.PERSONAL_LICENSE,
   roadworthy: ExpenseCategory.ROADWORTHY,
   other: ExpenseCategory.OTHER_FIXED,
+  finance: ExpenseCategory.FINANCE_INTEREST,
+  lease: ExpenseCategory.LEASE_PAYMENT,
 }
 
 function NewExpenseContent() {
@@ -821,6 +824,65 @@ function NewExpenseContent() {
     }
   }
 
+  const handleFinanceLeaseSubmit = async (data: unknown) => {
+    try {
+      const expenseData = data as Record<string, unknown>
+
+      const vehicle = vehicles.find(v => v.id === expenseData.vehicleId)
+      const vehicleReg = vehicle?.registrationNumber || 'Unknown'
+
+      const isFinanceInterest = selectedCategory === ExpenseCategory.FINANCE_INTEREST
+      const defaultDescription = isFinanceInterest ? 'Finance interest' : 'Lease payment'
+
+      // Calculate the day of month for recurring
+      const getRepeatDay = (dateStr: string) => {
+        const date = new Date(dateStr)
+        const day = date.getDate()
+        return day > 28 ? 28 : day
+      }
+
+      // If repeatMonthly is true, create a recurring expense template
+      if (expenseData.repeatMonthly) {
+        const dayOfMonth = getRepeatDay(expenseData.date as string)
+        const recurringData = {
+          vehicleId: expenseData.vehicleId as string,
+          userId: localStorage.getItem('user_id') || '',
+          category: selectedCategory as string,
+          description: (expenseData.description as string) || defaultDescription,
+          amountZar: (expenseData.amountZar as number) || 0,
+          supplierName: expenseData.providerName as string,
+          invoiceNumber: expenseData.referenceNumber as string,
+          isRecurring: true,
+          recurrenceDaysOfMonth: String(dayOfMonth),
+          recurrenceStartDate: expenseData.date as string,
+          recurrenceEndDate: expenseData.endDate as string || undefined,
+        }
+
+        await createRecurringExpense(recurringData)
+        router.push('/dashboard/expenses')
+        return
+      }
+
+      // Otherwise, create a single expense through the generic endpoint
+      const dataToSend = {
+        vehicleId: expenseData.vehicleId,
+        category: selectedCategory as string,
+        amountZar: (expenseData.amountZar as number) || 0,
+        expenseDate: expenseData.date,
+        supplierName: expenseData.providerName,
+        description: (expenseData.description as string) || defaultDescription,
+        invoiceNumber: expenseData.referenceNumber,
+      }
+
+      await api.post('/expenses', dataToSend)
+
+      router.push('/dashboard/expenses')
+    } catch (error) {
+      console.error('Finance/Lease expense submission error:', error)
+      alert(`Failed to save expense: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }
+
   const handleCarWashSubmit = async (data: unknown, receiptImage: File | null) => {
     try {
       const expenseData = data as Record<string, unknown>
@@ -981,6 +1043,16 @@ function NewExpenseContent() {
           <OtherExpenseForm
             vehicles={vehicles}
             onSubmit={handleOtherExpenseSubmit}
+            mode="create"
+          />
+        )
+      case ExpenseCategory.FINANCE_INTEREST:
+      case ExpenseCategory.LEASE_PAYMENT:
+        return (
+          <FinanceLeaseForm
+            category={selectedCategory}
+            vehicles={vehicles}
+            onSubmit={handleFinanceLeaseSubmit}
             mode="create"
           />
         )
