@@ -17,6 +17,7 @@ import { LicenseRenewalForm } from "@/components/forms/license-renewal-form";
 import { RoadworthyForm } from "@/components/forms/roadworthy-form";
 import { PersonalLicenseForm } from "@/components/forms/personal-license-form-simple";
 import { OtherExpenseForm } from "@/components/forms/other-expense-form";
+import { FinanceLeaseForm } from "@/components/forms/finance-lease-form";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { ExpenseCategory, Vehicle } from "@/lib/types/database";
 import type { EntryImage } from "@/lib/types/database";
@@ -488,6 +489,18 @@ export default function EditExpensePage({
                 ? new Date(data.otherFixedExpense.periodEndDate)
                 : undefined,
               notes: data.otherFixedExpense?.notes,
+            });
+            break;
+
+          case ExpenseCategory.FINANCE_INTEREST:
+          case ExpenseCategory.LEASE_PAYMENT:
+            setInitialData({
+              vehicleId: data.vehicle?.id || "",
+              date: data.expenseDate ? new Date(data.expenseDate).toISOString().split("T")[0] : "",
+              amountZar: data.amountZar || 0,
+              providerName: data.supplierName || "",
+              referenceNumber: data.invoiceNumber || "",
+              description: data.description || "",
             });
             break;
 
@@ -1187,6 +1200,29 @@ export default function EditExpensePage({
                 formData,
                 "PUT",
               );
+              router.push('/dashboard/expenses');
+            }}
+          />
+        );
+
+      case ExpenseCategory.FINANCE_INTEREST:
+      case ExpenseCategory.LEASE_PAYMENT:
+        return (
+          <FinanceLeaseForm
+            category={expense.category}
+            vehicles={vehicles}
+            initialData={initialData}
+            mode="edit"
+            onSubmit={async (data) => {
+              const expenseData = data as Record<string, unknown>;
+              await api.put(`/expenses/${id}`, {
+                category: expense.category,
+                amountZar: expenseData.amountZar,
+                expenseDate: expenseData.date,
+                supplierName: expenseData.providerName,
+                description: expenseData.description,
+                invoiceNumber: expenseData.referenceNumber,
+              });
               router.push('/dashboard/expenses');
             }}
           />

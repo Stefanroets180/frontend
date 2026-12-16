@@ -44,6 +44,14 @@ interface FinanceLeaseFormProps {
   vehicles: Vehicle[];
   onSubmit: (data: FinanceLeaseInput) => Promise<void>;
   mode?: "create" | "edit";
+  initialData?: {
+    vehicleId: string;
+    date: string;
+    amountZar: number;
+    providerName: string;
+    referenceNumber?: string;
+    description?: string;
+  };
 }
 
 export function FinanceLeaseForm({
@@ -51,9 +59,10 @@ export function FinanceLeaseForm({
   vehicles,
   onSubmit,
   mode = "create",
+  initialData,
 }: FinanceLeaseFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [dateInput, setDateInput] = useState("");
+  const [dateInput, setDateInput] = useState(initialData?.date || "");
   const [endDateInput, setEndDateInput] = useState("");
 
   const isFinanceInterest = category === ExpenseCategory.FINANCE_INTEREST;
@@ -67,7 +76,12 @@ export function FinanceLeaseForm({
   } = useForm<FinanceLeaseInput>({
     resolver: zodResolver(financeLeaseSchema),
     defaultValues: {
-      date: new Date().toISOString().split("T")[0],
+      vehicleId: initialData?.vehicleId || "",
+      date: initialData?.date || new Date().toISOString().split("T")[0],
+      amountZar: initialData?.amountZar || 0,
+      providerName: initialData?.providerName || "",
+      referenceNumber: initialData?.referenceNumber || "",
+      description: initialData?.description || "",
       repeatMonthly: false,
     },
   });
@@ -247,20 +261,22 @@ export function FinanceLeaseForm({
             />
           </div>
 
-          {/* Repeat Monthly Switch */}
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="repeatMonthly"
-              checked={watchRepeatMonthly}
-              onCheckedChange={(checked) => setValue("repeatMonthly", checked)}
-            />
-            <Label htmlFor="repeatMonthly">
-              Repeat every month (the app adds it automatically, also for past months since this date)
-            </Label>
-          </div>
+          {/* Repeat Monthly Switch - only in create mode */}
+          {mode === "create" && (
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="repeatMonthly"
+                checked={watchRepeatMonthly}
+                onCheckedChange={(checked) => setValue("repeatMonthly", checked)}
+              />
+              <Label htmlFor="repeatMonthly">
+                Repeat every month (the app adds it automatically, also for past months since this date)
+              </Label>
+            </div>
+          )}
 
-          {/* End Date (if repeating) */}
-          {watchRepeatMonthly && (
+          {/* End Date (if repeating) - only in create mode */}
+          {mode === "create" && watchRepeatMonthly && (
             <>
               <div className="space-y-2">
                 <Label htmlFor="endDate">End Date (Optional)</Label>
