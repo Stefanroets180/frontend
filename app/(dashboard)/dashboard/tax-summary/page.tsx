@@ -2510,7 +2510,7 @@ export default function TaxSummaryPage() {
                                   <p className="text-xs text-muted-foreground mt-1">Limited by SARS to the interest on R 920 000 (cost ceiling)</p>
                                 )}
                               </div>
-                              {leasePaymentCents > 0 && (
+                              {(leasePaymentCents > 0 || (result.breakdown?.leaseCapMissing && result.breakdown.leasePaymentRecordedCents > 0)) && (
                                 <div>
                                   <p className="text-sm text-muted-foreground">Lease payments</p>
                                   <p className="font-semibold">{formatZAR(leasePaymentCents / 100)}</p>
