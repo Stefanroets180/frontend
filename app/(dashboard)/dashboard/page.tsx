@@ -27,6 +27,8 @@ import {
   FileCheck,
   IdCard,
   MoreHorizontal,
+  Percent,
+  FileSignature,
   type LucideIcon,
 } from "lucide-react";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
@@ -85,6 +87,8 @@ const categoryIcons: Record<ExpenseCategory, any> = {
   [ExpenseCategory.PERSONAL_LICENSE]: IdCard,
   [ExpenseCategory.ROADWORTHY]: Car,
   [ExpenseCategory.OTHER_FIXED]: MoreHorizontal,
+  [ExpenseCategory.FINANCE_INTEREST]: Percent,
+  [ExpenseCategory.LEASE_PAYMENT]: FileSignature,
 };
 
 const categoryColors: Record<
@@ -139,6 +143,14 @@ const categoryColors: Record<
     iconBgColor: "bg-chart-4/10",
     iconColor: "text-chart-4",
   },
+  [ExpenseCategory.FINANCE_INTEREST]: {
+    iconBgColor: "bg-orange-500/10",
+    iconColor: "text-orange-500",
+  },
+  [ExpenseCategory.LEASE_PAYMENT]: {
+    iconBgColor: "bg-cyan-500/10",
+    iconColor: "text-cyan-500",
+  },
 };
 
 const categoryDescriptions: Record<ExpenseCategory, string> = {
@@ -154,6 +166,8 @@ const categoryDescriptions: Record<ExpenseCategory, string> = {
   [ExpenseCategory.PERSONAL_LICENSE]: "Driver's license & ID card renewal",
   [ExpenseCategory.ROADWORTHY]: "Roadworthy certificate testing",
   [ExpenseCategory.OTHER_FIXED]: "Parking, tolls, other vehicle costs",
+  [ExpenseCategory.FINANCE_INTEREST]: "Interest on vehicle finance (from your finance statement)",
+  [ExpenseCategory.LEASE_PAYMENT]: "Vehicle lease or rental instalment",
 };
 
 type DashboardShortcutAccent = "compliance" | "export" | "logbook";

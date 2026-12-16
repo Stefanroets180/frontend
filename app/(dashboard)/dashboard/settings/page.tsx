@@ -870,6 +870,8 @@ function SettingsContent() {
                         { key: "PERSONAL_LICENSE", label: "Personal License" },
                         { key: "ROADWORTHY", label: "Roadworthy" },
                         { key: "OTHER_FIXED", label: "Other Fixed" },
+                        { key: "FINANCE_INTEREST", label: "Finance Interest" },
+                        { key: "LEASE_PAYMENT", label: "Lease Payment" },
                         { key: "PARKING", label: "Parking" },
                       ]}
                       roles={roles.filter(r => isFleet 

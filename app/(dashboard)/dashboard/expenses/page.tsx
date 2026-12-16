@@ -17,6 +17,8 @@ import {
   Sparkles,
   Lock,
   Image as ImageIcon,
+  Percent,
+  FileSignature,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,6 +64,8 @@ const categoryIcons: Record<ExpenseCategory, LucideIcon> = {
   [ExpenseCategory.PERSONAL_LICENSE]: FileText,
   [ExpenseCategory.ROADWORTHY]: Car,
   [ExpenseCategory.OTHER_FIXED]: FileText,
+  [ExpenseCategory.FINANCE_INTEREST]: Percent,
+  [ExpenseCategory.LEASE_PAYMENT]: FileSignature,
 };
 
 // Helper to format vehicle label same as dashboard
@@ -125,6 +129,8 @@ const categoryColors: Record<ExpenseCategory, { bg: string; text: string }> = {
     text: "text-indigo-500",
   },
   [ExpenseCategory.OTHER_FIXED]: { bg: "bg-chart-4/10", text: "text-chart-4" },
+  [ExpenseCategory.FINANCE_INTEREST]: { bg: "bg-orange-500/10", text: "text-orange-500" },
+  [ExpenseCategory.LEASE_PAYMENT]: { bg: "bg-cyan-500/10", text: "text-cyan-500" },
 };
 
 interface ExpenseItem {

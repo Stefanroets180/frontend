@@ -31,6 +31,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   PERSONAL_LICENSE: 'Personal License',
   ROADWORTHY: 'Roadworthy',
   OTHER_FIXED: 'Other Fixed',
+  FINANCE_INTEREST: 'Finance Interest',
+  LEASE_PAYMENT: 'Lease Payment',
   PARKING: 'Parking',
 };
 

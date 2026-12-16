@@ -15,6 +15,8 @@ import {
   Clock,
   ArrowUpRight,
   Receipt,
+  Percent,
+  FileSignature,
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,6 +82,8 @@ const categoryIcons: Record<ExpenseCategory, LucideIcon> = {
   [ExpenseCategory.PERSONAL_LICENSE]: FileText,
   [ExpenseCategory.ROADWORTHY]: Wrench,
   [ExpenseCategory.OTHER_FIXED]: Sparkles,
+  [ExpenseCategory.FINANCE_INTEREST]: Percent,
+  [ExpenseCategory.LEASE_PAYMENT]: FileSignature,
 };
 
 const categoryColors: Record<
@@ -145,6 +149,16 @@ const categoryColors: Record<
     bg: "bg-gray-500/10",
     text: "text-gray-600",
     border: "border-gray-500/20",
+  },
+  [ExpenseCategory.FINANCE_INTEREST]: {
+    bg: "bg-orange-500/10",
+    text: "text-orange-600",
+    border: "border-orange-500/20",
+  },
+  [ExpenseCategory.LEASE_PAYMENT]: {
+    bg: "bg-cyan-500/10",
+    text: "text-cyan-600",
+    border: "border-cyan-500/20",
   },
 };
 

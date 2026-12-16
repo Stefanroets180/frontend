@@ -15,6 +15,8 @@ import {
   Car,
   IdCard,
   MoreHorizontal,
+  Percent,
+  FileSignature,
   type LucideIcon
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -45,6 +47,8 @@ const categoryIcons: Record<ExpenseCategory, LucideIcon> = {
   [ExpenseCategory.PERSONAL_LICENSE]: IdCard,
   [ExpenseCategory.ROADWORTHY]: Car,
   [ExpenseCategory.OTHER_FIXED]: MoreHorizontal,
+  [ExpenseCategory.FINANCE_INTEREST]: Percent,
+  [ExpenseCategory.LEASE_PAYMENT]: FileSignature,
 }
 
 // Color mapping for expense categories
@@ -61,6 +65,8 @@ const categoryColors: Record<ExpenseCategory, { bgColor: string; iconColor: stri
   [ExpenseCategory.PERSONAL_LICENSE]: { bgColor: 'bg-rose-500/10 hover:bg-rose-500/20', iconColor: 'text-rose-500' },
   [ExpenseCategory.ROADWORTHY]: { bgColor: 'bg-indigo-500/10 hover:bg-indigo-500/20', iconColor: 'text-indigo-500' },
   [ExpenseCategory.OTHER_FIXED]: { bgColor: 'bg-chart-4/10 hover:bg-chart-4/20', iconColor: 'text-chart-4' },
+  [ExpenseCategory.FINANCE_INTEREST]: { bgColor: 'bg-orange-500/10 hover:bg-orange-500/20', iconColor: 'text-orange-500' },
+  [ExpenseCategory.LEASE_PAYMENT]: { bgColor: 'bg-cyan-500/10 hover:bg-cyan-500/20', iconColor: 'text-cyan-500' },
 }
 
 // Description mapping for expense categories
@@ -77,6 +83,8 @@ const categoryDescriptions: Record<ExpenseCategory, string> = {
   [ExpenseCategory.PERSONAL_LICENSE]: "Driver's license & ID card renewal",
   [ExpenseCategory.ROADWORTHY]: 'Roadworthy certificate testing',
   [ExpenseCategory.OTHER_FIXED]: 'Parking, tolls, other vehicle costs',
+  [ExpenseCategory.FINANCE_INTEREST]: 'Interest on vehicle finance (from your finance statement)',
+  [ExpenseCategory.LEASE_PAYMENT]: 'Vehicle lease or rental instalment',
 }
 
 interface ExpenseTypeSelectorProps {
