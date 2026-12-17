@@ -85,7 +85,7 @@ export default function LogbookPage() {
 
   // Default permissions for logbook (matching backend)
   const LOGBOOK_DEFAULTS = {
-    VIEW_OWN_LOGBOOK: ['DRIVER', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER', 'ASSISTANT_HIGH'],
+    VIEW_OWN_LOGBOOK: ['DRIVER', 'ASSISTANT_LOW', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER'],
     VIEW_ALL_LOGBOOKS: ['MANAGER', 'ADMIN'],
     EDIT_OWN_ENTRIES: ['DRIVER', 'MANAGER', 'ADMIN', 'ASSISTANT_HIGH'],
     EDIT_ALL_ENTRIES: ['ADMIN'],
@@ -95,8 +95,8 @@ export default function LogbookPage() {
 
   // Default permissions for export (matching backend)
   const EXPORT_DEFAULTS = {
-    EXPORT_SARS_LOGBOOK: ['ADMIN'],
-    EXPORT_TRIPS: ['ADMIN'],
+    EXPORT_SARS_LOGBOOK: ['ASSISTANT_HIGH', 'ADMIN'],
+    EXPORT_TRIPS: ['MANAGER', 'ADMIN', 'ASSISTANT_HIGH'],
     EXPORT_EMAIL: ['ADMIN']
   }
 
