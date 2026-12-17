@@ -150,6 +150,7 @@ export function PermissionSection({ title, description, icon: Icon, type, keys, 
       if (draft !== undefined) {
         return draft.isAllowed;
       }
+      return isDefaultAllowed(type, key, role, isIndividualMode);
     }
     return overrides[key]?.[role] ?? isDefaultAllowed(type, key, role, isIndividualMode);
   };
