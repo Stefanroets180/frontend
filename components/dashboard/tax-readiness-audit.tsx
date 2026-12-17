@@ -121,8 +121,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
     ADD_OPENING_READING: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN'],
     ADD_CLOSING_READING: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN'],
     EDIT_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN'],
-    DELETE_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN'],
-    VIEW_TAX_REPORTS: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN']
+    DELETE_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN']
   }
 
   // Check if current user has permission to view tax audit
@@ -153,32 +152,24 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
                   p.permissionKey === 'DELETE_READINGS' &&
                   p.userRole === effectiveRole
     )
-    const viewOverride = permissions.find(
-      (p: any) => p.permissionType === 'TAX_AUDIT' &&
-                  p.permissionKey === 'VIEW_TAX_REPORTS' &&
-                  p.userRole === effectiveRole
-    )
 
     // If any override exists and is true, allow access
     if (addOpeningOverride?.isAllowed) return true
     if (addClosingOverride?.isAllowed) return true
     if (editOverride?.isAllowed) return true
     if (deleteOverride?.isAllowed) return true
-    if (viewOverride?.isAllowed) return true
 
     // If any override exists and is false, deny access
     if (addOpeningOverride !== undefined && !addOpeningOverride.isAllowed) return false
     if (addClosingOverride !== undefined && !addClosingOverride.isAllowed) return false
     if (editOverride !== undefined && !editOverride.isAllowed) return false
     if (deleteOverride !== undefined && !deleteOverride.isAllowed) return false
-    if (viewOverride !== undefined && !viewOverride.isAllowed) return false
 
     // Fall back to default permissions
     return TAX_AUDIT_DEFAULTS.ADD_OPENING_READING.includes(effectiveRole) ||
            TAX_AUDIT_DEFAULTS.ADD_CLOSING_READING.includes(effectiveRole) ||
            TAX_AUDIT_DEFAULTS.EDIT_READINGS.includes(effectiveRole) ||
-           TAX_AUDIT_DEFAULTS.DELETE_READINGS.includes(effectiveRole) ||
-           TAX_AUDIT_DEFAULTS.VIEW_TAX_REPORTS.includes(effectiveRole)
+           TAX_AUDIT_DEFAULTS.DELETE_READINGS.includes(effectiveRole)
   }
 
   // Check if current user has permission to add readings
