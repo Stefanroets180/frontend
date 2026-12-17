@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,7 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const queryClient = useQueryClient();
 
   const {
     preferences,
@@ -111,13 +113,15 @@ function SettingsContent() {
   // Draft state for unsaved changes
   const [draftOverrides, setDraftOverrides] = useState<Permission[]>([]);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
   
-  // Initialize draft when permissions load (only if not already dirty)
+  // Initialize draft when permissions load (only once)
   useEffect(() => {
-    if (!isLoadingPermissions && permissionOverrides.length > 0 && draftOverrides.length === 0) {
+    if (!isLoadingPermissions && !draftReady) {
       setDraftOverrides([...permissionOverrides]);
+      setDraftReady(true);
     }
-  }, [permissionOverrides, isLoadingPermissions, draftOverrides.length]);
+  }, [permissionOverrides, isLoadingPermissions, draftReady]);
   
   // Check if draft differs from saved (isDirty)
   const isDirty = useCallback(() => {
@@ -406,7 +410,8 @@ function SettingsContent() {
     }
     setIsSavingDraft(true);
     try {
-      await api.put('/permissions/overrides', draftOverrides.map(p => ({
+      const draftToSave = [...draftOverrides];
+      await api.put('/permissions/overrides', draftToSave.map(p => ({
         permissionType: p.permissionType,
         permissionKey: p.permissionKey,
         userRole: p.userRole,
@@ -415,8 +420,10 @@ function SettingsContent() {
       toast.success("Permissions saved successfully");
       setSaved(true);
       setTimeout(() => setSaved(false), 2200);
-      // Refresh the saved permissions
-      window.location.reload();
+      // Refresh the saved permissions via query invalidation
+      queryClient.invalidateQueries({ queryKey: ['permissions', user.organizationId] });
+      // Set draft to what was just saved so isDirty becomes false
+      setDraftOverrides(draftToSave);
     } catch (error) {
       console.error("Failed to save permissions:", error);
       toast.error("Failed to save permissions. Please try again.");
@@ -876,7 +883,7 @@ function SettingsContent() {
               {saved && (
                 <div role="status" className="mb-5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
                   <Check size={16} />
-                  Permissions reset to defaults.
+                  Permissions saved.
                 </div>
               )}
               {isDirty() && (
