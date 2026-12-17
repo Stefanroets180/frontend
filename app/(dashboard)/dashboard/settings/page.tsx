@@ -115,6 +115,37 @@ function SettingsContent() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   
+  // Template state
+  const [templates, setTemplates] = useState<{ slot: number; overrides: Permission[]; updatedAt: string }[]>([]);
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
+  
+  // Load templates when permissions part loads
+  useEffect(() => {
+    if (shouldFetchPermissions && user?.organizationId) {
+      setIsLoadingTemplates(true);
+      api.get('/permissions/templates')
+        .then(({ data }) => {
+          setTemplates(data.map((t: any) => ({
+            slot: t.slot,
+            overrides: t.overrides.map((o: any) => ({
+              id: '',
+              permissionType: o.permissionType,
+              permissionKey: o.permissionKey,
+              userRole: o.userRole,
+              isAllowed: o.isAllowed
+            })),
+            updatedAt: t.updatedAt
+          })));
+        })
+        .catch(err => {
+          console.error('Failed to load templates:', err);
+        })
+        .finally(() => {
+          setIsLoadingTemplates(false);
+        });
+    }
+  }, [shouldFetchPermissions, user?.organizationId]);
+  
   // Initialize draft when permissions load (only once)
   useEffect(() => {
     if (!isLoadingPermissions && !draftReady) {
@@ -387,6 +418,53 @@ function SettingsContent() {
       return;
     }
     setDraftOverrides([]);
+  };
+
+  const handleLoadTemplate = (slot: number) => {
+    const template = templates.find(t => t.slot === slot);
+    if (!template) return;
+    
+    if (isDirty()) {
+      if (!confirm(`Replace your unsaved changes with Template ${slot}? Nothing changes until you press Save changes.`)) {
+        return;
+      }
+    }
+    setDraftOverrides(template.overrides.map(o => ({ ...o, id: '' })));
+  };
+
+  const handleSaveAsTemplate = async (slot: number) => {
+    const template = templates.find(t => t.slot === slot);
+    if (template) {
+      if (!confirm(`Overwrite Template ${slot} with the switches shown now?`)) {
+        return;
+      }
+    }
+    
+    try {
+      await api.put(`/permissions/templates/${slot}`, draftOverrides.map(p => ({
+        permissionType: p.permissionType,
+        permissionKey: p.permissionKey,
+        userRole: p.userRole,
+        isAllowed: p.isAllowed
+      })));
+      toast.success(`Template ${slot} saved`);
+      // Reload templates
+      const { data } = await api.get('/permissions/templates');
+      setTemplates(data.map((t: any) => ({
+        slot: t.slot,
+        overrides: t.overrides.map((o: any) => ({
+          id: '',
+          permissionType: o.permissionType,
+          permissionKey: o.permissionKey,
+          userRole: o.userRole,
+          isAllowed: o.isAllowed
+        })),
+        updatedAt: t.updatedAt
+      })));
+    } catch (error) {
+      console.error(`Failed to save Template ${slot}:`, error);
+      toast.error(`Failed to save Template ${slot}. Please try again.`);
+    }
   };
 
   const handleSwitchToggle = (permissionType: string, permissionKey: string, userRole: string, isAllowed: boolean) => {
@@ -868,18 +946,66 @@ function SettingsContent() {
                     Manage what each role can access and do in your organization.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetPermissions}
-                  className="gap-2 shrink-0"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset to Defaults
-                </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Load templates row */}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-sm font-medium">Load:</span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetPermissions}
+                    className="gap-2"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Defaults
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleLoadTemplate(1)}
+                    disabled={!templates.find(t => t.slot === 1)}
+                    className="gap-2"
+                  >
+                    Template 1
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleLoadTemplate(2)}
+                    disabled={!templates.find(t => t.slot === 2)}
+                    className="gap-2"
+                  >
+                    Template 2
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Save as template row */}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-sm font-medium">Save current as:</span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSaveAsTemplate(1)}
+                    className="gap-2"
+                  >
+                    Template 1
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSaveAsTemplate(2)}
+                    className="gap-2"
+                  >
+                    Template 2
+                  </Button>
+                </div>
+              </div>
+              
               {saved && (
                 <div role="status" className="mb-5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
                   <Check size={16} />
