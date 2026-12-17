@@ -47,6 +47,7 @@ import type { Vehicle, EntryImage } from "@/lib/types/database";
 import { api, getExpenseCategories } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useUserPreferences } from "@/lib/hooks/use-user-preferences";
+import { useAuth } from "@/lib/contexts/auth-context";
 import { EntryActions } from "@/components/entries";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
@@ -157,6 +158,8 @@ interface ExpenseItem {
 export default function ExpensesPage() {
   const router = useRouter();
   const { preferences } = useUserPreferences();
+  const { user } = useAuth();
+  const isAssistant = user?.role === 'ASSISTANT';
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<ExpenseCategory | "ALL">(
     "ALL",
@@ -761,6 +764,8 @@ export default function ExpensesPage() {
                         expense.category !== ExpenseCategory.PERSONAL_LICENSE
                       }
                       variant="icons"
+                      canDelete={!isAssistant}
+                      canEdit={!isAssistant || availableCategories.includes(expense.category)}
                     />
                   </div>
                 </CardContent>
