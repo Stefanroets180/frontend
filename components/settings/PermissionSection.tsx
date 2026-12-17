@@ -75,6 +75,8 @@ const INDIVIDUAL_DEFAULTS: Record<string, Record<string, Set<string>>> = {
     PERSONAL_LICENSE: new Set(['ASSISTANT_HIGH']),
     ROADWORTHY: new Set(['ASSISTANT_HIGH']),
     OTHER_FIXED: new Set(['ASSISTANT_HIGH']),
+    FINANCE_INTEREST: new Set(['ASSISTANT_HIGH']),
+    LEASE_PAYMENT: new Set(['ASSISTANT_HIGH']),
   },
   LOGBOOK: {
     VIEW_OWN_LOGBOOK: new Set(['ASSISTANT_LOW','ASSISTANT_HIGH']),
