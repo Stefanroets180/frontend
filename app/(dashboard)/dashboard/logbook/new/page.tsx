@@ -80,7 +80,7 @@ function NewTripContent() {
 
   // Permission checks for assistants
   const canEditOwn = () => {
-    if (currentUserRole === 'SUPER_ADMIN') return true;
+    if (currentUserRole !== 'ASSISTANT') return true;
     if (!permissions || !currentUserRole) return true; // Non-assistants can edit
     const editOverride = permissions.find(
       (p: any) => p.permissionType === 'LOGBOOK' &&
@@ -93,7 +93,7 @@ function NewTripContent() {
   };
 
   const canDeleteOwn = () => {
-    if (currentUserRole === 'SUPER_ADMIN') return true;
+    if (currentUserRole !== 'ASSISTANT') return true;
     if (!permissions || !currentUserRole) return true; // Non-assistants can delete
     const deleteOverride = permissions.find(
       (p: any) => p.permissionType === 'LOGBOOK' &&
