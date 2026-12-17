@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -26,6 +26,7 @@ import {
 } from "@/components/navigation/app-usage-guide-dialog";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { PermissionSection } from "@/components/settings/PermissionSection";
+import { Permission } from "@/hooks/usePermissions";
 import {
   User,
   Users,
@@ -106,6 +107,41 @@ function SettingsContent() {
   const resetPermissions = useResetPermissions();
   const [openSection, setOpenSection] = useState<string>("EXPENSE_CATEGORY");
   const [saved, setSaved] = useState(false);
+  
+  // Draft state for unsaved changes
+  const [draftOverrides, setDraftOverrides] = useState<Permission[]>([]);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  
+  // Initialize draft when permissions load (only if not already dirty)
+  useEffect(() => {
+    if (!isLoadingPermissions && permissionOverrides.length > 0 && draftOverrides.length === 0) {
+      setDraftOverrides([...permissionOverrides]);
+    }
+  }, [permissionOverrides, isLoadingPermissions, draftOverrides.length]);
+  
+  // Check if draft differs from saved (isDirty)
+  const isDirty = useCallback(() => {
+    const savedSet = new Set(permissionOverrides.map((p: Permission) => `${p.permissionType}|${p.permissionKey}|${p.userRole}|${p.isAllowed}`));
+    const draftSet = new Set(draftOverrides.map((p: Permission) => `${p.permissionType}|${p.permissionKey}|${p.userRole}|${p.isAllowed}`));
+    if (savedSet.size !== draftSet.size) return true;
+    for (const item of savedSet) {
+      if (!draftSet.has(item as string)) return true;
+    }
+    return false;
+  }, [permissionOverrides, draftOverrides]);
+  
+  // beforeunload warning when dirty
+  useEffect(() => {
+    if (isDirty()) {
+      const handler = (e: BeforeUnloadEvent) => {
+        e.preventDefault();
+        e.returnValue = '';
+      };
+      window.addEventListener('beforeunload', handler);
+      return () => window.removeEventListener('beforeunload', handler);
+    }
+  }, [isDirty]);
+  
   const currentUserRole = user?.role;
   const assistantRole = user?.assistantRole;
   
@@ -343,22 +379,54 @@ function SettingsContent() {
   };
 
   const handleResetPermissions = async () => {
-    if (!confirm("Are you sure you want to reset all permissions to their default values?")) {
+    if (!confirm("Load the default permissions? Nothing changes until you press Save changes.")) {
       return;
     }
+    setDraftOverrides([]);
+  };
+
+  const handleSwitchToggle = (permissionType: string, permissionKey: string, userRole: string, isAllowed: boolean) => {
+    setDraftOverrides(prev => {
+      const existingIndex = prev.findIndex(
+        p => p.permissionType === permissionType && p.permissionKey === permissionKey && p.userRole === userRole
+      );
+      if (existingIndex >= 0) {
+        const updated = [...prev];
+        updated[existingIndex] = { ...updated[existingIndex], isAllowed };
+        return updated;
+      }
+      return [...prev, { id: '', permissionType, permissionKey, userRole, isAllowed }];
+    });
+  };
+
+  const handleSaveDraft = async () => {
     if (!user?.organizationId) {
       toast.error("Organization ID not found");
       return;
     }
+    setIsSavingDraft(true);
     try {
-      await resetPermissions.mutateAsync(user.organizationId);
-      toast.success("All permissions reset to defaults");
+      await api.put('/permissions/overrides', draftOverrides.map(p => ({
+        permissionType: p.permissionType,
+        permissionKey: p.permissionKey,
+        userRole: p.userRole,
+        isAllowed: p.isAllowed
+      })));
+      toast.success("Permissions saved successfully");
       setSaved(true);
       setTimeout(() => setSaved(false), 2200);
+      // Refresh the saved permissions
+      window.location.reload();
     } catch (error) {
-      console.error("Failed to reset permissions:", error);
-      toast.error("Failed to reset permissions. Please try again.");
+      console.error("Failed to save permissions:", error);
+      toast.error("Failed to save permissions. Please try again.");
+    } finally {
+      setIsSavingDraft(false);
     }
+  };
+
+  const handleCancelDraft = () => {
+    setDraftOverrides([...permissionOverrides]);
   };
 
   const handleResetGuidePopup = () => {
@@ -811,6 +879,30 @@ function SettingsContent() {
                   Permissions reset to defaults.
                 </div>
               )}
+              {isDirty() && (
+                <div className="mb-5 flex items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-400">
+                  <span>You have unsaved changes</span>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      onClick={handleSaveDraft}
+                      disabled={isSavingDraft}
+                      className="bg-amber-600 hover:bg-amber-700 text-white"
+                    >
+                      {isSavingDraft ? 'Saving...' : 'Save changes'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleCancelDraft}
+                      disabled={isSavingDraft}
+                      className="border-amber-300 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-900"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
               {isLoadingPermissions ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -873,6 +965,8 @@ function SettingsContent() {
                       isOpen={openSection === "EXPENSE_CATEGORY"}
                       onToggle={() => setOpenSection(openSection === "EXPENSE_CATEGORY" ? "" : "EXPENSE_CATEGORY")}
                       isIndividualMode={!isFleet}
+                      draftOverrides={draftOverrides}
+                      onSwitchToggle={handleSwitchToggle}
                     />
 
                     {/* Vehicle Assignments - Fleet only */}
@@ -893,6 +987,8 @@ function SettingsContent() {
                         orgId={user?.organizationId || ""}
                         isOpen={openSection === "VEHICLE_ASSIGNMENT"}
                         onToggle={() => setOpenSection(openSection === "VEHICLE_ASSIGNMENT" ? "" : "VEHICLE_ASSIGNMENT")}
+                        draftOverrides={draftOverrides}
+                        onSwitchToggle={handleSwitchToggle}
                       />
                     )}
 
@@ -919,6 +1015,8 @@ function SettingsContent() {
                       isOpen={openSection === "LOGBOOK"}
                       onToggle={() => setOpenSection(openSection === "LOGBOOK" ? "" : "LOGBOOK")}
                       isIndividualMode={!isFleet}
+                      draftOverrides={draftOverrides}
+                      onSwitchToggle={handleSwitchToggle}
                     />
 
                     {/* Tax Audit */}
@@ -943,6 +1041,8 @@ function SettingsContent() {
                         isOpen={openSection === "TAX_AUDIT"}
                         onToggle={() => setOpenSection(openSection === "TAX_AUDIT" ? "" : "TAX_AUDIT")}
                         isIndividualMode={!isFleet}
+                        draftOverrides={draftOverrides}
+                        onSwitchToggle={handleSwitchToggle}
                       />
                     )}
 
@@ -961,6 +1061,8 @@ function SettingsContent() {
                         orgId={user?.organizationId || ""}
                         isOpen={openSection === "FLEET_STATUS"}
                         onToggle={() => setOpenSection(openSection === "FLEET_STATUS" ? "" : "FLEET_STATUS")}
+                        draftOverrides={draftOverrides}
+                        onSwitchToggle={handleSwitchToggle}
                       />
                     )}
 
@@ -983,10 +1085,12 @@ function SettingsContent() {
                       isOpen={openSection === "EXPORT"}
                       onToggle={() => setOpenSection(openSection === "EXPORT" ? "" : "EXPORT")}
                       isIndividualMode={!isFleet}
+                      draftOverrides={draftOverrides}
+                      onSwitchToggle={handleSwitchToggle}
                     />
                   </div>
                   <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                    Changes are saved automatically. Super admins always retain full access to organization settings.
+                    Changes are saved when you press Save changes. Super admins always retain full access to organization settings.
                   </p>
                 </>
               )}
