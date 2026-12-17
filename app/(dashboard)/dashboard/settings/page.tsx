@@ -154,16 +154,59 @@ function SettingsContent() {
     }
   }, [permissionOverrides, isLoadingPermissions, draftReady]);
   
+  // Helper to build a set from a permission list
+  const buildPermissionSet = useCallback((list: Permission[]) => {
+    return new Set(list.map((p: Permission) => `${p.permissionType}|${p.permissionKey}|${p.userRole}|${p.isAllowed}`));
+  }, []);
+  
   // Check if draft differs from saved (isDirty)
   const isDirty = useCallback(() => {
-    const savedSet = new Set(permissionOverrides.map((p: Permission) => `${p.permissionType}|${p.permissionKey}|${p.userRole}|${p.isAllowed}`));
-    const draftSet = new Set(draftOverrides.map((p: Permission) => `${p.permissionType}|${p.permissionKey}|${p.userRole}|${p.isAllowed}`));
+    const savedSet = buildPermissionSet(permissionOverrides);
+    const draftSet = buildPermissionSet(draftOverrides);
     if (savedSet.size !== draftSet.size) return true;
     for (const item of savedSet) {
       if (!draftSet.has(item as string)) return true;
     }
     return false;
-  }, [permissionOverrides, draftOverrides]);
+  }, [permissionOverrides, draftOverrides, buildPermissionSet]);
+  
+  // Determine what's currently in use
+  const inUseLabel = useCallback(() => {
+    const savedSet = buildPermissionSet(permissionOverrides);
+    if (savedSet.size === 0) return "Defaults";
+    
+    const template1 = templates.find(t => t.slot === 1);
+    if (template1) {
+      const template1Set = buildPermissionSet(template1.overrides);
+      if (savedSet.size === template1Set.size) {
+        let match = true;
+        for (const item of savedSet) {
+          if (!template1Set.has(item as string)) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return "Template 1";
+      }
+    }
+    
+    const template2 = templates.find(t => t.slot === 2);
+    if (template2) {
+      const template2Set = buildPermissionSet(template2.overrides);
+      if (savedSet.size === template2Set.size) {
+        let match = true;
+        for (const item of savedSet) {
+          if (!template2Set.has(item as string)) {
+            match = false;
+            break;
+          }
+        }
+        if (match) return "Template 2";
+      }
+    }
+    
+    return "Custom";
+  }, [permissionOverrides, templates, buildPermissionSet]);
   
   // beforeunload warning when dirty
   useEffect(() => {
@@ -951,7 +994,7 @@ function SettingsContent() {
             <CardContent className="space-y-6">
               {/* Load templates row */}
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-sm font-medium">Load:</span>
+                <span className="text-sm font-medium">In use: {inUseLabel()}</span>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -962,24 +1005,42 @@ function SettingsContent() {
                     <RotateCcw className="h-3.5 w-3.5" />
                     Defaults
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleLoadTemplate(1)}
-                    disabled={!templates.find(t => t.slot === 1)}
-                    className="gap-2"
-                  >
-                    Template 1
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleLoadTemplate(2)}
-                    disabled={!templates.find(t => t.slot === 2)}
-                    className="gap-2"
-                  >
-                    Template 2
-                  </Button>
+                  <div className="flex flex-col items-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleLoadTemplate(1)}
+                      disabled={!templates.find(t => t.slot === 1)}
+                      className="gap-2"
+                    >
+                      Template 1
+                    </Button>
+                    {templates.find(t => t.slot === 1) ? (
+                      <span className="text-xs text-muted-foreground">
+                        Saved {new Date(templates.find(t => t.slot === 1)!.updatedAt).toLocaleDateString('en-ZA')}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Not saved yet</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleLoadTemplate(2)}
+                      disabled={!templates.find(t => t.slot === 2)}
+                      className="gap-2"
+                    >
+                      Template 2
+                    </Button>
+                    {templates.find(t => t.slot === 2) ? (
+                      <span className="text-xs text-muted-foreground">
+                        Saved {new Date(templates.find(t => t.slot === 2)!.updatedAt).toLocaleDateString('en-ZA')}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Not saved yet</span>
+                    )}
+                  </div>
                 </div>
               </div>
               
