@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { ExpenseCategory, FUEL_TYPE_LABELS, FuelType, EXPENSE_CATEGORY_LABELS, TaxExpenseClassification } from "@/lib/types/database";
 import { formatZAR } from "@/lib/utils/currency";
-import { api } from "@/lib/api/client";
+import { api, getExpenseCategories } from "@/lib/api/client";
+import { useAuth } from "@/lib/contexts/auth-context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -71,6 +72,8 @@ export default function ExpenseDetailPage() {
   const params = useParams();
   const router = useRouter();
   const expenseId = params.id as string;
+  const { user } = useAuth();
+  const isAssistant = user?.role === 'ASSISTANT';
   
   const [expense, setExpense] = useState<Expense | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +82,7 @@ export default function ExpenseDetailPage() {
   const [editingClassification, setEditingClassification] = useState(false);
   const [classificationSaving, setClassificationSaving] = useState(false);
   const [vatSaving, setVatSaving] = useState(false);
+  const [allowedCategories, setAllowedCategories] = useState<ExpenseCategory[]>([]);
 
   // GPS retroactive entry state
   const [gpsEditing, setGpsEditing] = useState(false);
@@ -125,6 +129,24 @@ export default function ExpenseDetailPage() {
     };
     fetchExpense();
   }, [expenseId, router]);
+
+  // Load allowed categories for assistant
+  useEffect(() => {
+    if (isAssistant) {
+      const fetchCategories = async () => {
+        try {
+          const response = await getExpenseCategories();
+          const categories = (response as any).data || response;
+          if (Array.isArray(categories)) {
+            setAllowedCategories(categories as ExpenseCategory[]);
+          }
+        } catch (err) {
+          console.error('Expense detail - Failed to fetch categories:', err);
+        }
+      };
+      fetchCategories();
+    }
+  }, [isAssistant]);
 
   const handleDelete = async () => {
     console.log('Attempting to delete expense:', expenseId);
@@ -305,17 +327,21 @@ export default function ExpenseDetailPage() {
               <h1 className="text-xl font-bold">Expense Details</h1>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" onClick={() => router.push(`/dashboard/expenses/${expenseId}/edit`)}>
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="text-destructive"
-                onClick={() => setDeleteDialogOpen(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              {!isAssistant || allowedCategories.includes(expense?.category) ? (
+                <Button variant="outline" size="icon" onClick={() => router.push(`/dashboard/expenses/${expenseId}/edit`)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              ) : null}
+              {!isAssistant && (
+                <Button 
+                  variant="outline" 
+                  size="icon" 
+                  className="text-destructive"
+                  onClick={() => setDeleteDialogOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
             </div>
           </div>
         </div>
