@@ -551,6 +551,8 @@ export default function LogbookPage() {
     }
   };
 
+  const noLogbookAccess = currentUserRole === 'ASSISTANT' && !canViewLogbook();
+
   return (
     <div className="container mx-auto space-y-6 p-4">
       {/* Header */}
@@ -565,7 +567,20 @@ export default function LogbookPage() {
       </div>
 
       {/* Content */}
-      <div className="space-y-6">
+      {noLogbookAccess ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Lock className="h-16 w-16 text-muted-foreground" />
+            <p className="mt-4 text-lg font-medium text-muted-foreground">
+              No access to the logbook
+            </p>
+            <p className="text-sm text-muted-foreground">
+              The account owner has not given you access to view the logbook. Ask them to turn on "View own logbook" for you in Settings.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-6">
         {/* Recurring Trips - real odometer needed (OPEN-ITEMS 40) - own place, separate from Odometer Drift */}
         <RecurringOdometerBanner
           selectedVehicleId={selectedVehicle}
@@ -917,6 +932,7 @@ export default function LogbookPage() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }
