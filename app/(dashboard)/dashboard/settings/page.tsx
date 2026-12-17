@@ -995,7 +995,8 @@ function SettingsContent() {
               {/* Load templates row */}
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-sm font-medium">In use: {inUseLabel()}</span>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Load:</span>
                   <Button
                     variant="outline"
                     size="sm"
