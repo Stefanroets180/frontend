@@ -20,6 +20,8 @@ import { ArrowLeft, Briefcase, Palmtree, MapPin, CalendarDays } from "lucide-rea
 import { cn, toLocalDateString } from "@/lib/utils";
 import { api, createRecurringTrip } from "@/lib/api/client";
 import { useOdometerMemory } from "@/lib/hooks/useOdometerMemory";
+import { useAuth } from "@/lib/contexts/auth-context";
+import { usePermissions } from "@/hooks/usePermissions";
 import { OdometerInput } from "@/components/forms/odometer-input";
 import RecurringTripToggle from "@/components/forms/recurring-trip-toggle";
 import RecurringTripsList from "@/components/forms/recurring-trips-list";
@@ -36,6 +38,11 @@ function NewTripContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialVehicleId = searchParams.get("vehicleId") ?? "";
+  const { user } = useAuth();
+  const { data: permissions } = usePermissions(user?.organizationId || "");
+  const currentUserRole = user?.role;
+  const assistantRole = user?.assistantRole;
+  const effectiveRole = currentUserRole === 'ASSISTANT' && assistantRole ? assistantRole : currentUserRole;
 
   const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
   const [userId, setUserId] = useState<string>("");
@@ -64,6 +71,39 @@ function NewTripContent() {
   const [tripPurpose, setTripPurpose] = useState<"BUSINESS" | "PRIVATE">("BUSINESS");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [odometerError, setOdometerError] = useState("");
+
+  // Default permissions for logbook (matching backend)
+  const LOGBOOK_DEFAULTS = {
+    EDIT_OWN_ENTRIES: ['DRIVER', 'MANAGER', 'ADMIN', 'ASSISTANT_HIGH'],
+    DELETE_OWN_ENTRIES: ['DRIVER', 'MANAGER', 'ADMIN', 'ASSISTANT_HIGH']
+  };
+
+  // Permission checks for assistants
+  const canEditOwn = () => {
+    if (currentUserRole === 'SUPER_ADMIN') return true;
+    if (!permissions || !currentUserRole) return true; // Non-assistants can edit
+    const editOverride = permissions.find(
+      (p: any) => p.permissionType === 'LOGBOOK' &&
+                  p.permissionKey === 'EDIT_OWN_ENTRIES' &&
+                  p.userRole === effectiveRole
+    );
+    if (editOverride?.isAllowed) return true;
+    if (editOverride !== undefined && !editOverride.isAllowed) return false;
+    return effectiveRole ? LOGBOOK_DEFAULTS.EDIT_OWN_ENTRIES.includes(effectiveRole) : false;
+  };
+
+  const canDeleteOwn = () => {
+    if (currentUserRole === 'SUPER_ADMIN') return true;
+    if (!permissions || !currentUserRole) return true; // Non-assistants can delete
+    const deleteOverride = permissions.find(
+      (p: any) => p.permissionType === 'LOGBOOK' &&
+                  p.permissionKey === 'DELETE_OWN_ENTRIES' &&
+                  p.userRole === effectiveRole
+    );
+    if (deleteOverride?.isAllowed) return true;
+    if (deleteOverride !== undefined && !deleteOverride.isAllowed) return false;
+    return effectiveRole ? LOGBOOK_DEFAULTS.DELETE_OWN_ENTRIES.includes(effectiveRole) : false;
+  };
   
   // Recurring trip data from the toggle component
   const [recurringData, setRecurringData] = useState<{
@@ -428,11 +468,13 @@ function NewTripContent() {
 
         {/* Existing Recurring Trips List */}
         {formData.vehicleId && (
-          <RecurringTripsList vehicleId={formData.vehicleId} />
+          <RecurringTripsList vehicleId={formData.vehicleId} canDelete={canDeleteOwn()} />
         )}
 
         {/* Save as Recurring Toggle using modular component */}
-        <RecurringTripToggle onRecurringChange={handleRecurringChange} />
+        {canEditOwn() && (
+          <RecurringTripToggle onRecurringChange={handleRecurringChange} />
+        )}
 
         {/* Business Trip Details */}
         {tripPurpose === "BUSINESS" && (

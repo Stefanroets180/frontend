@@ -6,9 +6,10 @@ import type { RecurringTrip } from '@/lib/types/database';
 
 interface RecurringTripsListProps {
   vehicleId: string;
+  canDelete?: boolean;
 }
 
-export default function RecurringTripsList({ vehicleId }: RecurringTripsListProps) {
+export default function RecurringTripsList({ vehicleId, canDelete = true }: RecurringTripsListProps) {
   const [trips, setTrips] = useState<RecurringTrip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,12 +58,14 @@ export default function RecurringTripsList({ vehicleId }: RecurringTripsListProp
                 Days: {trip.recurrenceDays} | Purpose: {trip.purpose}
               </p>
             </div>
-            <button 
-              onClick={() => handleDelete(trip.id)}
-              className="text-red-600 text-sm dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-            >
-              Delete
-            </button>
+            {canDelete && (
+              <button 
+                onClick={() => handleDelete(trip.id)}
+                className="text-red-600 text-sm dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+              >
+                Delete
+              </button>
+            )}
           </div>
         ))}
       </div>
