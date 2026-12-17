@@ -122,8 +122,7 @@ function SettingsContent() {
     ADD_OPENING_READING: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN'],
     ADD_CLOSING_READING: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN'],
     EDIT_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN'],
-    DELETE_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN'],
-    VIEW_TAX_REPORTS: ['SOLO', 'ASSISTANT_HIGH', 'MANAGER', 'ADMIN']
+    DELETE_READINGS: ['SOLO', 'ASSISTANT_HIGH', 'ADMIN']
   }
 
   // Check if current user has permission to view tax audit
@@ -154,32 +153,24 @@ function SettingsContent() {
                   p.permissionKey === 'DELETE_READINGS' &&
                   p.userRole === effectiveRole
     )
-    const viewOverride = permissionOverrides.find(
-      (p: any) => p.permissionType === 'TAX_AUDIT' &&
-                  p.permissionKey === 'VIEW_TAX_REPORTS' &&
-                  p.userRole === effectiveRole
-    )
 
     // If any override exists and is true, allow access
     if (addOpeningOverride?.isAllowed) return true
     if (addClosingOverride?.isAllowed) return true
     if (editOverride?.isAllowed) return true
     if (deleteOverride?.isAllowed) return true
-    if (viewOverride?.isAllowed) return true
 
     // If any override exists and is false, deny access
     if (addOpeningOverride !== undefined && !addOpeningOverride.isAllowed) return false
     if (addClosingOverride !== undefined && !addClosingOverride.isAllowed) return false
     if (editOverride !== undefined && !editOverride.isAllowed) return false
     if (deleteOverride !== undefined && !deleteOverride.isAllowed) return false
-    if (viewOverride !== undefined && !viewOverride.isAllowed) return false
 
     // Fall back to default permissions
     return TAX_AUDIT_DEFAULTS.ADD_OPENING_READING.includes(effectiveRole) ||
            TAX_AUDIT_DEFAULTS.ADD_CLOSING_READING.includes(effectiveRole) ||
            TAX_AUDIT_DEFAULTS.EDIT_READINGS.includes(effectiveRole) ||
-           TAX_AUDIT_DEFAULTS.DELETE_READINGS.includes(effectiveRole) ||
-           TAX_AUDIT_DEFAULTS.VIEW_TAX_REPORTS.includes(effectiveRole)
+           TAX_AUDIT_DEFAULTS.DELETE_READINGS.includes(effectiveRole)
   }
 
   const isDark = resolvedTheme === "dark";
@@ -872,7 +863,6 @@ function SettingsContent() {
                         { key: "OTHER_FIXED", label: "Other Fixed" },
                         { key: "FINANCE_INTEREST", label: "Finance Interest" },
                         { key: "LEASE_PAYMENT", label: "Lease Payment" },
-                        { key: "PARKING", label: "Parking" },
                       ]}
                       roles={roles.filter(r => isFleet 
                         ? ['DRIVER', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER'].includes(r.name)
@@ -943,7 +933,6 @@ function SettingsContent() {
                           { key: "ADD_CLOSING_READING", label: "Add Closing Reading" },
                           { key: "EDIT_READINGS", label: "Edit Readings" },
                           { key: "DELETE_READINGS", label: "Delete Readings" },
-                          { key: "VIEW_TAX_REPORTS", label: "View Tax Reports" },
                         ]}
                         roles={roles.filter(r => isFleet
                           ? ['MANAGER', 'ADMIN'].includes(r.name)
@@ -984,7 +973,6 @@ function SettingsContent() {
                       keys={[
                         { key: "EXPORT_SARS_LOGBOOK", label: "Export SARS Logbook" },
                         { key: "EXPORT_TRIPS", label: "Export Trips" },
-                        { key: "EXPORT_EMAIL", label: "Export Email" },
                       ]}
                       roles={roles.filter(r => isFleet
                         ? ['MANAGER', 'ADMIN'].includes(r.name)

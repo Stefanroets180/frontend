@@ -31,7 +31,6 @@ const DEFAULTS: Record<string, Record<string, Set<string>>> = {
     PERSONAL_LICENSE: new Set(['MANAGER','ADMIN']),
     ROADWORTHY: new Set(['MANAGER','ADMIN']),
     OTHER_FIXED: new Set(['MANAGER','ADMIN']),
-    PARKING: new Set(['DRIVER','MANAGER','ADMIN','RENTAL_CUSTOMER']),
   },
   VEHICLE_ASSIGNMENT: {
     ASSIGN_TO_DRIVER: new Set(['MANAGER','ADMIN']),
@@ -55,7 +54,6 @@ const DEFAULTS: Record<string, Record<string, Set<string>>> = {
   EXPORT: {
     EXPORT_SARS_LOGBOOK: new Set(['ADMIN']),
     EXPORT_TRIPS: new Set(['MANAGER','ADMIN']),
-    EXPORT_EMAIL: new Set(['ADMIN']),
   },
   FLEET_STATUS: {
     VIEW_FLEET_STATUS: new Set(['MANAGER','ADMIN']),
@@ -77,7 +75,6 @@ const INDIVIDUAL_DEFAULTS: Record<string, Record<string, Set<string>>> = {
     PERSONAL_LICENSE: new Set(['ASSISTANT_HIGH']),
     ROADWORTHY: new Set(['ASSISTANT_HIGH']),
     OTHER_FIXED: new Set(['ASSISTANT_HIGH']),
-    PARKING: new Set(['ASSISTANT_LOW','ASSISTANT_HIGH']),
   },
   LOGBOOK: {
     VIEW_OWN_LOGBOOK: new Set(['ASSISTANT_LOW','ASSISTANT_HIGH']),
@@ -92,12 +89,10 @@ const INDIVIDUAL_DEFAULTS: Record<string, Record<string, Set<string>>> = {
     ADD_CLOSING_READING: new Set(['ASSISTANT_HIGH']),
     EDIT_READINGS: new Set(['ASSISTANT_HIGH']),
     DELETE_READINGS: new Set(['ASSISTANT_HIGH']),
-    VIEW_TAX_REPORTS: new Set(['ASSISTANT_HIGH']),
   },
   EXPORT: {
     EXPORT_SARS_LOGBOOK: new Set(['ASSISTANT_HIGH']),
     EXPORT_TRIPS: new Set(['ASSISTANT_HIGH']),
-    EXPORT_EMAIL: new Set([]),
   }
 };
 
