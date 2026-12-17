@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { api } from '@/lib/api/client'
+import { useAuth } from '@/lib/contexts/auth-context'
 
 export interface RecurringOdometerAlert {
   vehicleId: string
@@ -48,11 +49,17 @@ interface RecurringOdometerAlertsProps {
 }
 
 export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAlertsProps) {
+  const { user } = useAuth()
+  const isAssistant = user?.role === 'ASSISTANT'
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [savingId, setSavingId] = useState<string | null>(null)
 
   if (alerts.length === 0) {
+    return null
+  }
+
+  if (isAssistant) {
     return null
   }
 
@@ -152,6 +159,8 @@ interface RecurringOdometerBannerProps {
  * vehicle page). Shows by itself while the alert is active.
  */
 export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectVehicle, onChanged }: RecurringOdometerBannerProps) {
+  const { user } = useAuth()
+  const isAssistant = user?.role === 'ASSISTANT'
   const { alerts, refresh } = useRecurringOdometerAlerts()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
@@ -169,6 +178,10 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
   const others = alerts.filter((a) => a.vehicleId !== selectedVehicleId)
 
   if (!current && others.length === 0 && !savedMessage) {
+    return null
+  }
+
+  if (isAssistant && !savedMessage) {
     return null
   }
 

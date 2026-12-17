@@ -349,6 +349,7 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   // logout() is the one thing still valid from AuthContext (it clears localStorage)
   const { logout, user } = useAuth();
+  const isAssistant = user?.role === 'ASSISTANT';
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"expired" | "warning" | "receipts" | "odometer">("expired");
@@ -907,27 +908,29 @@ export function DashboardHeader({
                       <p className="text-xs font-medium text-purple-600 dark:text-purple-400">
                         Odometer Drift (expenses) ({odometerDriftAlerts.length})
                       </p>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs"
-                        disabled={isCheckingOdometer}
-                        onClick={async () => {
-                          setIsCheckingOdometer(true);
-                          try {
-                            const alertsCreated = await checkAllOdometerDrift();
-                            console.log(`Checked all vehicles, created ${alertsCreated} alerts`);
-                          } catch (err) {
-                            console.error('Failed to check vehicles:', err);
-                            alert('Failed to check vehicles. Please try again.');
-                          } finally {
-                            setIsCheckingOdometer(false);
-                          }
-                        }}
-                      >
-                        <RefreshCw className={`h-3 w-3 mr-1 ${isCheckingOdometer ? 'animate-spin' : ''}`} />
-                        {isCheckingOdometer ? 'Checking...' : 'Check All'}
-                      </Button>
+                      {!isAssistant && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={isCheckingOdometer}
+                          onClick={async () => {
+                            setIsCheckingOdometer(true);
+                            try {
+                              const alertsCreated = await checkAllOdometerDrift();
+                              console.log(`Checked all vehicles, created ${alertsCreated} alerts`);
+                            } catch (err) {
+                              console.error('Failed to check vehicles:', err);
+                              alert('Failed to check vehicles. Please try again.');
+                            } finally {
+                              setIsCheckingOdometer(false);
+                            }
+                          }}
+                        >
+                          <RefreshCw className={`h-3 w-3 mr-1 ${isCheckingOdometer ? 'animate-spin' : ''}`} />
+                          {isCheckingOdometer ? 'Checking...' : 'Check All'}
+                        </Button>
+                      )}
                     </div>
                     <div className="p-2">
                       {odometerDriftAlerts.length === 0 ? (

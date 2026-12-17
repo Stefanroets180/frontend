@@ -5,14 +5,15 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { 
-  AlertTriangle, 
-  RefreshCw, 
+import {
+  AlertTriangle,
+  RefreshCw,
   X,
   Car
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useOdometerDriftAlerts } from '@/lib/hooks/use-odometer-drift-alerts'
+import { useAuth } from '@/lib/contexts/auth-context'
 
 interface OdometerDriftAlertBannerProps {
   vehicleId?: string
@@ -29,12 +30,14 @@ interface OdometerDriftAlertBannerProps {
  * This typically happens when expenses are deleted or edited, causing the
  * stored baseline to become stale.
  */
-export function OdometerDriftAlertBanner({ 
-  vehicleId, 
+export function OdometerDriftAlertBanner({
+  vehicleId,
   vehicleReg = 'Your vehicle',
-  className 
+  className
 }: OdometerDriftAlertBannerProps) {
   const router = useRouter()
+  const { user } = useAuth()
+  const isAssistant = user?.role === 'ASSISTANT'
   const { activeAlerts, dismissAlert } = useOdometerDriftAlerts()
   const [isDismissed, setIsDismissed] = useState(false)
   
@@ -120,13 +123,15 @@ export function OdometerDriftAlertBanner({
           </div>
 
           {/* Dismiss button */}
-          <button
-            onClick={handleDismiss}
-            className="shrink-0 p-1 rounded-full hover:bg-muted/50 text-muted-foreground"
-            aria-label="Dismiss alert"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {!isAssistant && (
+            <button
+              onClick={handleDismiss}
+              className="shrink-0 p-1 rounded-full hover:bg-muted/50 text-muted-foreground"
+              aria-label="Dismiss alert"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </CardContent>
     </Card>
