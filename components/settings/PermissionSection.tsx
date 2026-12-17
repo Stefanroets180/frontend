@@ -1,5 +1,6 @@
 import { Check, X, ChevronDown } from 'lucide-react';
 import { useUpdatePermission } from '@/hooks/usePermissions';
+import { Permission } from '@/hooks/usePermissions';
 
 import { LucideIcon } from 'lucide-react';
 
@@ -15,6 +16,8 @@ interface Props {
   isOpen: boolean;
   onToggle: () => void;
   isIndividualMode?: boolean;
+  draftOverrides?: Permission[];
+  onSwitchToggle?: (permissionType: string, permissionKey: string, userRole: string, isAllowed: boolean) => void;
 }
 
 const DEFAULTS: Record<string, Record<string, Set<string>>> = {
@@ -127,11 +130,37 @@ function RoleBadge({ role }: { role: Props['roles'][number] }) {
   );
 }
 
-export function PermissionSection({ title, description, icon: Icon, type, keys, roles, overrides, orgId, isOpen, onToggle, isIndividualMode }: Props) {
+export function PermissionSection({ title, description, icon: Icon, type, keys, roles, overrides, orgId, isOpen, onToggle, isIndividualMode, draftOverrides, onSwitchToggle }: Props) {
   const update = useUpdatePermission();
 
-  const isOverridden = (key: string, role: string) => overrides[key]?.[role] !== undefined;
-  const getValue = (key: string, role: string) => overrides[key]?.[role] ?? isDefaultAllowed(type, key, role, isIndividualMode);
+  const isOverridden = (key: string, role: string) => {
+    if (draftOverrides) {
+      return draftOverrides.some(
+        p => p.permissionType === type && p.permissionKey === key && p.userRole === role
+      );
+    }
+    return overrides[key]?.[role] !== undefined;
+  };
+
+  const getValue = (key: string, role: string) => {
+    if (draftOverrides) {
+      const draft = draftOverrides.find(
+        p => p.permissionType === type && p.permissionKey === key && p.userRole === role
+      );
+      if (draft !== undefined) {
+        return draft.isAllowed;
+      }
+    }
+    return overrides[key]?.[role] ?? isDefaultAllowed(type, key, role, isIndividualMode);
+  };
+
+  const handleToggle = (key: string, role: string, currentValue: boolean) => {
+    if (onSwitchToggle) {
+      onSwitchToggle(type, key, role, !currentValue);
+    } else {
+      update.mutate({ type, key, role, allowed: !currentValue, orgId });
+    }
+  };
 
   return (
     <div className="border-b border-border last:border-0">
@@ -176,7 +205,7 @@ export function PermissionSection({ title, description, icon: Icon, type, keys, 
                       <button
                         key={role.name}
                         aria-label={`${label}: ${role.name} ${enabled ? 'enabled' : 'disabled'}`}
-                        onClick={() => update.mutate({ type, key, role: role.name, allowed: !enabled, orgId })}
+                        onClick={() => handleToggle(key, role.name, enabled)}
                         className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
                           enabled
                             ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
