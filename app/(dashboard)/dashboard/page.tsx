@@ -430,7 +430,7 @@ export default function DashboardPage() {
   const isRentalCustomer = role === UserRole.RENTAL_CUSTOMER;
   const showTaxReadinessShortcut =
     !isFleetMode || (!isDriver && !isRentalCustomer);
-  const { preferences } = useUserPreferences();
+  const { preferences, setRegional } = useUserPreferences();
 
   // Fetch permissions for the organization
   const { data: permissions, isLoading: isLoadingPermissions } = usePermissions(orgId || "");
@@ -1430,24 +1430,31 @@ export default function DashboardPage() {
           icon={TrendingUp}
           variant="default"
         />
-        <StatsCard
-          title="Avg fuel use"
-          value={
-            fuelConsumption?.averageConsumptionLPer100km != null
-              ? formatConsumptionWithPreference(
-                  Number(fuelConsumption.averageConsumptionLPer100km),
-                  preferences.regional.fuelEfficiencyDisplay,
-                )
-              : "—"
-          }
-          subtitle={
-            fuelConsumption?.averageConsumptionLPer100km != null
-              ? `Full tank to full tank (${preferences.regional.fuelEfficiencyDisplay === "km_l" ? "km/L" : "L/100km"})`
-              : (fuelConsumption?.hint ?? "Log full-tank fills with odometer")
-          }
-          icon={Fuel}
-          variant="default"
-        />
+        <button
+          type="button"
+          onClick={() => setRegional({ fuelEfficiencyDisplay: preferences.regional.fuelEfficiencyDisplay === "km_l" ? "l_100km" : "km_l" })}
+          className="block w-full text-left cursor-pointer"
+          aria-label="Switch fuel use between km/L and L/100 km"
+        >
+          <StatsCard
+            title="Avg fuel use"
+            value={
+              fuelConsumption?.averageConsumptionLPer100km != null
+                ? formatConsumptionWithPreference(
+                    Number(fuelConsumption.averageConsumptionLPer100km),
+                    preferences.regional.fuelEfficiencyDisplay,
+                  )
+                : "—"
+            }
+            subtitle={
+              fuelConsumption?.averageConsumptionLPer100km != null
+                ? `Full tank to full tank (${preferences.regional.fuelEfficiencyDisplay === "km_l" ? "km/L" : "L/100km"}) - tap to switch`
+                : (fuelConsumption?.hint ?? "Log full-tank fills with odometer")
+            }
+            icon={Fuel}
+            variant="default"
+          />
+        </button>
         {/* Tax Summary — links to tax summary page */}
         <Link href="/dashboard/tax-summary" className="block">
           <StatsCard
