@@ -2379,7 +2379,13 @@ export default function TaxSummaryPage() {
             <Card className="border-blue-200 bg-blue-50">
               <CardHeader>
                 <CardTitle className="text-2xl font-bold text-blue-900">
-                  {profileForView?.taxpayerType === 'TRACKING_ONLY' ? 'Tax Calculation Status' : 'TOTAL TAX DEDUCTIBLE'}
+                  {(() => {
+                    const isReimbursement = profileForView?.taxpayerType === 'EMPLOYEE' && profileForView?.compensationType === 'REIMBURSEMENT';
+                    if (profileForView?.taxpayerType === 'TRACKING_ONLY') {
+                      return 'Tax Calculation Status';
+                    }
+                    return isReimbursement ? 'BUSINESS KM x SARS RATE' : 'TOTAL TAX DEDUCTIBLE';
+                  })()}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -2391,11 +2397,36 @@ export default function TaxSummaryPage() {
                   <>
                     {(() => {
                       const sel = comparisonResults.find(r => r.method === selectedMethod);
+                      const isReimbursement = profileForView?.taxpayerType === 'EMPLOYEE' && profileForView?.compensationType === 'REIMBURSEMENT';
                       if (sel && !sel.eligible) {
                         return (
                           <>
                             <div className="text-lg font-semibold text-blue-900">No figure yet</div>
                             <p className="text-sm text-blue-700 mt-2">{sel.ineligibilityReason}</p>
+                          </>
+                        );
+                      }
+                      if (isReimbursement) {
+                        const rateCentsPerKm = sel?.breakdown?.rateCentsPerKm;
+                        return (
+                          <>
+                            <div className="text-4xl font-bold text-blue-900">
+                              {formatZAR((comparisonResults.find(r => r.method === selectedMethod)?.totalDeductionCents || 0) / 100)}
+                            </div>
+                            {rateCentsPerKm && (
+                              <p className="text-sm text-blue-700 mt-2">
+                                Business km x SARS rate of R{(rateCentsPerKm / 100).toFixed(2)} per km
+                              </p>
+                            )}
+                            <p className="text-xs text-blue-600 mt-1">
+                              This is not automatically a tax deduction. Your IRP5 code decides:
+                            </p>
+                            <p className="text-xs text-blue-600 mt-1">
+                              Code 3703 (reimbursed at no more than the SARS rate, not more than 12 000 business km, no other travel pay): not taxed - nothing to claim on your ITR12.
+                            </p>
+                            <p className="text-xs text-blue-600 mt-1">
+                              Code 3702 (taxed): you may claim business travel on your ITR12 if you kept a logbook.
+                            </p>
                           </>
                         );
                       }
@@ -2452,7 +2483,7 @@ export default function TaxSummaryPage() {
                   {result.eligible && (
                     <>
                       <div>
-                        <p className="text-sm text-muted-foreground">Total Deduction</p>
+                        <p className="text-sm text-muted-foreground">{result.method === 'SIMPLIFIED_REIMBURSIVE' ? 'Business km x SARS rate' : 'Total Deduction'}</p>
                         <p className="text-2xl font-bold">
                           {formatZAR(result.totalDeductionCents / 100)}
                         </p>
