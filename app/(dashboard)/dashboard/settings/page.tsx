@@ -105,7 +105,7 @@ function SettingsContent() {
   // Permissions state (SUPER_ADMIN only) - using React Query
   // Only fetch permissions for fleet mode or SOLO owners (not assistants)
   const shouldFetchPermissions = isFleetMode || (user?.organizationMode === OrganizationMode.SOLO && !user?.assistantRole);
-  const { data: permissionOverrides = [], isLoading: isLoadingPermissions } = usePermissions(shouldFetchPermissions ? (user?.organizationId || "") : "");
+  const { data: permissionOverrides = [], isLoading: isLoadingPermissions, isSuccess: isPermissionsSuccess } = usePermissions(shouldFetchPermissions ? (user?.organizationId || "") : "");
   const resetPermissions = useResetPermissions();
   const [openSection, setOpenSection] = useState<string>("EXPENSE_CATEGORY");
   const [saved, setSaved] = useState(false);
@@ -148,11 +148,11 @@ function SettingsContent() {
   
   // Initialize draft when permissions load (only once)
   useEffect(() => {
-    if (!isLoadingPermissions && !draftReady) {
+    if (isPermissionsSuccess && !draftReady) {
       setDraftOverrides([...permissionOverrides]);
       setDraftReady(true);
     }
-  }, [permissionOverrides, isLoadingPermissions, draftReady]);
+  }, [permissionOverrides, isPermissionsSuccess, draftReady]);
   
   // Helper to build a set from a permission list
   const buildPermissionSet = useCallback((list: Permission[]) => {
