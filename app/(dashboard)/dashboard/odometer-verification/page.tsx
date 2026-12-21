@@ -9,6 +9,7 @@ import { api } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
 import { UserRole } from '@/lib/types/database'
 import { useRouter } from 'next/navigation'
+import { LogbookGapBanner } from '@/components/dashboard/logbook-gap-alerts'
 
 function OdometerVerificationContent() {
   const router = useRouter()
@@ -82,6 +83,7 @@ function OdometerVerificationContent() {
       </div>
 
       <div className="px-4 py-6">
+        <LogbookGapBanner selectedVehicleId={vehicleId || undefined} />
         <OdometerCaptureForm
           vehicleId={vehicleId}
           vehicleReg={vehicle.reg}

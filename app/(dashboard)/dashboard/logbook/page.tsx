@@ -37,6 +37,7 @@ import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { RecurringOdometerBanner } from "@/components/dashboard/recurring-odometer-alerts";
+import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
 
 // Helper to format vehicle label same as dashboard
 function vehicleLabel(v: Vehicle): string {
@@ -590,6 +591,13 @@ export default function LogbookPage() {
           }}
           onSelectVehicle={setSelectedVehicle}
           onChanged={loadTrips}
+        />
+        <LogbookGapBanner
+          selectedVehicleId={selectedVehicle}
+          labelFor={(id) => {
+            const v = vehicles.find((x) => x.id === id);
+            return v ? vehicleLabel(v) : undefined;
+          }}
         />
         <div className="flex justify-end">
           {!isLoadingPermissions && canExportTrips() && (
