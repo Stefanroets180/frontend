@@ -61,7 +61,7 @@ export function LogbookGapBanner({ selectedVehicleId, labelFor }: LogbookGapBann
       {filteredAlerts.map((alert) => (
         <div
           key={`logbook-gap-${alert.vehicleId}`}
-          className="flex items-start gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4"
+          className="flex flex-col gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4"
         >
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-600" />
