@@ -66,6 +66,7 @@ export function useExpiryAlerts(): UseExpiryAlertsResult {
         .filter((r: Record<string, unknown>) => r != null)
         .map((r: Record<string, unknown>) => mapApiAlert(r))
         .filter((alert): alert is ExpiryAlert => alert !== null)
+        .filter((alert) => alert.itemType !== 'TYRE_ROTATION') // Tyre rotation copies are hidden here - the real tyre warning is shown from /alerts/tyre-rotation.
       mapped.sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry)
       setAlerts(mapped)
     } catch {
