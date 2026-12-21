@@ -68,6 +68,7 @@ import { api, API_URL, apiForm } from "@/lib/api/client";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { usePermissions } from "@/hooks/usePermissions";
+import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
 
 interface OdometerVerificationRecord {
   id: string;
@@ -464,6 +465,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
             your SARS tax records.
           </p>
         </div>
+
+        <LogbookGapBanner />
 
         {/* Current Window Status */}
         {(isOpeningWindow || isClosingWindow) && (
