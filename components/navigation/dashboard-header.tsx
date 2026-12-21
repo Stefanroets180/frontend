@@ -742,7 +742,7 @@ export function DashboardHeader({
                         {expiryCounts.upcomingCount > 0 && (
                           <div className="mb-3">
                             <p className="text-xs font-medium text-green-600 dark:text-green-400 mb-2 px-1">
-                              Coming Up - Within 60 Days (
+                              Coming Up - Within 90 Days (
                               {expiryCounts.upcomingCount})
                             </p>
                             {expiryAlerts
