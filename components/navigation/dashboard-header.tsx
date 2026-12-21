@@ -225,6 +225,10 @@ function ExpiryAlertNotification({
   const statusColor = getExpiryStatusColor(alert.expiryStatus);
   const statusLabel = getExpiryStatusLabel(alert.expiryStatus);
   const expiryText = formatDaysUntilExpiry(alert.daysUntilExpiry);
+  // Car-form licence-disc reminders store the registration from when they were made - show the car's current one.
+  const isCarFormLicence = alert.itemType === "VEHICLE_LICENSE" && !!alert.vehicleId && alert.itemId === alert.vehicleId && !!alert.vehicleRegistration;
+  const title = isCarFormLicence ? alert.vehicleRegistration : alert.itemName;
+  const subtitle = alert.vehicleRegistration || alert.userName || "General";
 
   return (
     <div
@@ -261,10 +265,12 @@ function ExpiryAlertNotification({
             />
           </div>
           <div>
-            <p className="text-sm font-medium">{alert.itemName}</p>
-            <p className="text-xs text-muted-foreground">
-              {alert.vehicleRegistration || alert.userName || "General"}
-            </p>
+            <p className="text-sm font-medium">{title}</p>
+            {subtitle !== title && (
+              <p className="text-xs text-muted-foreground">
+                {subtitle}
+              </p>
+            )}
           </div>
         </div>
         <Badge
