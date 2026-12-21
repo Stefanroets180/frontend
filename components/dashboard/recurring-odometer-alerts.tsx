@@ -23,6 +23,9 @@ export interface RecurringOdometerAlert {
   limitKm: number
 }
 
+// Stefan 21 Dec (decision c): a reading this much above the last real reading needs an "Are you sure?" - still allowed after OK.
+const BIG_JUMP_KM = 2000
+
 export function useRecurringOdometerAlerts() {
   const [alerts, setAlerts] = useState<RecurringOdometerAlert[]>([])
 
@@ -69,6 +72,10 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
       setErrors((prev) => ({ ...prev, [item.vehicleId]: 'Enter the odometer reading shown in the car (km)' }))
       return
     }
+    const base = item.lastRealReference
+    if (reading - base > BIG_JUMP_KM && !window.confirm(
+      `${reading.toLocaleString()} km is ${(reading - base).toLocaleString()} km more than the last real reading (${base.toLocaleString()} km). Are you sure this is right?`
+    )) return
     setSavingId(item.vehicleId)
     setErrors((prev) => ({ ...prev, [item.vehicleId]: '' }))
     try {
@@ -204,6 +211,10 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
       setError('Enter the odometer reading shown in the car (km)')
       return
     }
+    const base = current.lastRealReference
+    if (reading - base > BIG_JUMP_KM && !window.confirm(
+      `${reading.toLocaleString()} km is ${(reading - base).toLocaleString()} km more than the last real reading (${base.toLocaleString()} km). Are you sure this is right?`
+    )) return
     setSaving(true)
     setError('')
     try {
