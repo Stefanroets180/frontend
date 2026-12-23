@@ -2382,7 +2382,7 @@ export default function TaxSummaryPage() {
                   {(() => {
                     const isReimbursement = profileForView?.taxpayerType === 'EMPLOYEE' && profileForView?.compensationType === 'REIMBURSEMENT';
                     if (profileForView?.taxpayerType === 'TRACKING_ONLY') {
-                      return 'Tax Calculation Status';
+                      return 'Tax Claim';
                     }
                     return isReimbursement ? 'BUSINESS KM x SARS RATE' : 'TOTAL TAX DEDUCTIBLE';
                   })()}
@@ -2390,9 +2390,14 @@ export default function TaxSummaryPage() {
               </CardHeader>
               <CardContent>
                 {profileForView?.taxpayerType === 'TRACKING_ONLY' ? (
-                  <div className="text-2xl font-bold text-blue-900">
-                    Not configured
-                  </div>
+                  <>
+                    <div className="text-2xl font-bold text-blue-900">
+                      No tax claim
+                    </div>
+                    <p className="text-sm text-blue-700 mt-2">
+                      Tracking Only - kept for records, nothing is claimed from SARS
+                    </p>
+                  </>
                 ) : (
                   <>
                     {(() => {
