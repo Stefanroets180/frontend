@@ -33,7 +33,7 @@ import { FleetAssignmentHistoryExportDialog } from "@/components/vehicles/fleet-
 
 export default function VehiclesPage() {
   const router = useRouter();
-  const { user, isFleetMode, isSuperAdmin, isAdmin, isManager } = useAuth();
+  const { user, isLoading: isAuthLoading, isFleetMode, isSuperAdmin, isAdmin, isManager } = useAuth();
   const { data: permissions, isLoading: isLoadingPermissions } = usePermissions(user?.organizationId || '');
   const currentUserRole = user?.role ?? UserRole.DRIVER;
   const isDriver = currentUserRole === UserRole.DRIVER;
@@ -193,6 +193,20 @@ export default function VehiclesPage() {
         });
     }
   }, [user]);
+
+  // Show loading spinner while auth is loading or user is not yet loaded
+  if (isAuthLoading || !user) {
+    return (
+      <div className="flex h-[calc(100vh-8rem)] items-center justify-center">
+        <div className="text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Loading vehicles...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Show locked message if user doesn't have permission
   if (!canViewVehicles) {
