@@ -2375,7 +2375,7 @@ export default function TaxSummaryPage() {
           </div>
 
           {/* TOTAL TAX DEDUCTIBLE Display */}
-          {viewMode === 'individual' && selectedMethod && (comparisonResults.length > 0 || profileForView?.taxpayerType === 'TRACKING_ONLY') && ( /* OPEN-ITEMS 29: one car's total only in the single-vehicle view */
+          {viewMode === 'individual' && ((selectedMethod && comparisonResults.length > 0) || profileForView?.taxpayerType === 'TRACKING_ONLY') && ( /* OPEN-ITEMS 29: one car's total only in the single-vehicle view */
             <Card className="border-blue-200 bg-blue-50">
               <CardHeader>
                 <CardTitle className="text-2xl font-bold text-blue-900">
