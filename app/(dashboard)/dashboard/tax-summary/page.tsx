@@ -134,6 +134,7 @@ export default function TaxSummaryPage() {
   const [comparisonResults, setComparisonResults] = useState<TaxCalculationResult[]>([]);
   const [vehicleComparisonResults, setVehicleComparisonResults] = useState<Record<string, TaxCalculationResult[]>>({});
   const [selectedMethodPerVehicle, setSelectedMethodPerVehicle] = useState<Record<string, string>>({});
+  const [vehicleTaxpayerTypes, setVehicleTaxpayerTypes] = useState<Record<string, string>>({});
   const [comparisonWarnings, setComparisonWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [comparisonLoading, setComparisonLoading] = useState(false);
@@ -355,6 +356,7 @@ export default function TaxSummaryPage() {
         // Fetch comparison results for all vehicles
         const vehicleResults: Record<string, TaxCalculationResult[]> = {};
         const vehicleMethods: Record<string, string> = {};
+        const taxpayerTypes: Record<string, string> = {};
 
         for (const summary of data) {
           const compResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/tax-calculations?taxYear=${backendTaxYear}`);
@@ -380,15 +382,25 @@ export default function TaxSummaryPage() {
               }
             }
           }
+
+          // Fetch tax profile for each vehicle to get taxpayerType (for combined view Tracking Only handling)
+          const profileResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/active`);
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            taxpayerTypes[summary.vehicleId] = profileData.taxpayerType || '';
+          }
+          // If no profile or fetch fails, treat as NOT Tracking Only (no entry in map)
         }
 
         setVehicleComparisonResults(vehicleResults);
         setSelectedMethodPerVehicle(vehicleMethods);
+        setVehicleTaxpayerTypes(taxpayerTypes);
       } else if (response.status === 404) {
         // No tax summaries exist for this tax year
         setAllTaxSummaries([]);
         setVehicleComparisonResults({});
         setSelectedMethodPerVehicle({});
+        setVehicleTaxpayerTypes({});
         setError(null);
       } else {
         setError("Failed to fetch tax summaries");
@@ -1063,16 +1075,28 @@ export default function TaxSummaryPage() {
   const profileForView = viewMode === 'individual' ? vehicleTaxProfile : null;
   const combinedSummary = allTaxSummaries.length > 0 ? {
     totalKm: allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0),
-    businessKm: allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0),
+    businessKm: allTaxSummaries.reduce((sum, s) => {
+      // Skip Tracking Only vehicles from tax-deduction KM sum
+      if (vehicleTaxpayerTypes[s.vehicleId] === 'TRACKING_ONLY') return sum;
+      return sum + (s.businessKm || 0);
+    }, 0),
     privateKm: allTaxSummaries.reduce((sum, s) => sum + (s.privateKm || 0), 0),
     unclassifiedLoggedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unclassifiedLoggedKm || 0), 0),
     unloggedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unloggedKm || 0), 0),
     businessPercentage: (() => {
       const totalKm = allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0);
-      const businessKm = allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0);
+      const businessKm = allTaxSummaries.reduce((sum, s) => {
+        // Skip Tracking Only vehicles from tax-deduction KM sum
+        if (vehicleTaxpayerTypes[s.vehicleId] === 'TRACKING_ONLY') return sum;
+        return sum + (s.businessKm || 0);
+      }, 0);
       return totalKm > 0 ? (businessKm / totalKm) * 100 : 0;
     })(),
-    qualifyingCurrentExpenseCents: allTaxSummaries.reduce((sum, s) => sum + (s.qualifyingCurrentExpenseCents || 0), 0),
+    qualifyingCurrentExpenseCents: allTaxSummaries.reduce((sum, s) => {
+      // Skip Tracking Only vehicles from tax-deduction expenses sum
+      if (vehicleTaxpayerTypes[s.vehicleId] === 'TRACKING_ONLY') return sum;
+      return sum + (s.qualifyingCurrentExpenseCents || 0);
+    }, 0),
     capitalOrAllowanceReviewCents: allTaxSummaries.reduce((sum, s) => sum + (s.capitalOrAllowanceReviewCents || 0), 0),
     uncategorizedExpenseCents: allTaxSummaries.reduce((sum, s) => sum + (s.uncategorizedExpenseCents || 0), 0),
     vatRemovedCents: allTaxSummaries.reduce((sum, s) => sum + (s.vatRemovedCents || 0), 0),
@@ -2058,10 +2082,15 @@ export default function TaxSummaryPage() {
                 const selectedMethod = selectedMethodPerVehicle[summary.vehicleId];
                 const results = vehicleComparisonResults[summary.vehicleId] || [];
                 const selectedResult = results.find(r => r.method === selectedMethod);
+                const isTrackingOnly = vehicleTaxpayerTypes[summary.vehicleId] === 'TRACKING_ONLY';
                 return (
                   <div key={summary.vehicleId} className="flex items-center justify-between text-sm">
                     <span className="text-blue-800">{vehicle?.registrationNumber || 'Unknown Vehicle'}</span>
-                    <span className="font-semibold">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
+                    {isTrackingOnly ? (
+                      <span className="font-semibold text-blue-700">No tax claim</span>
+                    ) : (
+                      <span className="font-semibold">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
+                    )}
                   </div>
                 );
               })}
