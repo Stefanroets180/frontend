@@ -1085,11 +1085,7 @@ export default function TaxSummaryPage() {
     unloggedKm: allTaxSummaries.reduce((sum, s) => sum + (s.unloggedKm || 0), 0),
     businessPercentage: (() => {
       const totalKm = allTaxSummaries.reduce((sum, s) => sum + (s.totalKm || 0), 0);
-      const businessKm = allTaxSummaries.reduce((sum, s) => {
-        // Skip Tracking Only vehicles from tax-deduction KM sum
-        if (vehicleTaxpayerTypes[s.vehicleId] === 'TRACKING_ONLY') return sum;
-        return sum + (s.businessKm || 0);
-      }, 0);
+      const businessKm = allTaxSummaries.reduce((sum, s) => sum + (s.businessKm || 0), 0);
       return totalKm > 0 ? (businessKm / totalKm) * 100 : 0;
     })(),
     qualifyingCurrentExpenseCents: allTaxSummaries.reduce((sum, s) => {
