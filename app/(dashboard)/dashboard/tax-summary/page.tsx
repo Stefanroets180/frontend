@@ -123,7 +123,7 @@ interface TaxComparisonResponse {
 
 export default function TaxSummaryPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, isFleetMode } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
   // UI stores the tax-year start year: 2026 means 2026/27.
@@ -201,7 +201,6 @@ export default function TaxSummaryPage() {
   const [savingTravelAllowance, setSavingTravelAllowance] = useState(false);
 
   // Phase 8: Multi-tenant view switching based on organization mode
-  const isFleetMode = user?.organizationMode === OrganizationMode.BUSINESS_FLEET || user?.organizationMode === OrganizationMode.COMPANY;
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
 
   // Only the current SARS tax year (from today's date, 1 March - end of February) and the years before it, back to

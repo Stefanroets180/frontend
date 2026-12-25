@@ -40,6 +40,9 @@ import { toast } from "sonner";
 type OrganizationMode = "SOLO" | "FLEET" | "BUSINESS_FLEET" | "COMPANY";
 type UserRole = "ADMIN" | "MANAGER" | "DRIVER" | string;
 
+const isFleetOrganization = (mode?: OrganizationMode) =>
+  mode === "FLEET" || mode === "BUSINESS_FLEET" || mode === "COMPANY";
+
 type ButtonVariant =
   | "default"
   | "destructive"
@@ -233,7 +236,7 @@ function getBestResultsChecklist(
   organizationMode: OrganizationMode,
   role?: UserRole,
 ): string[] {
-  const isFleet = organizationMode === "BUSINESS_FLEET" || organizationMode === "COMPANY";
+  const isFleet = isFleetOrganization(organizationMode);
   const isDriver = role === "DRIVER";
 
   const baseChecklist = [
@@ -363,7 +366,7 @@ function getQuickStartCards(
   role?: UserRole,
 ): { title: string; cards: QuickStartCardItem[] } {
   const nav = getNavLabels(role);
-  const isFleet = organizationMode === "BUSINESS_FLEET" || organizationMode === "COMPANY";
+  const isFleet = isFleetOrganization(organizationMode);
   const isDriver = role === "DRIVER";
 
   const individualCards: QuickStartCardItem[] = [
@@ -521,7 +524,7 @@ function getTaxAndExportCards(
 ): { title: string; cards: QuickStartCardItem[] } {
   const nav = getNavLabels(role);
   const shouldShowTaxReadiness = !(
-    (organizationMode === "BUSINESS_FLEET" || organizationMode === "COMPANY") && role === "DRIVER"
+    isFleetOrganization(organizationMode) && role === "DRIVER"
   );
 
   const cards: QuickStartCardItem[] = [];
@@ -574,7 +577,7 @@ function getGuideSections(
   organizationName?: string,
 ): GuideSection[] {
   const nav = getNavLabels(role);
-  const isFleet = organizationMode === "BUSINESS_FLEET" || organizationMode === "COMPANY";
+  const isFleet = isFleetOrganization(organizationMode);
   const isDriver = role === "DRIVER";
   const orgLabel = organizationName?.trim() || "your business";
 
@@ -881,7 +884,7 @@ export function AppUsageGuideDialog({
 }: AppUsageGuideDialogProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const isFleet = organizationMode === "BUSINESS_FLEET" || organizationMode === "COMPANY";
+  const isFleet = isFleetOrganization(organizationMode);
   const isDriver = role === "DRIVER";
   const sections = getGuideSections(organizationMode, role, organizationName);
   const quickStart = getQuickStartCards(organizationMode, role);
