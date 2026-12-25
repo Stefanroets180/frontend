@@ -417,7 +417,7 @@ export default function OrganizationPage() {
   
   const canDeleteVehicle = () => {
     // Only admins can delete vehicles
-    return isAdmin
+    return isAdmin || isSuperAdmin
   }
 
   const getPendingVehicles = () => {

@@ -48,6 +48,7 @@ function vehicleLabel(v: Vehicle): string {
 
 type TripRow = Trip & {
   vehicle: { registration: string; make: string; model: string };
+  lockedByUserId?: string;
 };
 
 // Generated recurring trips are saved as UNCLASSIFIED until the user confirms them (OPEN-ITEMS 36)
@@ -67,7 +68,7 @@ export default function LogbookPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { taxYear } = getSarsTaxYear();
-  const { user } = useAuth();
+  const { user, isFleetMode } = useAuth();
   const orgId = user?.organizationId;
   const currentUserRole = user?.role;
   const assistantRole = user?.assistantRole;
@@ -232,6 +233,25 @@ export default function LogbookPage() {
            LOGBOOK_DEFAULTS.DELETE_ALL_ENTRIES.includes(effectiveRole)
   }
 
+  // F3.4 (OPEN-ITEMS 75), fleet only: without the "all entries" switch a member only changes his own trips (same rule as the backend)
+  const mayChangeAllTrips = (key: 'EDIT_ALL_ENTRIES' | 'DELETE_ALL_ENTRIES') => {
+    if (currentUserRole === 'SUPER_ADMIN') return true
+    if (!permissions || !currentUserRole) return false
+    const override = permissions.find(
+      (p: any) => p.permissionType === 'LOGBOOK' && p.permissionKey === key && p.userRole === currentUserRole
+    )
+    return override !== undefined ? override.isAllowed : LOGBOOK_DEFAULTS[key].includes(currentUserRole)
+  }
+
+  const canChangeTrip = (trip: TripRow, key: 'EDIT_ALL_ENTRIES' | 'DELETE_ALL_ENTRIES') =>
+    !isFleetMode || trip.userId === user?.id || mayChangeAllTrips(key)
+
+  // Fleet only: a driver / rental customer only locks his own trips and does not open a lock of someone else
+  const canLockTrip = (trip: TripRow) => {
+    if (!isFleetMode || (currentUserRole !== 'DRIVER' && currentUserRole !== 'RENTAL_CUSTOMER')) return true
+    return trip.userId === user?.id && (!trip.isLocked || !trip.lockedByUserId || trip.lockedByUserId === user?.id)
+  }
+
   // Check if current user has permission to export SARS logbook
   const canExportSARSLogbook = () => {
     // SUPER_ADMIN bypasses everything
@@ -331,7 +351,7 @@ export default function LogbookPage() {
           id: String(t.id),
           organizationId: "",
           vehicleId: String(t.vehicleId),
-          userId: "",
+          userId: String(t.userId ?? ""),
           tripDate: new Date(String(t.tripDate)),
           startTime: t.startTime ? String(t.startTime).slice(0, 5) : undefined,
           endTime: t.endTime ? String(t.endTime).slice(0, 5) : undefined,
@@ -356,6 +376,7 @@ export default function LogbookPage() {
           lockedAt: t.lockedAt ? new Date(String(t.lockedAt)) : undefined,
           lockedReason: t.lockedReason ? String(t.lockedReason) : undefined,
           lockedByName: t.lockedByName ? String(t.lockedByName) : undefined,
+          lockedByUserId: t.lockedByUserId ? String(t.lockedByUserId) : undefined,
           createdAt: new Date(String(t.createdAt ?? t.tripDate)),
           updatedAt: new Date(String(t.updatedAt ?? t.tripDate)),
           vehicle: {
@@ -931,8 +952,9 @@ export default function LogbookPage() {
                     onLock={(reason) => handleLockTrip(trip.id, reason)}
                     onUnlock={() => handleUnlockTrip(trip.id)}
                     variant="icons"
-                    canEdit={canEditTrips()}
-                    canDelete={canDeleteTrips()}
+                    canEdit={canEditTrips() && canChangeTrip(trip, 'EDIT_ALL_ENTRIES')}
+                    canDelete={canDeleteTrips() && canChangeTrip(trip, 'DELETE_ALL_ENTRIES')}
+                    canLock={canLockTrip(trip)}
                   />
                 </div>
               </CardContent>

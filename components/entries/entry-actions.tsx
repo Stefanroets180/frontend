@@ -55,6 +55,7 @@ interface EntryActionsProps {
   variant?: "icons" | "dropdown" | "buttons";
   canEdit?: boolean;
   canDelete?: boolean;
+  canLock?: boolean;
 }
 
 export function EntryActions({
@@ -73,6 +74,7 @@ export function EntryActions({
   variant = "icons",
   canEdit = true,
   canDelete = true,
+  canLock = true,
 }: EntryActionsProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showLockDialog, setShowLockDialog] = useState(false);
@@ -188,7 +190,7 @@ export function EntryActions({
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            {isLocked ? (
+            {canLock && (isLocked ? (
               <DropdownMenuItem onClick={() => setShowUnlockDialog(true)}>
                 <Unlock className="mr-2 h-4 w-4" />
                 Re-open for editing
@@ -198,7 +200,7 @@ export function EntryActions({
                 <Lock className="mr-2 h-4 w-4" />
                 Confirm record
               </DropdownMenuItem>
-            )}
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -234,7 +236,7 @@ export function EntryActions({
               Delete
             </Button>
           )}
-          {isLocked ? (
+          {canLock && (isLocked ? (
             <Button
               variant="outline"
               size="sm"
@@ -254,7 +256,7 @@ export function EntryActions({
               <Lock className="mr-2 h-4 w-4" />
               Confirm record
             </Button>
-          )}
+          ))}
         </div>
 
         {renderDialogs()}
@@ -290,7 +292,7 @@ export function EntryActions({
             <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
           </Button>
         )}
-        {isLocked ? (
+        {canLock && (isLocked ? (
           <Button
             variant="ghost"
             size="icon"
@@ -312,7 +314,7 @@ export function EntryActions({
           >
             <Lock className="h-5 w-5 sm:h-4 sm:w-4" />
           </Button>
-        )}
+        ))}
       </div>
 
       {renderDialogs()}
