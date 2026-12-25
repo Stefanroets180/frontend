@@ -158,8 +158,10 @@ interface ExpenseItem {
 export default function ExpensesPage() {
   const router = useRouter();
   const { preferences } = useUserPreferences();
-  const { user } = useAuth();
+  const { user, isFleetMode, isDriver, isRentalCustomer } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
+  // F3.4b (OPEN-ITEMS 75), fleet only: a driver only edits his fuel expenses, a rental customer only views (same rule as the backend)
+  const isFleetDriver = isFleetMode && (isDriver || isRentalCustomer);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<ExpenseCategory | "ALL">(
     "ALL",
@@ -764,8 +766,9 @@ export default function ExpensesPage() {
                         expense.category !== ExpenseCategory.PERSONAL_LICENSE
                       }
                       variant="icons"
-                      canDelete={!isAssistant}
-                      canEdit={!isAssistant || availableCategories.includes(expense.category)}
+                      canDelete={!isAssistant && !isFleetDriver}
+                      canEdit={isFleetDriver ? isDriver && expense.category === ExpenseCategory.FUEL_LOG : !isAssistant || availableCategories.includes(expense.category)}
+                      canLock={!isFleetDriver}
                     />
                   </div>
                 </CardContent>

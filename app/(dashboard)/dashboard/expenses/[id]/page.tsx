@@ -72,8 +72,10 @@ export default function ExpenseDetailPage() {
   const params = useParams();
   const router = useRouter();
   const expenseId = params.id as string;
-  const { user } = useAuth();
+  const { user, isFleetMode, isDriver, isRentalCustomer } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
+  // F3.4b (OPEN-ITEMS 75), fleet only: a driver only edits his fuel expenses, a rental customer only views (same rule as the backend)
+  const isFleetDriver = isFleetMode && (isDriver || isRentalCustomer);
   
   const [expense, setExpense] = useState<Expense | null>(null);
   const [loading, setLoading] = useState(true);
@@ -327,12 +329,12 @@ export default function ExpenseDetailPage() {
               <h1 className="text-xl font-bold">Expense Details</h1>
             </div>
             <div className="flex gap-2">
-              {!isAssistant || allowedCategories.includes(expense?.category) ? (
+              {(isFleetDriver ? isDriver && expense?.category === ExpenseCategory.FUEL_LOG : !isAssistant || allowedCategories.includes(expense?.category)) ? (
                 <Button variant="outline" size="icon" onClick={() => router.push(`/dashboard/expenses/${expenseId}/edit`)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               ) : null}
-              {!isAssistant && (
+              {!isAssistant && !isFleetDriver && (
                 <Button 
                   variant="outline" 
                   size="icon" 
@@ -369,9 +371,11 @@ export default function ExpenseDetailPage() {
                   <span className={expense.taxExpenseClassification === TaxExpenseClassification.UNCATEGORIZED ? "text-orange-600 font-medium" : ""}>
                     {expense.taxExpenseClassification || "Uncategorized"}
                   </span>
+                  {!isFleetDriver && (
                   <Button variant="ghost" size="sm" onClick={() => setEditingClassification(true)} className="h-8">
                     Edit
                   </Button>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
@@ -413,7 +417,7 @@ export default function ExpenseDetailPage() {
                   id="no-vat-on-slip"
                   checked={expense.amountIncludesVat === false}
                   onCheckedChange={handleNoVatChange}
-                  disabled={vatSaving}
+                  disabled={vatSaving || isFleetDriver}
                 />
               </div>
             )}
@@ -486,10 +490,12 @@ export default function ExpenseDetailPage() {
                         <span className="text-sm text-green-600 font-medium flex items-center gap-1">
                           <MapPin className="h-3 w-3" /> Location recorded
                         </span>
+                        {!isFleetDriver && (
                         <div className="flex gap-2">
                           <Button variant="ghost" size="sm" onClick={openGpsEdit} className="h-8">Update</Button>
                           <Button variant="ghost" size="sm" onClick={clearGps} disabled={gpsSaving} className="h-8 text-muted-foreground">Clear</Button>
                         </div>
+                        )}
                       </div>
                       <div className="text-xs text-muted-foreground space-y-0.5">
                         <p>Lat: {expense.gpsLatitude.toFixed(6)}</p>
@@ -500,9 +506,11 @@ export default function ExpenseDetailPage() {
                   ) : (
                     <div className="space-y-3">
                       <p className="text-sm text-muted-foreground">No GPS location recorded. Add it for your SARS logbook.</p>
+                      {!isFleetDriver && (
                       <Button variant="outline" onClick={openGpsEdit} className="w-full h-12 touch-target">
                         <MapPin className="h-4 w-4 mr-2" /> Add GPS Location
                       </Button>
+                      )}
                     </div>
                   )}
                 </div>
