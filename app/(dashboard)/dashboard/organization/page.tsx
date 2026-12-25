@@ -400,21 +400,20 @@ export default function OrganizationPage() {
     }
   }
   
-  const canEditUser = (member: TeamMember) => {
-    // Managers cannot edit admins
-    if (isManager && member.role === UserRole.ADMIN) return false
-    // Users cannot edit themselves
+  // F3.2 (OPEN-ITEMS 75): same rules as the backend
+  const canManageUser = (member: TeamMember) => {
+    // Users cannot edit or delete themselves here
     if (member.id === user?.id) return false
+    // The owner cannot be changed or removed by someone else
+    if (member.role === UserRole.SUPER_ADMIN) return false
+    // Managers only manage drivers and rental customers
+    if (isManager) return member.role === UserRole.DRIVER || member.role === UserRole.RENTAL_CUSTOMER
     return true
   }
-  
-  const canDeleteUser = (member: TeamMember) => {
-    // Managers cannot delete admins
-    if (isManager && member.role === UserRole.ADMIN) return false
-    // Users cannot delete themselves
-    if (member.id === user?.id) return false
-    return true
-  }
+
+  const canEditUser = (member: TeamMember) => canManageUser(member)
+
+  const canDeleteUser = (member: TeamMember) => canManageUser(member)
   
   const canDeleteVehicle = () => {
     // Only admins can delete vehicles
@@ -823,18 +822,22 @@ export default function OrganizationPage() {
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={UserRole.ADMIN}>
-                              <div className="flex items-center gap-2">
-                                <Shield className="h-4 w-4" />
-                                <span>Admin - Full access</span>
-                              </div>
-                            </SelectItem>
-                            <SelectItem value={UserRole.MANAGER}>
-                              <div className="flex items-center gap-2">
-                                <Users className="h-4 w-4" />
-                                <span>Manager - View all, manage subset</span>
-                              </div>
-                            </SelectItem>
+                            {!isManager && (
+                              <SelectItem value={UserRole.ADMIN}>
+                                <div className="flex items-center gap-2">
+                                  <Shield className="h-4 w-4" />
+                                  <span>Admin - Full access</span>
+                                </div>
+                              </SelectItem>
+                            )}
+                            {!isManager && (
+                              <SelectItem value={UserRole.MANAGER}>
+                                <div className="flex items-center gap-2">
+                                  <Users className="h-4 w-4" />
+                                  <span>Manager - View all, manage subset</span>
+                                </div>
+                              </SelectItem>
+                            )}
                             <SelectItem value={UserRole.DRIVER}>
                               <div className="flex items-center gap-2">
                                 <User className="h-4 w-4" />
@@ -1192,24 +1195,27 @@ export default function OrganizationPage() {
               <Select
                 value={editRole}
                 onValueChange={(value) => setEditRole(value as UserRole)}
-                disabled={isManager && editingUser?.role === UserRole.ADMIN}
               >
                 <SelectTrigger id="edit-role" className="h-12">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={UserRole.ADMIN} disabled={isManager}>
-                    <div className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
-                      <span>Admin - Full access</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value={UserRole.MANAGER}>
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      <span>Manager - View all, manage subset</span>
-                    </div>
-                  </SelectItem>
+                  {!isManager && (
+                    <SelectItem value={UserRole.ADMIN}>
+                      <div className="flex items-center gap-2">
+                        <Shield className="h-4 w-4" />
+                        <span>Admin - Full access</span>
+                      </div>
+                    </SelectItem>
+                  )}
+                  {!isManager && (
+                    <SelectItem value={UserRole.MANAGER}>
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        <span>Manager - View all, manage subset</span>
+                      </div>
+                    </SelectItem>
+                  )}
                   <SelectItem value={UserRole.DRIVER}>
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4" />
