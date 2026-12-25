@@ -121,6 +121,9 @@ interface TaxComparisonResponse {
   dataQualityWarnings?: string[];
 }
 
+// apiFetch throws on every error answer; "HTTP 404" here means: this car has no tax profile (OPEN-ITEMS 76)
+const isNotFoundError = (err: unknown) => err instanceof Error && err.message.startsWith("HTTP 404");
+
 export default function TaxSummaryPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, isFleetMode } = useAuth();
@@ -358,8 +361,13 @@ export default function TaxSummaryPage() {
         const taxpayerTypes: Record<string, string> = {};
 
         for (const summary of data) {
-          const compResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/tax-calculations?taxYear=${backendTaxYear}`);
-          if (compResponse.ok) {
+          let compResponse: Response | null = null;
+          try {
+            compResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/tax-calculations?taxYear=${backendTaxYear}`);
+          } catch (err) {
+            if (!isNotFoundError(err)) throw err;
+          }
+          if (compResponse?.ok) {
             const compData: TaxComparisonResponse = await compResponse.json();
             const results = Object.entries(compData.results || {}).map(([key, result]) => ({
               ...result,
@@ -383,8 +391,13 @@ export default function TaxSummaryPage() {
           }
 
           // Fetch tax profile for each vehicle to get taxpayerType (for combined view Tracking Only handling)
-          const profileResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/active`);
-          if (profileResponse.ok) {
+          let profileResponse: Response | null = null;
+          try {
+            profileResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/active`);
+          } catch (err) {
+            if (!isNotFoundError(err)) throw err;
+          }
+          if (profileResponse?.ok) {
             const profileData = await profileResponse.json();
             taxpayerTypes[summary.vehicleId] = profileData.taxpayerType || '';
           }
@@ -2087,6 +2100,8 @@ export default function TaxSummaryPage() {
                     <span className="text-blue-800">{vehicle?.registrationNumber || 'Unknown Vehicle'}</span>
                     {isTrackingOnly ? (
                       <span className="font-semibold text-blue-700">No tax claim</span>
+                    ) : vehicleComparisonResults[summary.vehicleId] === undefined ? (
+                      <span className="font-semibold text-blue-700">No tax profile for this year</span>
                     ) : (
                       <span className="font-semibold">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
                     )}
