@@ -949,7 +949,7 @@ export default function TaxSummaryPage() {
       }
     } catch (err) {
       setComparisonWarnings([]);
-      if (!silent) setError("Failed to fetch tax comparison results");
+      if (!silent) setError(isNotFoundError(err) ? "A tax profile is required to compare tax calculation methods. Please set up a tax profile for this vehicle first." : "Failed to fetch tax comparison results");
     } finally {
       setComparisonLoading(false);
     }
