@@ -694,7 +694,7 @@ export default function VehiclesPage() {
                     {!isDriver && (
                       <>
                         {/* Approval buttons for pending vehicles (admin only) */}
-                        {currentUserRole === UserRole.ADMIN && (vehicle.status === VehicleStatus.PENDING_CREATION || vehicle.status === VehicleStatus.PENDING_DELETION) ? (
+                        {(isSuperAdmin || isAdmin) && (vehicle.status === VehicleStatus.PENDING_CREATION || vehicle.status === VehicleStatus.PENDING_DELETION) ? (
                           <div className="grid grid-cols-2 gap-2">
                             <Button
                               size="sm"
