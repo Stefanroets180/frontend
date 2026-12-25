@@ -1418,9 +1418,9 @@ export default function TaxSummaryPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TRACKING_ONLY">Tracking Only / No Tax Claim</SelectItem>
+                    {!isFleetMode && <SelectItem value="TRACKING_ONLY">Tracking Only / No Tax Claim</SelectItem>}
                     <SelectItem value="EMPLOYEE">Employee</SelectItem>
-                    <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor / Self-employed</SelectItem>
+                    {!isFleetMode && <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor / Self-employed</SelectItem>}
                     {!isSoloMode && <SelectItem value="COMPANY">Company</SelectItem>}
                   </SelectContent>
                 </Select>

@@ -42,7 +42,7 @@ export default function EditVehiclePage() {
   const [taxProfile, setTaxProfile] = useState<TaxProfile | null>(null);
   const [savingTaxProfile, setSavingTaxProfile] = useState(false);
   const [showTaxProfileSection, setShowTaxProfileSection] = useState(false);
-  const { isSoloMode } = useAuth();
+  const { isSoloMode, isFleetMode } = useAuth();
   
   const [formData, setFormData] = useState({
     make: "",
@@ -690,7 +690,7 @@ export default function EditVehiclePage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="EMPLOYEE">Employee</SelectItem>
-                      <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor</SelectItem>
+                      {!isFleetMode && <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor</SelectItem>}
                       {!isSoloMode && <SelectItem value="COMPANY">Company</SelectItem>}
                     </SelectContent>
                   </Select>
