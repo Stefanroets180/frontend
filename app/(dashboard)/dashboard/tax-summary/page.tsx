@@ -287,7 +287,9 @@ export default function TaxSummaryPage() {
 
         setVehicles(sortedVehicles);
         if (sortedVehicles.length > 0) {
-          handleVehicleChange(sortedVehicles[0].id);
+          // Opened from the page of one vehicle (?vehicle=...): start with that vehicle, otherwise with the first one
+          const wantedId = new URLSearchParams(window.location.search).get('vehicle');
+          handleVehicleChange((sortedVehicles.find((v: Vehicle) => v.id === wantedId) ?? sortedVehicles[0]).id);
         } else {
           setError("No vehicles found. Please add a vehicle first.");
         }
@@ -1634,6 +1636,39 @@ export default function TaxSummaryPage() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Company car (fringe benefit) changes how private use is displayed for tax purposes.</p>
+                </div>
+              )}
+              {/* These two were only on the vehicle edit page */}
+              <div className="space-y-2">
+                <label htmlFor="profile-effective-from" className="text-sm font-medium dark:text-gray-300">Effective From</label>
+                <input
+                  type="date"
+                  id="profile-effective-from"
+                  name="profile-effective-from"
+                  value={editingProfile.effectiveFrom || toLocalDateString()}
+                  onChange={(e) => setEditingProfile({ ...editingProfile, effectiveFrom: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-md dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                />
+                <p className="text-xs text-gray-500 dark:text-gray-400">From this date the tax profile counts for the vehicle.</p>
+              </div>
+              {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'TRAVEL_ALLOWANCE' && (
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="covered-by-maintenance-plan"
+                      name="covered-by-maintenance-plan"
+                      checked={editingProfile.coveredByMaintenancePlan || false}
+                      onChange={(e) => setEditingProfile({ ...editingProfile, coveredByMaintenancePlan: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                    />
+                    <label htmlFor="covered-by-maintenance-plan" className="text-sm font-medium dark:text-gray-300">
+                      Covered by Maintenance Plan
+                    </label>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    With a maintenance plan, the SARS Cost Scale does not add its maintenance rate per km.
+                  </p>
                 </div>
               )}
             </div>

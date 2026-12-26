@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaxReadinessAudit } from "@/components/dashboard/tax-readiness-audit";
-import ReportExportManager from "@/components/settings/ReportExportManager";
 import {
   AppUsageGuideDialog,
   getGuideSeenStorageKey,
@@ -1422,16 +1421,6 @@ function SettingsContent() {
         </DashboardCollapsiblePanel>
       )}
 
-      <DashboardCollapsiblePanel
-        panelId="settings-report-exports"
-        title="Report Exports"
-        description="Generate and download fleet reports asynchronously."
-        tone="info"
-        openLabel="Hide exports"
-        closedLabel="Show exports"
-      >
-        <ReportExportManager />
-      </DashboardCollapsiblePanel>
     </div>
   );
 }
