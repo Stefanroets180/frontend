@@ -20,7 +20,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ExpenseCategory, EXPENSE_CATEGORY_LABELS, UserRole } from '@/lib/types/database'
+import { ExpenseCategory, EXPENSE_CATEGORY_LABELS } from '@/lib/types/database'
 import { getExpenseCategories } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
 
@@ -122,11 +122,6 @@ export function ExpenseTypeSelector({
             }
           })
           
-          // RENTAL_CUSTOMER can only see FUEL_LOG
-          if (user?.role === UserRole.RENTAL_CUSTOMER) {
-            types = types.filter(type => type.category === ExpenseCategory.FUEL_LOG)
-          }
-          
           setExpenseTypes(types)
         }
       } catch (error) {
@@ -145,11 +140,6 @@ export function ExpenseTypeSelector({
             iconColor: colors.iconColor,
           }
         })
-        
-        // RENTAL_CUSTOMER can only see FUEL_LOG
-        if (user?.role === UserRole.RENTAL_CUSTOMER) {
-          types = types.filter(type => type.category === ExpenseCategory.FUEL_LOG)
-        }
         
         setExpenseTypes(types)
       } finally {

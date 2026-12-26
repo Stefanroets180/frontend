@@ -47,7 +47,8 @@ export default function VehiclesPage() {
                          user?.role === "ADMIN" ||
                          user?.role === "MANAGER" ||
                          (user?.role === "ASSISTANT" && user?.assistantRole === "ASSISTANT_HIGH") ||
-                         (user?.role === "DRIVER");
+                         user?.role === "DRIVER" ||
+                         user?.role === "RENTAL_CUSTOMER";
 
   // Check if user has permission to add vehicles
   const canAddVehicle = user?.role === "SUPER_ADMIN" ||
@@ -695,7 +696,7 @@ export default function VehiclesPage() {
                       </Button>
                     )}
                     
-                    {!isDriver && (
+                    {!isDriver && !isRentalCustomer && (
                       <>
                         {/* Approval buttons for pending vehicles (admin only) */}
                         {(isSuperAdmin || isAdmin) && (vehicle.status === VehicleStatus.PENDING_CREATION || vehicle.status === VehicleStatus.PENDING_DELETION) ? (
