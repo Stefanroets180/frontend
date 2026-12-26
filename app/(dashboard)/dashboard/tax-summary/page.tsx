@@ -212,6 +212,8 @@ export default function TaxSummaryPage() {
 
   // Phase 8: Multi-tenant view switching based on organization mode
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
+  // F6 (OPEN-ITEMS 75), fleet: the export buttons follow the Permissions screen (solo: always true, as before)
+  const mayExportTax = may("EXPORT", "EXPORT_SARS_LOGBOOK");
   // F6: a leased company car has no wear-and-tear, so the condition of the car and earlier private use are not asked
   const isLeasedCompanyCar = vehicleTaxProfile?.taxpayerType === 'COMPANY' && editingAcquisitionFacts.vehicleArrangementType === 'LEASED';
 
@@ -2249,7 +2251,7 @@ export default function TaxSummaryPage() {
                   {comparisonLoading ? "Calculating..." : "Compare Methods"}
                 </Button>
               )}
-              {viewMode === 'individual' && profileForView?.taxpayerType !== 'TRACKING_ONLY' && (
+              {viewMode === 'individual' && profileForView?.taxpayerType !== 'TRACKING_ONLY' && mayExportTax && (
                 <>
                   <Select
                     value={sarsFormat}
@@ -2688,6 +2690,7 @@ export default function TaxSummaryPage() {
           </div>
 
           {/* Export Section */}
+          {mayExportTax && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -2749,6 +2752,7 @@ export default function TaxSummaryPage() {
               </div>
             </CardContent>
           </Card>
+          )}
         </>
       )}
 

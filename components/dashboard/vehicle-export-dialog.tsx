@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/contexts/auth-context";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions, useMyPermissions } from "@/hooks/usePermissions";
 import {
   Download,
   Mail,
@@ -116,7 +116,8 @@ export function VehicleExportDialog({
   triggerSize = "default",
   triggerClassName = "",
 }: VehicleExportDialogProps) {
-  const { user } = useAuth();
+  const { user, isFleetMode } = useAuth();
+  const { may } = useMyPermissions();
   const role = user?.role;
   const orgId = user?.organizationId;
   const { data: permissions } = usePermissions(orgId || "");
@@ -130,6 +131,9 @@ export function VehicleExportDialog({
 
   // Check if current user has permission to export SARS logbook
   const canExportSARSLogbook = () => {
+    // F6 (OPEN-ITEMS 75), fleet: the Permissions screen decides
+    if (isFleetMode) return may('EXPORT', 'EXPORT_SARS_LOGBOOK')
+
     // SUPER_ADMIN bypasses everything
     if (role === 'SUPER_ADMIN') return true
     
@@ -153,6 +157,9 @@ export function VehicleExportDialog({
 
   // Check if current user has permission to export via email
   const canExportEmail = () => {
+    // F6 (OPEN-ITEMS 75), fleet: the Permissions screen decides
+    if (isFleetMode) return may('EXPORT', 'EXPORT_EMAIL')
+
     // SUPER_ADMIN bypasses everything
     if (role === 'SUPER_ADMIN') return true
     
@@ -173,6 +180,9 @@ export function VehicleExportDialog({
     // Fall back to default permissions
     return EXPORT_DEFAULTS.EXPORT_EMAIL.includes(role)
   }
+
+  // F6: in a fleet the e-mail part is only shown to who may use it (solo: always, as before)
+  const showEmail = !isFleetMode || canExportEmail();
 
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("pdf");
@@ -432,6 +442,7 @@ export function VehicleExportDialog({
             </Select>
           </div>
 
+          {showEmail && (
           <div className="space-y-2">
             <Label htmlFor="export-email">Email to (optional)</Label>
             <Input
@@ -443,6 +454,7 @@ export function VehicleExportDialog({
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
+          )}
         </div>
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
@@ -458,7 +470,8 @@ export function VehicleExportDialog({
             )}
             Download
           </Button>
-          <div className="grid grid-cols-2 gap-2 w-full">
+          <div className={`grid gap-2 w-full ${showEmail ? "grid-cols-2" : "grid-cols-1"}`}>
+            {showEmail && (
             <Button
               variant="outline"
               className="gap-2"
@@ -472,6 +485,7 @@ export function VehicleExportDialog({
               )}
               Email
             </Button>
+            )}
             <Button
               variant="outline"
               className="gap-2"

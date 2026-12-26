@@ -34,7 +34,7 @@ import { VehicleExportDialog } from "@/components/dashboard/vehicle-export-dialo
 import { TripExportDialog } from "@/components/dashboard/trip-export-dialog";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions, useMyPermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { RecurringOdometerBanner } from "@/components/dashboard/recurring-odometer-alerts";
 import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
@@ -69,6 +69,7 @@ export default function LogbookPage() {
   const pathname = usePathname();
   const { taxYear } = getSarsTaxYear();
   const { user, isFleetMode } = useAuth();
+  const { may } = useMyPermissions();
   const orgId = user?.organizationId;
   const currentUserRole = user?.role;
   const assistantRole = user?.assistantRole;
@@ -280,6 +281,9 @@ export default function LogbookPage() {
 
   // Check if current user has permission to export trips
   const canExportTrips = () => {
+    // F6 (OPEN-ITEMS 75), fleet: the Permissions screen decides
+    if (isFleetMode) return may('EXPORT', 'EXPORT_TRIPS')
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     

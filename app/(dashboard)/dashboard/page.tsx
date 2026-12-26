@@ -518,7 +518,7 @@ export default function DashboardPage() {
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportSARSLogbook()),
     [currentUserRole, isLoadingPermissions, permissions]
   )
-  const hasExportTripsPermission = useMemo(
+  const soloMayExportTrips = useMemo(
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportTrips()),
     [currentUserRole, isLoadingPermissions, permissions]
   )
@@ -526,6 +526,10 @@ export default function DashboardPage() {
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportEmail()),
     [currentUserRole, isLoadingPermissions, permissions]
   )
+
+  // F6 (OPEN-ITEMS 75), fleet: the export buttons follow the Permissions screen; solo: as before (may() is always true there)
+  const hasExportTripsPermission = isFleetMode ? may('EXPORT', 'EXPORT_TRIPS') : soloMayExportTrips
+  const mayExportAllData = may('EXPORT', 'EXPORT_SARS_LOGBOOK')
 
   // User display name — from localStorage (set during login / register)
   const [firstName, setFirstName] = useState<string | null>(null);
@@ -1286,7 +1290,7 @@ export default function DashboardPage() {
               })}
             </SelectContent>
           </Select>
-          {selectedVehicle && (
+          {selectedVehicle && mayExportAllData && (
             <VehicleExportDialog
               vehicleId={selectedVehicle.id}
               vehicleLabel={vehicleShortLabel(selectedVehicle)}
@@ -1297,7 +1301,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {selectedVehicle && dashboardPanelPreferencesReady && (
+      {selectedVehicle && dashboardPanelPreferencesReady && (showTaxReadinessShortcut || mayExportAllData || hasExportTripsPermission) && (
         <div
           className={`space-y-3 rounded-2xl border p-4 ${DASHBOARD_PANEL_CONTAINER_STYLES[taxToggleTone]}`}
         >
@@ -1362,6 +1366,7 @@ export default function DashboardPage() {
                 />
               )}
 
+              {mayExportAllData && (
               <DashboardShortcutCard
                 title="Export complete vehicle data"
                 subtitle="Full export"
@@ -1379,8 +1384,9 @@ export default function DashboardPage() {
                   />
                 }
               />
+              )}
 
-              {!isRentalCustomer && hasExportTripsPermission && (
+              {hasExportTripsPermission && (
                 <DashboardShortcutCard
                   title="Export trip records only"
                   subtitle="Trip log export"
