@@ -2088,11 +2088,11 @@ export default function TaxSummaryPage() {
           <CardContent>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Total Fleet Business KM</span>
+                <span className="text-sm font-medium text-gray-900">Total Fleet Business KM</span>
                 <span className="text-lg font-bold text-blue-900">{combinedSummary.businessKm?.toLocaleString()} km</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Fleet Business Percentage</span>
+                <span className="text-sm font-medium text-gray-900">Fleet Business Percentage</span>
                 <span className="text-lg font-bold text-blue-900">
                   {combinedSummary.businessPercentage != null
                     ? `${combinedSummary.businessPercentage.toFixed(1)}%`
@@ -2100,7 +2100,7 @@ export default function TaxSummaryPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Total Qualifying Expenses</span>
+                <span className="text-sm font-medium text-gray-900">Total Qualifying Expenses</span>
                 <span className="text-lg font-bold text-blue-900">{formatZAR((combinedSummary.qualifyingCurrentExpenseCents || 0) / 100)}</span>
               </div>
               <p className="text-xs text-blue-700 mt-2">
@@ -2149,7 +2149,7 @@ export default function TaxSummaryPage() {
                     ) : vehicleComparisonResults[summary.vehicleId] === undefined ? (
                       <span className="font-semibold text-blue-700">No tax profile for this year</span>
                     ) : (
-                      <span className="font-semibold">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
+                      <span className="font-semibold text-gray-900">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
                     )}
                   </div>
                 );

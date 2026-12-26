@@ -232,7 +232,7 @@ async function downloadAssignmentHistory(
           <h3 style="color: #666; margin-top: 20px;">Current Driver Condition Report</h3>
           <p><strong>Purpose:</strong> ${currentReport.purpose}</p>
           <p><strong>Completed By:</strong> ${currentReport.completedByName}</p>
-          <p><strong>Completed At:</strong> ${new Date(currentReport.createdAt).toLocaleString()}</p>
+          <p><strong>Completed At:</strong> ${new Date(currentReport.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</p>
           
           <table style="border-collapse: collapse; width: 100%; margin-top: 10px;">
             <thead>
@@ -268,7 +268,7 @@ async function downloadAssignmentHistory(
             <ul style="margin-top: 5px;">
               ${currentReport.managerNotes.map(note => `
                 <li style="margin-bottom: 5px;">
-                  <strong>${note.createdByName}</strong> (${new Date(note.createdAt).toLocaleString()}): ${note.note}
+                  <strong>${note.createdByName}</strong> (${new Date(note.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}): ${note.note}
                 </li>
               `).join('')}
             </ul>
@@ -281,7 +281,7 @@ async function downloadAssignmentHistory(
           <h3 style="color: #666; margin-top: 30px;">Previous Driver Condition Report</h3>
           <p><strong>Purpose:</strong> ${previousReport.purpose}</p>
           <p><strong>Completed By:</strong> ${previousReport.completedByName}</p>
-          <p><strong>Completed At:</strong> ${new Date(previousReport.createdAt).toLocaleString()}</p>
+          <p><strong>Completed At:</strong> ${new Date(previousReport.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</p>
           
           <table style="border-collapse: collapse; width: 100%; margin-top: 10px;">
             <thead>
@@ -317,7 +317,7 @@ async function downloadAssignmentHistory(
             <ul style="margin-top: 5px;">
               ${previousReport.managerNotes.map(note => `
                 <li style="margin-bottom: 5px;">
-                  <strong>${note.createdByName}</strong> (${new Date(note.createdAt).toLocaleString()}): ${note.note}
+                  <strong>${note.createdByName}</strong> (${new Date(note.createdAt).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}): ${note.note}
                 </li>
               `).join('')}
             </ul>
@@ -348,7 +348,7 @@ async function downloadAssignmentHistory(
 </head>
 <body>
   <h1>Fleet Assignment History</h1>
-  <p class="date">Generated: ${new Date().toLocaleString()}</p>
+  <p class="date">Generated: ${new Date().toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" })}</p>
   
   <table>
     <thead>

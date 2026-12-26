@@ -21,6 +21,10 @@ interface Props {
   permissions?: Record<string, Record<string, boolean>>;
 }
 
+// F6: 26 Dec 2026 on every computer (without a fixed form a browser set to American English shows 12/26/2026)
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+
 export function FleetOdometerStatusTable({ data, permissions }: Props) {
   const canView = permissions?.['FLEET_STATUS']?.['VIEW_FLEET_STATUS'];
 
@@ -37,7 +41,7 @@ export function FleetOdometerStatusTable({ data, permissions }: Props) {
       item.currentOdometer?.toString() || 'N/A',
       item.lastOdometerDate || 'N/A',
       item.assignedDriverName || 'Unassigned',
-      item.assignedAt ? new Date(item.assignedAt).toLocaleDateString() : 'N/A'
+      item.assignedAt ? formatDate(item.assignedAt) : 'N/A'
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
@@ -102,7 +106,7 @@ export function FleetOdometerStatusTable({ data, permissions }: Props) {
                       {item.lastOdometerDate ? (
                         <div className="flex items-center gap-1 text-muted-foreground">
                           <Clock className="h-3 w-3" />
-                          {new Date(item.lastOdometerDate).toLocaleDateString()}
+                          {formatDate(item.lastOdometerDate)}
                         </div>
                       ) : (
                         <span className="text-muted-foreground">N/A</span>
@@ -119,7 +123,7 @@ export function FleetOdometerStatusTable({ data, permissions }: Props) {
                       )}
                     </td>
                     <td className="py-3 px-2 text-muted-foreground">
-                      {item.assignedAt ? new Date(item.assignedAt).toLocaleDateString() : 'N/A'}
+                      {item.assignedAt ? formatDate(item.assignedAt) : 'N/A'}
                     </td>
                   </tr>
                 ))}
