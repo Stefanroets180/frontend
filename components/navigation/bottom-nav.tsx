@@ -39,7 +39,7 @@ function getNavItems(role: UserRole): NavItem[] {
 
   // RENTAL_CUSTOMER doesn't see Logbook
   if (!isRentalCustomer) {
-    items.splice(4, 0, { href: '/dashboard/logbook', label: isDriver || isAssistant ? 'My Logbook' : 'Logbook', icon: BookOpen })
+    items.splice(3, 0, { href: '/dashboard/logbook', label: isDriver || isAssistant ? 'My Logbook' : 'Logbook', icon: BookOpen })
   }
 
   if (!isDriver && !isAssistant && !isRentalCustomer) {
