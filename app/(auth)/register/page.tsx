@@ -30,6 +30,15 @@ export const dynamic = 'force-dynamic';
 
 type AccountType = "individual" | "business";
 
+// F6 (OPEN-ITEMS 75): the Business Type decides the kind of account, and so the taxpayer types of its vehicles.
+// The owner of a sole proprietorship or a partnership is taxed as a person; a (Pty) Ltd or CC is taxed as a company.
+const BUSINESS_ACCOUNT_MODES: Record<string, "BUSINESS_FLEET" | "COMPANY"> = {
+  SOLE_PROPRIETOR: "BUSINESS_FLEET",
+  PARTNERSHIP: "BUSINESS_FLEET",
+  PTY_LTD: "COMPANY",
+  CC: "COMPANY",
+};
+
 export default function RegisterPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -45,7 +54,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     organizationName: "",
-    organizationType: "SOLE_PROPRIETOR",
+    organizationType: "",
   });
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, email: e.target.value });
@@ -57,6 +66,12 @@ export default function RegisterPage() {
 
     if (step === 1) {
       setStep(2);
+      return;
+    }
+
+    const businessMode = BUSINESS_ACCOUNT_MODES[formData.organizationType];
+    if (accountType === "business" && !businessMode) {
+      setError("Please choose your business type");
       return;
     }
 
@@ -81,7 +96,7 @@ export default function RegisterPage() {
           accountType === "business"
             ? formData.organizationName
             : `${formData.firstName} ${formData.lastName}`,
-        organizationMode: accountType === "business" ? "FLEET" : "SOLO",
+        organizationMode: accountType === "business" ? businessMode : "SOLO",
       });
 
       // Do NOT persist auth session - user must verify email first
@@ -314,7 +329,7 @@ export default function RegisterPage() {
                         }
                       >
                         <SelectTrigger id="organizationType" className="h-12">
-                          <SelectValue />
+                          <SelectValue placeholder="Choose your business type" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="SOLE_PROPRIETOR">
@@ -329,6 +344,13 @@ export default function RegisterPage() {
                           </SelectItem>
                         </SelectContent>
                       </Select>
+                      <p className="text-xs text-muted-foreground">
+                        {BUSINESS_ACCOUNT_MODES[formData.organizationType] === "COMPANY"
+                          ? "Company account: your vehicles are taxed under the company or under an employee."
+                          : BUSINESS_ACCOUNT_MODES[formData.organizationType] === "BUSINESS_FLEET"
+                            ? "Business fleet account: your vehicles are taxed under you as the owner or under an employee."
+                            : "This decides how the tax of your vehicles is worked out."}
+                      </p>
                     </div>
                   </>
                 )}

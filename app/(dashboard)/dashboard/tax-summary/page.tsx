@@ -130,7 +130,7 @@ const isNotFoundError = (err: unknown) => err instanceof Error && err.message.st
 
 export default function TaxSummaryPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading, isFleetMode } = useAuth();
+  const { user, isLoading: authLoading, isFleetMode, isBusinessFleet } = useAuth();
   const { matrix: myPermissions, may } = useMyPermissions();
   // F4.4 (OPEN-ITEMS 75), fleet only: the switch "View Tax Summary" is off for this user (solo: never)
   const taxSummarySwitchedOff = isFleetMode && Object.keys(myPermissions).length > 0 && !may("TAX_AUDIT", "VIEW_TAX_REPORTS");
@@ -566,7 +566,8 @@ export default function TaxSummaryPage() {
     if (editingProfile.taxpayerType !== 'TRACKING_ONLY' && !isOwnBusinessType(editingProfile.taxpayerType) && !editingProfile.compensationType) {
       validationErrors.push('Compensation Type is required');
     }
-    if ((editingProfile.taxpayerType === 'EMPLOYEE' || editingProfile.taxpayerType === 'SOLE_PROPRIETOR') && !editingProfile.recipientUserId) {
+    // F6: in a fleet the owner of the account is the taxpayer of a Sole Proprietor car (the server fills it in)
+    if ((editingProfile.taxpayerType === 'EMPLOYEE' || (editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && !isFleetMode)) && !editingProfile.recipientUserId) {
       validationErrors.push('Taxpayer / SARS Recipient is required for EMPLOYEE and SOLE_PROPRIETOR');
     }
 
@@ -1433,8 +1434,8 @@ export default function TaxSummaryPage() {
                     }
                     // Normalize to valid Employee values when switching to EMPLOYEE
                     if (value === 'EMPLOYEE') {
-                      if (editingProfile.taxpayerType === 'COMPANY') {
-                        newProfile.recipientUserId = undefined; // F6: a company car was kept under the account owner - choose the employee again
+                      if (editingProfile.taxpayerType === 'COMPANY' || (isFleetMode && editingProfile.taxpayerType === 'SOLE_PROPRIETOR')) {
+                        newProfile.recipientUserId = undefined; // F6: that car was kept under the account owner - choose the employee again
                       }
                       if (!newProfile.compensationType) {
                         newProfile.compensationType = 'TRAVEL_ALLOWANCE';
@@ -1460,12 +1461,15 @@ export default function TaxSummaryPage() {
                   <SelectContent>
                     {!isFleetMode && <SelectItem value="TRACKING_ONLY">Tracking Only / No Tax Claim</SelectItem>}
                     <SelectItem value="EMPLOYEE">Employee</SelectItem>
-                    {!isFleetMode && <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor / Self-employed</SelectItem>}
-                    {!isSoloMode && <SelectItem value="COMPANY">Company</SelectItem>}
+                    {(!isFleetMode || isBusinessFleet) && <SelectItem value="SOLE_PROPRIETOR">Sole Proprietor / Self-employed</SelectItem>}
+                    {!isSoloMode && !isBusinessFleet && <SelectItem value="COMPANY">Company</SelectItem>}
                   </SelectContent>
                 </Select>
+                {isFleetMode && editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">The owner of this account is the taxpayer for this vehicle.</p>
+                )}
               </div>
-              {(editingProfile.taxpayerType === 'EMPLOYEE' || editingProfile.taxpayerType === 'SOLE_PROPRIETOR') && (
+              {(editingProfile.taxpayerType === 'EMPLOYEE' || (editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && !isFleetMode)) && (
                 <div className="space-y-2">
                   <label htmlFor="recipient-user" className="text-sm font-medium dark:text-gray-300">Taxpayer / SARS Recipient *</label>
                   <Select

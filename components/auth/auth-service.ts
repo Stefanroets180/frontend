@@ -15,7 +15,7 @@ export interface RegisterRequest {
   firstName: string
   lastName: string
   organizationName: string
-  organizationMode: 'SOLO' | 'FLEET'
+  organizationMode: 'SOLO' | 'BUSINESS_FLEET' | 'COMPANY'
   role?: 'ADMIN' | 'MANAGER' | 'DRIVER'
 }
 
