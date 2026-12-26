@@ -1062,7 +1062,7 @@ export function DashboardHeader({
               </DropdownMenuItem>
 
               {/* Only show Organisation for Fleet accounts */}
-              {isFleet && (
+              {isFleet && profile.role !== UserRole.DRIVER && !isRentalCustomer && (
                 <DropdownMenuItem asChild>
                   <Link
                     href="/dashboard/organization"

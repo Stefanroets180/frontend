@@ -38,7 +38,7 @@ export default function proxy(request: NextRequest) {
     // Admin/Manager only routes
     const adminRoutes = ['/dashboard/organization']
     if (adminRoutes.some((r) => pathname.startsWith(r))) {
-      if (role === 'DRIVER') {
+      if (role === 'DRIVER' || role === 'RENTAL_CUSTOMER') {
         return NextResponse.redirect(new URL('/dashboard', request.url))
       }
     }

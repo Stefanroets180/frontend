@@ -27,17 +27,22 @@ interface NavItem {
 function getNavItems(role: UserRole): NavItem[] {
   const isDriver = role === UserRole.DRIVER;
   const isAssistant = role === UserRole.ASSISTANT;
+  const isRentalCustomer = role === UserRole.RENTAL_CUSTOMER;
 
   const items: NavItem[] = [
     { href: '/dashboard', label: 'Home', icon: Home },
-    { href: '/dashboard/expenses', label: isDriver || isAssistant ? 'My Expenses' : 'Expenses', icon: Receipt },
-    { href: '/dashboard/vehicles', label: isDriver || isAssistant ? 'My Vehicle' : 'Vehicles', icon: Car },
-    { href: '/dashboard/logbook', label: isDriver || isAssistant ? 'My Logbook' : 'Logbook', icon: BookOpen },
+    { href: '/dashboard/expenses', label: isDriver || isAssistant || isRentalCustomer ? 'My Expenses' : 'Expenses', icon: Receipt },
+    { href: '/dashboard/vehicles', label: isDriver || isAssistant || isRentalCustomer ? 'My Vehicle' : 'Vehicles', icon: Car },
     { href: '/dashboard/tax-summary', label: 'Tax', icon: Calculator },
     { href: '/dashboard/settings', label: 'Settings', icon: Settings },
   ]
 
-  if (!isDriver && !isAssistant) {
+  // RENTAL_CUSTOMER doesn't see Logbook
+  if (!isRentalCustomer) {
+    items.splice(4, 0, { href: '/dashboard/logbook', label: isDriver || isAssistant ? 'My Logbook' : 'Logbook', icon: BookOpen })
+  }
+
+  if (!isDriver && !isAssistant && !isRentalCustomer) {
     items.splice(5, 0, { href: '/dashboard/organization', label: 'Org', icon: Building2 })
   }
 
