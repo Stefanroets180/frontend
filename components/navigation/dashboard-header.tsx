@@ -43,6 +43,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { cn } from "@/lib/utils";
+import { formatZAR } from "@/lib/utils/currency";
 import { AppUsageGuideDialog } from "@/components/navigation/app-usage-guide-dialog";
 import { useTyreRotationWarnings } from "@/lib/hooks/use-tyre-rotation-warnings";
 import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
@@ -844,12 +845,12 @@ export function DashboardHeader({
                                 <div>
                                   <p className="text-sm font-medium">{expense.description}</p>
                                   <p className="text-xs text-muted-foreground">
-                                    {expense.category} - R{expense.amount?.toFixed(2) ?? '0.00'}
+                                    {expense.category} - {formatZAR(expense.amount)}
                                   </p>
                                 </div>
                               </div>
                               <Badge variant="outline" className="text-xs bg-blue-500/10 text-blue-600 border-blue-500/20">
-                                {new Date(expense.expenseDate).toLocaleDateString()}
+                                {new Date(expense.expenseDate).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}
                               </Badge>
                             </div>
                             {expense.vehicleRegistration && (

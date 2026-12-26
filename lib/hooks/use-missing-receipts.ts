@@ -13,6 +13,20 @@ export interface ExpenseWithoutReceipt {
   vehicleRegistration?: string
 }
 
+// The server sends the amount as amountZar and the car as vehicle.registrationNumber
+function mapExpense(row: Record<string, unknown>): ExpenseWithoutReceipt {
+  const vehicle = row.vehicle as { registrationNumber?: string } | null | undefined
+  return {
+    id: String(row.id),
+    category: String(row.category ?? ''),
+    description: String(row.description ?? ''),
+    amount: Number(row.amountZar ?? 0),
+    expenseDate: String(row.expenseDate ?? ''),
+    vehicleId: row.vehicleId ? String(row.vehicleId) : undefined,
+    vehicleRegistration: vehicle?.registrationNumber,
+  }
+}
+
 export interface UseMissingReceiptsResult {
   expenses: ExpenseWithoutReceipt[]
   isLoading: boolean
@@ -31,7 +45,7 @@ export function useMissingReceipts(): UseMissingReceiptsResult {
     try {
       const { data } = await getExpensesWithoutReceipts()
       const list = Array.isArray(data) ? data : []
-      setExpenses(list)
+      setExpenses(list.map(mapExpense))
     } catch (err) {
       console.error('Failed to load expenses without receipts:', err)
       setError('Failed to load expenses missing receipts')
