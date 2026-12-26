@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/contexts/auth-context";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useMyPermissions } from "@/hooks/usePermissions";
 import {
   Download,
   Loader2,
@@ -398,7 +398,7 @@ export function FleetAssignmentHistoryExportDialog({
   triggerClassName = "",
 }: FleetAssignmentHistoryExportDialogProps) {
   const { user } = useAuth();
-  const { data: permissions } = usePermissions(user?.organizationId || '');
+  const { matrix: permissions } = useMyPermissions();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [includeConditionReports, setIncludeConditionReports] = useState(false);

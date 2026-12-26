@@ -33,7 +33,7 @@ import { useAuth, useRequireRole } from '@/lib/contexts/auth-context'
 import { OrganizationMode, UserRole, VehicleStatus } from '@/lib/types/database'
 import { cn } from '@/lib/utils'
 import { useAssistants } from '@/hooks/useAssistants'
-import { usePermissions } from '@/hooks/usePermissions'
+import { usePermissions, useMyPermissions } from '@/hooks/usePermissions'
 import { AddAssistantDialog } from '@/components/settings/AddAssistantDialog'
 
 interface TeamMember {
@@ -102,6 +102,7 @@ export default function OrganizationPage() {
 
   // Permissions state
   const { data: permissions } = usePermissions(organization?.id || '')
+  const { may } = useMyPermissions()
 
   // Prevent RENTAL_CUSTOMER from accessing organization page
   if (user?.role === UserRole.RENTAL_CUSTOMER) {
@@ -240,6 +241,8 @@ export default function OrganizationPage() {
   const canAssignVehicles = () => {
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
+    // F3.7, fleet: the server says what this user may do
+    if (isFleetMode) return may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_DRIVER')
     
     if (!permissions || !currentUserRole) return false
 

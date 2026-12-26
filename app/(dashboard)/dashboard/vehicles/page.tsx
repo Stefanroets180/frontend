@@ -19,7 +19,7 @@ import { EntryActions } from "@/components/entries";
 import { cn } from "@/lib/utils";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { useAuth } from "@/lib/contexts/auth-context";
-import { usePermissions } from "@/hooks/usePermissions";
+import { useMyPermissions } from "@/hooks/usePermissions";
 import { UserRole, VehicleStatus } from "@/lib/types/database";
 import { VehicleConditionReport } from "@/components/VehicleConditionReport";
 import { OdometerConfirmationForm } from "@/components/OdometerConfirmationForm";
@@ -34,7 +34,9 @@ import { FleetAssignmentHistoryExportDialog } from "@/components/vehicles/fleet-
 export default function VehiclesPage() {
   const router = useRouter();
   const { user, isLoading: isAuthLoading, isFleetMode, isSuperAdmin, isAdmin, isManager } = useAuth();
-  const { data: permissions, isLoading: isLoadingPermissions } = usePermissions(user?.organizationId || '');
+  // F3.7 (OPEN-ITEMS 75): the full table of what this user may do (fleet only; empty for solo)
+  const { matrix: permissions, may } = useMyPermissions();
+  const canViewFleetStatus = isFleetMode && may('FLEET_STATUS', 'VIEW_FLEET_STATUS');
   const currentUserRole = user?.role ?? UserRole.DRIVER;
   const isDriver = currentUserRole === UserRole.DRIVER;
   const isRentalCustomer = currentUserRole === UserRole.RENTAL_CUSTOMER;
@@ -167,13 +169,9 @@ export default function VehiclesPage() {
       }
       if (isFleetMode) {
         fetchActiveHandoffs();
-        // SUPER_ADMIN bypasses permission check for fleet odometer status
-        if (isSuperAdmin) {
-          fetchFleetOdometerStatus();
-        }
       }
     }
-  }, [user, isAdminOrManager, isFleetMode, isSuperAdmin, fetchVehicles, fetchRejectedVehicles, fetchActiveHandoffs, fetchFleetOdometerStatus]);
+  }, [user, isAdminOrManager, isFleetMode, fetchVehicles, fetchRejectedVehicles, fetchActiveHandoffs]);
 
   // Fetch organization visibility settings
   useEffect(() => {
@@ -193,6 +191,12 @@ export default function VehiclesPage() {
         });
     }
   }, [user]);
+
+  useEffect(() => {
+    if (user && canViewFleetStatus) {
+      fetchFleetOdometerStatus();
+    }
+  }, [user, canViewFleetStatus, fetchFleetOdometerStatus]);
 
   // Show loading spinner while auth is loading or user is not yet loaded
   if (isAuthLoading || !user) {
@@ -779,7 +783,7 @@ export default function VehiclesPage() {
       </DashboardCollapsiblePanel>
 
       {/* Fleet Odometer Status - Fleet mode only, SUPER_ADMIN or with VIEW_FLEET_STATUS permission */}
-      {isFleetMode && (isSuperAdmin || permissions?.['FLEET_STATUS']?.['VIEW_FLEET_STATUS']) && (
+      {canViewFleetStatus && (
         <DashboardCollapsiblePanel
           panelId="fleet-odometer-status"
           title="Fleet Odometer Status"
