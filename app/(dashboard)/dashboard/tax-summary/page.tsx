@@ -122,6 +122,9 @@ interface TaxComparisonResponse {
   dataQualityWarnings?: string[];
 }
 
+// F6 (OPEN-ITEMS 75): a Company is handled like a Sole Proprietor - Actual Costs, VAT registered, Acquisition Facts
+const isOwnBusinessType = (type?: string) => type === 'SOLE_PROPRIETOR' || type === 'COMPANY';
+
 // apiFetch throws on every error answer; "HTTP 404" here means: this car has no tax profile (OPEN-ITEMS 76)
 const isNotFoundError = (err: unknown) => err instanceof Error && err.message.startsWith("HTTP 404");
 
@@ -209,6 +212,8 @@ export default function TaxSummaryPage() {
 
   // Phase 8: Multi-tenant view switching based on organization mode
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
+  // F6: a leased company car has no wear-and-tear, so the condition of the car and earlier private use are not asked
+  const isLeasedCompanyCar = vehicleTaxProfile?.taxpayerType === 'COMPANY' && editingAcquisitionFacts.vehicleArrangementType === 'LEASED';
 
   // Only the current SARS tax year (from today's date, 1 March - end of February) and the years before it, back to
   // 2026/27 - never a future year (ROADMAP block 3, Stefan 8 Dec). The current year is selected by default.
@@ -252,7 +257,7 @@ export default function TaxSummaryPage() {
 
   // Fetch Acquisition Facts after vehicleTaxProfile has loaded and recipientUserId is available
   useEffect(() => {
-    if (selectedVehicleId && vehicleTaxProfile?.taxpayerType === 'SOLE_PROPRIETOR' && vehicleTaxProfile?.recipientUserId) {
+    if (selectedVehicleId && isOwnBusinessType(vehicleTaxProfile?.taxpayerType) && vehicleTaxProfile?.recipientUserId) {
       fetchAcquisitionFacts();
     } else {
       // Clear acquisition facts if not SOLE_PROPRIETOR
@@ -542,7 +547,7 @@ export default function TaxSummaryPage() {
         validationErrors.push('Date Placed in Business Use is required');
       }
       // Fuel and Maintenance Borne By are auto-set to SELF for SOLE_PROPRIETOR
-      if (editingProfile.taxpayerType !== 'SOLE_PROPRIETOR') {
+      if (!isOwnBusinessType(editingProfile.taxpayerType)) {
         if (!editingProfile.fuelBorneBy) {
           validationErrors.push('Fuel Borne By is required');
         }
@@ -554,7 +559,7 @@ export default function TaxSummaryPage() {
     if (!editingProfile.taxpayerType) {
       validationErrors.push('Taxpayer Type is required');
     }
-    if (editingProfile.taxpayerType !== 'TRACKING_ONLY' && editingProfile.taxpayerType !== 'SOLE_PROPRIETOR' && !editingProfile.compensationType) {
+    if (editingProfile.taxpayerType !== 'TRACKING_ONLY' && !isOwnBusinessType(editingProfile.taxpayerType) && !editingProfile.compensationType) {
       validationErrors.push('Compensation Type is required');
     }
     if ((editingProfile.taxpayerType === 'EMPLOYEE' || editingProfile.taxpayerType === 'SOLE_PROPRIETOR') && !editingProfile.recipientUserId) {
@@ -570,7 +575,7 @@ export default function TaxSummaryPage() {
     setError(null);
     try {
       // For SOLE_PROPRIETOR, enforce ACTUAL_COSTS, SELF borne-by, and set compensationType to null (not applicable)
-      const isSoleProprietor = editingProfile.taxpayerType === 'SOLE_PROPRIETOR';
+      const isOwnBusiness = isOwnBusinessType(editingProfile.taxpayerType);
 
       const profileData = {
         vehicleId: selectedVehicleId,
@@ -578,14 +583,14 @@ export default function TaxSummaryPage() {
         datePlacedInBusinessUse: editingProfile.datePlacedInBusinessUse,
         taxpayerVatRegistered: editingProfile.taxpayerVatRegistered || false,
         taxpayerType: editingProfile.taxpayerType,
-        compensationType: isSoleProprietor ? null : editingProfile.compensationType,
-        fuelBorneBy: isSoleProprietor ? 'SELF' : editingProfile.fuelBorneBy,
-        maintenanceBorneBy: isSoleProprietor ? 'SELF' : editingProfile.maintenanceBorneBy,
+        compensationType: isOwnBusiness ? null : editingProfile.compensationType,
+        fuelBorneBy: isOwnBusiness ? 'SELF' : editingProfile.fuelBorneBy,
+        maintenanceBorneBy: isOwnBusiness ? 'SELF' : editingProfile.maintenanceBorneBy,
         coveredByMaintenancePlan: editingProfile.coveredByMaintenancePlan || false,
         effectiveFrom: editingProfile.effectiveFrom || toLocalDateString(),
         effectiveTo: editingProfile.effectiveTo || null,
         defaultCalculationMethod: editingProfile.defaultCalculationMethod || 'ACTUAL_COSTS',
-        isCompanyProvidedVehicle: isSoleProprietor ? false : (editingProfile.isCompanyProvidedVehicle || false),
+        isCompanyProvidedVehicle: isOwnBusiness ? false : (editingProfile.isCompanyProvidedVehicle || false),
         recipientUserId: editingProfile.recipientUserId,
       };
 
@@ -741,7 +746,7 @@ export default function TaxSummaryPage() {
       }
 
       // Validate expected remaining useful life for USED vehicles
-      if (vehicleConditionInput === 'USED') {
+      if (vehicleConditionInput === 'USED' && !isLeasedCompanyCar) {
         if (!expectedRemainingUsefulLifeYearsInput) {
           validationErrors.push('Expected remaining useful life years is required for USED vehicles');
         } else {
@@ -825,6 +830,14 @@ export default function TaxSummaryPage() {
           ? Math.round(marketValueNum * 100)
           : null,
       };
+
+      // F6: a leased company car - these answers are only for wear-and-tear
+      if (isLeasedCompanyCar) {
+        factsData.vehicleConditionAtAcquisition = null;
+        factsData.hadNonTradeUseBeforeTrade = null;
+        factsData.expectedRemainingUsefulLifeYears = null;
+        factsData.marketValueAtTradeUseCents = null;
+      }
 
       // Handle section 11(e) base confirmation - use validated values
       const acquisitionCostCents = acquisitionCostNum !== null
@@ -1404,7 +1417,7 @@ export default function TaxSummaryPage() {
                   onValueChange={(value) => {
                     const newProfile = { ...editingProfile, taxpayerType: value as any };
                     // Normalize to valid Sole Proprietor values when switching to SOLE_PROPRIETOR
-                    if (value === 'SOLE_PROPRIETOR') {
+                    if (isOwnBusinessType(value)) {
                       newProfile.fuelBorneBy = 'SELF';
                       newProfile.maintenanceBorneBy = 'SELF';
                       newProfile.compensationType = undefined;
@@ -1416,6 +1429,9 @@ export default function TaxSummaryPage() {
                     }
                     // Normalize to valid Employee values when switching to EMPLOYEE
                     if (value === 'EMPLOYEE') {
+                      if (editingProfile.taxpayerType === 'COMPANY') {
+                        newProfile.recipientUserId = undefined; // F6: a company car was kept under the account owner - choose the employee again
+                      }
                       if (!newProfile.compensationType) {
                         newProfile.compensationType = 'TRAVEL_ALLOWANCE';
                       }
@@ -1469,7 +1485,7 @@ export default function TaxSummaryPage() {
                   </p>
                 </div>
               )}
-              {editingProfile.taxpayerType !== 'SOLE_PROPRIETOR' && editingProfile.taxpayerType !== 'TRACKING_ONLY' && (
+              {!isOwnBusinessType(editingProfile.taxpayerType) && editingProfile.taxpayerType !== 'TRACKING_ONLY' && (
                 <div className="space-y-2">
                   <label htmlFor="compensation-type" className="text-sm font-medium dark:text-gray-300">Compensation Type *</label>
                   <Select
@@ -1498,14 +1514,18 @@ export default function TaxSummaryPage() {
               )}
               {editingProfile.taxpayerType !== 'TRACKING_ONLY' && (
                 <>
-                  {editingProfile.taxpayerType === 'SOLE_PROPRIETOR' ? (
+                  {isOwnBusinessType(editingProfile.taxpayerType) ? (
                     <>
-                      <div className="space-y-2">
-                        <span className="text-sm font-medium dark:text-gray-300">Fuel Borne By: Self (Sole Proprietor)</span>
-                      </div>
-                      <div className="space-y-2">
-                        <span className="text-sm font-medium dark:text-gray-300">Maintenance Borne By: Self (Sole Proprietor)</span>
-                      </div>
+                      {editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && (
+                        <>
+                          <div className="space-y-2">
+                            <span className="text-sm font-medium dark:text-gray-300">Fuel Borne By: Self (Sole Proprietor)</span>
+                          </div>
+                          <div className="space-y-2">
+                            <span className="text-sm font-medium dark:text-gray-300">Maintenance Borne By: Self (Sole Proprietor)</span>
+                          </div>
+                        </>
+                      )}
                       <div className="space-y-2">
                         <div className="flex items-center space-x-2">
                           <input
@@ -1595,7 +1615,7 @@ export default function TaxSummaryPage() {
                   </Select>
                 </div>
               )}
-              {editingProfile.taxpayerType !== 'TRACKING_ONLY' && editingProfile.taxpayerType !== 'SOLE_PROPRIETOR' && (
+              {editingProfile.taxpayerType !== 'TRACKING_ONLY' && !isOwnBusinessType(editingProfile.taxpayerType) && (
                 <div className="space-y-2">
                   <label htmlFor="company-provided-vehicle" className="text-sm font-medium dark:text-gray-300">Company Provided Vehicle</label>
                   <div className="flex items-center gap-2">
@@ -1685,7 +1705,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Acquisition Facts Card */}
-      {viewMode === 'individual' && vehicleTaxProfile && vehicleTaxProfile.recipientUserId && vehicleTaxProfile.taxpayerType === 'SOLE_PROPRIETOR' && ( /* OPEN-ITEMS 29: never in the combined view (saving would change a hidden car) */
+      {viewMode === 'individual' && vehicleTaxProfile && vehicleTaxProfile.recipientUserId && isOwnBusinessType(vehicleTaxProfile.taxpayerType) && ( /* OPEN-ITEMS 29: never in the combined view (saving would change a hidden car) */
         <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
           <CardHeader>
             <CardTitle className="text-green-900 dark:text-green-100">Acquisition Facts</CardTitle>
@@ -1832,6 +1852,7 @@ export default function TaxSummaryPage() {
                 </div>
               )}
 
+              {!isLeasedCompanyCar && (
               <div className="space-y-2">
                 <label htmlFor="vehicle-condition" className="text-sm font-medium dark:text-gray-300">Vehicle Condition at Acquisition</label>
                 <select
@@ -1847,7 +1868,9 @@ export default function TaxSummaryPage() {
                 </select>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Condition of the vehicle when you acquired it. Leave blank if unknown.</p>
               </div>
+              )}
 
+              {!isLeasedCompanyCar && (
               <div className="space-y-2">
                 <label htmlFor="prior-trade-use" className="text-sm font-medium dark:text-gray-300">Prior Non-Trade Use</label>
                 <select
@@ -1870,6 +1893,7 @@ export default function TaxSummaryPage() {
                 </select>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Did you use this vehicle for private or other non-trade purposes before first using it for your business?</p>
               </div>
+              )}
 
               {editingAcquisitionFacts.vehicleArrangementType === 'OWNED' && (vehicleConditionInput === 'USED' || hadNonTradeUseInput === true) && (
                 <div className="space-y-2">
