@@ -107,10 +107,12 @@ function TyreRotationNotification({
   warning,
   onDismiss,
   onRecordRotation,
+  canDismiss = true,
 }: {
   warning: TyreRotationWarning;
   onDismiss: (id: string) => void;
   onRecordRotation: (id: string) => void;
+  canDismiss?: boolean;
 }) {
   const statusColor = getTyreRotationStatusColor(warning.rotationStatus);
   const statusLabel = getTyreRotationStatusLabel(warning.rotationStatus);
@@ -199,16 +201,18 @@ function TyreRotationNotification({
           <RotateCcw className="h-3 w-3 mr-1" />
           Mark Rotated
         </Button>
-        <Button
-          name="dismiss"
-          variant="ghost"
-          size="sm"
-          className="h-8 text-xs text-muted-foreground"
-          onClick={() => onDismiss(warning.trackingId)}
-        >
-          <X className="h-3 w-3 mr-1" />
-          Dismiss
-        </Button>
+        {canDismiss && (
+          <Button
+            name="dismiss"
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs text-muted-foreground"
+            onClick={() => onDismiss(warning.trackingId)}
+          >
+            <X className="h-3 w-3 mr-1" />
+            Dismiss
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -217,9 +221,11 @@ function TyreRotationNotification({
 function ExpiryAlertNotification({
   alert,
   onDismiss,
+  canDismiss = true,
 }: {
   alert: ExpiryAlert;
   onDismiss: (itemType: ExpiryItemType, itemId: string) => void;
+  canDismiss?: boolean;
 }) {
   const Icon = getExpiryItemIcon(alert.itemType);
   const statusColor = getExpiryStatusColor(alert.expiryStatus);
@@ -322,28 +328,30 @@ function ExpiryAlertNotification({
             </a>
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(
-            "h-8 text-xs text-muted-foreground",
-            !alert.renewalUrl && "flex-1",
-          )}
-          onClick={() => {
-            if (!alert.itemType || !alert.itemId) {
-              console.error(
-                "[ExpiryAlertNotification] Cannot dismiss alert with missing data:",
-                alert,
-              );
-              return;
-            }
-            onDismiss(alert.itemType, alert.itemId);
-          }}
-          disabled={!alert.itemType || !alert.itemId}
-        >
-          <X className="h-3 w-3 mr-1" />
-          Dismiss
-        </Button>
+        {canDismiss && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-8 text-xs text-muted-foreground",
+              !alert.renewalUrl && "flex-1",
+            )}
+            onClick={() => {
+              if (!alert.itemType || !alert.itemId) {
+                console.error(
+                  "[ExpiryAlertNotification] Cannot dismiss alert with missing data:",
+                  alert,
+                );
+                return;
+              }
+              onDismiss(alert.itemType, alert.itemId);
+            }}
+            disabled={!alert.itemType || !alert.itemId}
+          >
+            <X className="h-3 w-3 mr-1" />
+            Dismiss
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -397,7 +405,7 @@ export function DashboardHeader({
 
   // Odometer drift alerts
   const {
-    activeAlerts: odometerDriftAlerts,
+    activeAlerts: loadedOdometerDriftAlerts,
     dismissAlert: dismissOdometerDriftAlert,
     deleteAlert: deleteOdometerDriftAlert,
     refreshAlerts: refreshOdometerDriftAlerts,
@@ -410,6 +418,9 @@ export function DashboardHeader({
 
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
+  // F5: a fleet driver cannot dismiss reminders of a car and cannot fix odometer drift - that is for the owner, admin and manager
+  const isDriver = isFleet && profile.role === UserRole.DRIVER;
+  const odometerDriftAlerts = isDriver ? [] : loadedOdometerDriftAlerts;
   const displayName = profile.firstName
     ? `${profile.firstName} ${profile.lastName ?? ""}`.trim()
     : null;
@@ -659,6 +670,7 @@ export function DashboardHeader({
                                   warning={warning}
                                   onRecordRotation={handleRecordRotation}
                                   onDismiss={handleDismissTyreWarning}
+                                  canDismiss={!isDriver}
                                 />
                               ))}
                           </div>
@@ -676,6 +688,7 @@ export function DashboardHeader({
                               key={`${alert.itemType}-${alert.itemId}`}
                               alert={alert}
                               onDismiss={handleDismissExpiryAlert}
+                              canDismiss={!isDriver || !alert.vehicleId}
                             />
                           ))}
                       </div>
@@ -717,6 +730,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
+                                  canDismiss={!isDriver || !alert.vehicleId}
                                 />
                               ))}
                           </div>
@@ -740,6 +754,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
+                                  canDismiss={!isDriver || !alert.vehicleId}
                                 />
                               ))}
                           </div>
@@ -763,6 +778,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
+                                  canDismiss={!isDriver || !alert.vehicleId}
                                 />
                               ))}
                           </div>
@@ -781,6 +797,7 @@ export function DashboardHeader({
                                 warning={warning}
                                 onDismiss={handleDismissTyreWarning}
                                 onRecordRotation={handleRecordRotation}
+                                canDismiss={!isDriver}
                               />
                             ))}
                           </div>
@@ -910,6 +927,8 @@ export function DashboardHeader({
                       )}
                     </div>
 
+                    {!isDriver && (
+                      <>
                     <div className="flex items-center justify-between px-2 py-1 border-y border-border">
                       <p className="text-xs font-medium text-purple-600 dark:text-purple-400">
                         Odometer Drift (expenses) ({odometerDriftAlerts.length})
@@ -997,6 +1016,8 @@ export function DashboardHeader({
                         </div>
                       )}
                     </div>
+                    </>
+                    )}
                   </div>
                 </TabsContent>
                 </div>
