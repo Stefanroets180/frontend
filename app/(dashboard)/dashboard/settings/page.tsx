@@ -293,6 +293,11 @@ function SettingsContent() {
   const isDriver = user?.role === "DRIVER";
   const isRentalCustomer = user?.role === "RENTAL_CUSTOMER";
 
+  // F4.4 (OPEN-ITEMS 75): the Tax Readiness block sends a user without its switches back to Home,
+  // so in a fleet it is only shown to users who may see it (solo: as before)
+  const showTaxReadiness = !isRentalCustomer &&
+    (!isFleetMode || user?.role === "SUPER_ADMIN" || (isPermissionsSuccess && canViewTaxAudit()));
+
   const roles = isFleet ? [
     { name: 'DRIVER', tone: 'blue', icon: User },
     { name: 'MANAGER', tone: 'violet', icon: Users },
@@ -596,7 +601,7 @@ function SettingsContent() {
         </div>
       </div>
 
-      {!isRentalCustomer && (
+      {showTaxReadiness && (
         <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 sm:px-4 sm:py-3 w-full max-w-full overflow-hidden">
             <p className="text-xs sm:text-sm font-medium">
               Important for SARS tax completion
@@ -1403,7 +1408,7 @@ function SettingsContent() {
         </div>
       </DashboardCollapsiblePanel>
 
-      {!isRentalCustomer && (
+      {showTaxReadiness && (
         <DashboardCollapsiblePanel
           panelId="settings-tax-readiness"
           title="Tax Readiness"

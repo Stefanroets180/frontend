@@ -15,6 +15,7 @@ import {
 import { Car, Calculator, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
+import { useMyPermissions } from "@/hooks/usePermissions";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
 
@@ -127,6 +128,9 @@ const isNotFoundError = (err: unknown) => err instanceof Error && err.message.st
 export default function TaxSummaryPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, isFleetMode } = useAuth();
+  const { matrix: myPermissions, may } = useMyPermissions();
+  // F4.4 (OPEN-ITEMS 75), fleet only: the switch "View Tax Summary" is off for this user (solo: never)
+  const taxSummarySwitchedOff = isFleetMode && Object.keys(myPermissions).length > 0 && !may("TAX_AUDIT", "VIEW_TAX_REPORTS");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
   // UI stores the tax-year start year: 2026 means 2026/27.
@@ -1156,6 +1160,22 @@ export default function TaxSummaryPage() {
 
     return warning;
   };
+
+  if (taxSummarySwitchedOff) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold tracking-tight">Tax Summary</h1>
+        <Card>
+          <CardContent className="p-6">
+            <p className="font-medium">Tax Summary is switched off for your role.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Ask the account owner if you need to see it.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
