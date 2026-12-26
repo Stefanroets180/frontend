@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { cn, getSarsTaxYear } from '@/lib/utils'
 import { useAuth } from '@/lib/contexts/auth-context'
+import { useMyPermissions } from '@/hooks/usePermissions'
 import { UserRole } from '@/lib/types/database'
 
 interface NavItem {
@@ -46,9 +47,11 @@ function getNavItems(role: UserRole): NavItem[] {
 export function BottomNav() {
   const pathname = usePathname()
   const { user } = useAuth()
+  const { may } = useMyPermissions()
   const { dateRange } = getSarsTaxYear()
   const role = user?.role ?? UserRole.DRIVER
-  const navItems = getNavItems(role)
+  // Fleet: Tax Summary only when the switch "View Tax Summary" is on (solo: always)
+  const navItems = getNavItems(role).filter(item => item.href !== '/dashboard/tax-summary' || may('TAX_AUDIT', 'VIEW_TAX_REPORTS'))
   const [isLandscape, setIsLandscape] = useState(false)
 
   useEffect(() => {

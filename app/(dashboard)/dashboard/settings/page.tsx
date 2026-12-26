@@ -1241,6 +1241,26 @@ function SettingsContent() {
                       />
                     )}
 
+                    {/* Tax Summary - Fleet only (OPEN-ITEMS 75, F3.5) */}
+                    {isFleet && (
+                      <PermissionSection
+                        title="Tax Summary"
+                        description="Control who can open the Tax Summary. A driver or rental customer only sees the car assigned to them."
+                        icon={ClipboardList}
+                        type="TAX_AUDIT"
+                        keys={[
+                          { key: "VIEW_TAX_REPORTS", label: "View Tax Summary" },
+                        ]}
+                        roles={roles.filter(r => ['DRIVER', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER'].includes(r.name))}
+                        overrides={permissionMatrix['TAX_AUDIT'] ?? {}}
+                        orgId={user?.organizationId || ""}
+                        isOpen={openSection === "TAX_SUMMARY"}
+                        onToggle={() => setOpenSection(openSection === "TAX_SUMMARY" ? "" : "TAX_SUMMARY")}
+                        draftOverrides={draftOverrides}
+                        onSwitchToggle={handleSwitchToggle}
+                      />
+                    )}
+
                     {/* Fleet Status - Fleet only */}
                     {isFleet && (
                       <PermissionSection

@@ -71,7 +71,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { UserRole } from "@/lib/types/database";
 import { useUserPreferences } from "@/lib/hooks/use-user-preferences";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions, useMyPermissions } from "@/hooks/usePermissions";
 
 // ─── Icon & Color Mappings for Expense Categories ─────────────────────────────
 const categoryIcons: Record<ExpenseCategory, any> = {
@@ -422,6 +422,7 @@ function getDashboardPanelStorageKey({
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isFleetMode } = useAuth();
+  const { may } = useMyPermissions();
   const role = user?.role ?? UserRole.DRIVER;
   const currentUserRole = user?.role;
   const orgId = user?.organizationId;
@@ -1456,15 +1457,17 @@ export default function DashboardPage() {
           />
         </button>
         {/* Tax Summary — links to tax summary page */}
-        <Link href="/dashboard/tax-summary" className="block">
-          <StatsCard
-            title="Tax Summary"
-            value="View"
-            subtitle="Tax year summaries"
-            icon={FileText}
-            variant="default"
-          />
-        </Link>
+        {may('TAX_AUDIT', 'VIEW_TAX_REPORTS') && (
+          <Link href="/dashboard/tax-summary" className="block">
+            <StatsCard
+              title="Tax Summary"
+              value="View"
+              subtitle="Tax year summaries"
+              icon={FileText}
+              variant="default"
+            />
+          </Link>
+        )}
       </div>
 
       {/* ── Charts Section ─────────────────────────────────────────────────── */}

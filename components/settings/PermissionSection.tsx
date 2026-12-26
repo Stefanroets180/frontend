@@ -53,6 +53,7 @@ const DEFAULTS: Record<string, Record<string, Set<string>>> = {
     ADD_CLOSING_READING: new Set(['MANAGER','ADMIN']),
     EDIT_READINGS: new Set(['ADMIN']),
     DELETE_READINGS: new Set(['ADMIN']),
+    VIEW_TAX_REPORTS: new Set(['MANAGER','ADMIN']),
   },
   EXPORT: {
     EXPORT_SARS_LOGBOOK: new Set(['ADMIN']),
