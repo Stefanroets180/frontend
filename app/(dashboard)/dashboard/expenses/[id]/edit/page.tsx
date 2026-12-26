@@ -67,6 +67,33 @@ export default function EditExpensePage({
     }
   }, [id]);
 
+  // OPEN-ITEMS 78: a refused change stays on the page and shows the reason (before, it went back to the list as if it was saved)
+  const saveMultipartChange = async (path: string, formData: FormData) => {
+    let reason = "";
+    try {
+      const response = await apiPostMultipart(path, formData, "PUT");
+      if (response.ok) {
+        router.push("/dashboard/expenses");
+        return;
+      }
+      if (response.status === 401) {
+        reason = "Your session has expired. Please sign in again.";
+      } else {
+        try {
+          const body = await response.json();
+          if (body && typeof body.error === "string") reason = body.error;
+        } catch {
+          // no reason in the answer
+        }
+        if (!reason) reason = `Please try again (error ${response.status}).`;
+      }
+    } catch (err) {
+      console.error("Failed to save the changed expense:", err);
+      reason = "The server could not be reached. Please try again.";
+    }
+    alert(`The change was NOT saved. ${reason}`);
+  };
+
   const handleReceiptUpload = async (file: File, description?: string) => {
     if (!id) {
       throw new Error("Expense ID is required to upload receipt images");
@@ -584,8 +611,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(`/expenses/fuel/${id}`, formData, "PUT");
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/fuel/${id}`, formData);
             }}
           />
         );
@@ -624,12 +650,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(
-                `/expenses/carwash/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/carwash/${id}`, formData);
             }}
           />
         );
@@ -668,12 +689,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (invoiceImage) formData.append("receipt", invoiceImage);
-              await apiPostMultipart(
-                `/expenses/mechanic/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/mechanic/${id}`, formData);
             }}
           />
         );
@@ -715,12 +731,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(
-                `/expenses/maintenance/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/maintenance/${id}`, formData);
             }}
           />
         );
@@ -762,8 +773,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(`/expenses/tyres/${id}`, formData, "PUT");
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/tyres/${id}`, formData);
             }}
           />
         );
@@ -823,12 +833,7 @@ export default function EditExpensePage({
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
               if (odometerImage) formData.append("odometerPhoto", odometerImage);
-              await apiPostMultipart(
-                `/expenses/insurance/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/insurance/${id}`, formData);
             }}
           />
         );
@@ -896,12 +901,7 @@ export default function EditExpensePage({
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
               if (odometerImage) formData.append("odometerPhoto", odometerImage);
-              await apiPostMultipart(
-                `/expenses/tracking/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/tracking/${id}`, formData);
             }}
           />
         );
@@ -959,8 +959,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(`/expenses/etoll/${id}`, formData, "PUT");
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/etoll/${id}`, formData);
             }}
           />
         );
@@ -1018,12 +1017,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(
-                `/expenses/license/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/license/${id}`, formData);
             }}
           />
         );
@@ -1083,12 +1077,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(
-                `/expenses/roadworthy/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/roadworthy/${id}`, formData);
             }}
           />
         );
@@ -1136,12 +1125,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              await apiPostMultipart(
-                `/expenses/personal-license/${id}`,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/personal-license/${id}`, formData);
             }}
           />
         );
@@ -1197,13 +1181,7 @@ export default function EditExpensePage({
               const formData = new FormData();
               formData.append("data", JSON.stringify({ ...dataToSend, id }));
               if (receiptImage) formData.append("receipt", receiptImage);
-              const endpoint = `/expenses/other-fixed/${id}`;
-              await apiPostMultipart(
-                endpoint,
-                formData,
-                "PUT",
-              );
-              router.push('/dashboard/expenses');
+              await saveMultipartChange(`/expenses/other-fixed/${id}`, formData);
             }}
           />
         );
@@ -1218,15 +1196,20 @@ export default function EditExpensePage({
             mode="edit"
             onSubmit={async (data) => {
               const expenseData = data as Record<string, unknown>;
-              await api.put(`/expenses/${id}`, {
-                category: expense.category,
-                amountZar: expenseData.amountZar,
-                expenseDate: expenseData.date,
-                supplierName: expenseData.providerName,
-                description: expenseData.description,
-                invoiceNumber: expenseData.referenceNumber,
-              });
-              router.push('/dashboard/expenses');
+              try {
+                await api.put(`/expenses/${id}`, {
+                  category: expense.category,
+                  amountZar: expenseData.amountZar,
+                  expenseDate: expenseData.date,
+                  supplierName: expenseData.providerName,
+                  description: expenseData.description,
+                  invoiceNumber: expenseData.referenceNumber,
+                });
+                router.push('/dashboard/expenses');
+              } catch (err) {
+                const reason = err instanceof Error ? err.message.replace(/^HTTP \d+: /, "") : "Please try again.";
+                alert(`The change was NOT saved. ${reason}`);
+              }
             }}
           />
         );
