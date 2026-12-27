@@ -92,6 +92,7 @@ interface TaxYearSummary {
   closingOdometer?: number;
   temporaryClosingOdometer?: number;
   travelAllowanceCents?: number | null;
+  reimbursementRateCentsPerKm?: number | null; // OPEN-ITEMS 58B: rate per km the employer paid
   qualifyingCurrentExpenseCents: number;
   capitalOrAllowanceReviewCents: number;
   uncategorizedExpenseCents: number;
@@ -209,6 +210,9 @@ export default function TaxSummaryPage() {
   const [savingTemporaryOdometer, setSavingTemporaryOdometer] = useState(false);
   const [travelAllowanceInput, setTravelAllowanceInput] = useState<string>('');
   const [savingTravelAllowance, setSavingTravelAllowance] = useState(false);
+  // OPEN-ITEMS 58B: employee who is paid back per km
+  const [reimbursementRateInput, setReimbursementRateInput] = useState<string>('');
+  const [savingReimbursementRate, setSavingReimbursementRate] = useState(false);
 
   // Phase 8: Multi-tenant view switching based on organization mode
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
@@ -449,11 +453,13 @@ export default function TaxSummaryPage() {
         setTaxSummary(data);
         setTemporaryClosingOdometer(data.temporaryClosingOdometer || null);
         setTravelAllowanceInput(data.travelAllowanceCents != null ? (data.travelAllowanceCents / 100).toFixed(2) : '');
+        setReimbursementRateInput(data.reimbursementRateCentsPerKm != null ? (data.reimbursementRateCentsPerKm / 100).toFixed(2) : '');
       } else if (response.status === 404) {
         // No tax summary exists for this vehicle and tax year
         setTaxSummary(null);
         setTemporaryClosingOdometer(null);
         setTravelAllowanceInput('');
+        setReimbursementRateInput('');
         setError(null); // Clear error, this is expected
       } else {
         setError("Failed to fetch tax summary");
@@ -713,6 +719,40 @@ export default function TaxSummaryPage() {
       setError('Failed to save travel allowance');
     } finally {
       setSavingTravelAllowance(false);
+    }
+  };
+
+  // OPEN-ITEMS 58B: rate per km the employer paid (empty clears it)
+  const saveReimbursementRate = async () => {
+    if (!selectedVehicleId || !selectedTaxYear) return;
+    const t = reimbursementRateInput.replace(/\s/g, '').replace(/^R/i, '').replace(',', '.');
+    let reimbursementRateCentsPerKm: number | null = null;
+    if (t !== '') {
+      if (!/^\d+(\.\d{1,2})?$/.test(t)) {
+        setError('Enter the rate per km in rand, for example 4.95.');
+        return;
+      }
+      reimbursementRateCentsPerKm = Math.round(parseFloat(t) * 100);
+    }
+    setSavingReimbursementRate(true);
+    setError(null);
+    try {
+      const response = await apiFetch(
+        `/tax-year-summaries/vehicle/${selectedVehicleId}/tax-year/${backendTaxYear}/reimbursement-rate`,
+        { method: 'PATCH', body: JSON.stringify({ reimbursementRateCentsPerKm }) }
+      );
+      const data = await response.json();
+      setTaxSummary(data);
+      setReimbursementRateInput(data.reimbursementRateCentsPerKm != null ? (data.reimbursementRateCentsPerKm / 100).toFixed(2) : '');
+      if (vehicleTaxProfile) {
+        await fetchComparisonResults(undefined, true);
+      }
+    } catch (err) {
+      // apiFetch throws on every error answer: show the reason of a refused rate
+      const refused = err instanceof Error ? err.message.match(/^HTTP 400: (.+)$/) : null;
+      setError(refused ? refused[1] : 'Failed to save the rate per km');
+    } finally {
+      setSavingReimbursementRate(false);
     }
   };
 
@@ -1330,8 +1370,41 @@ export default function TaxSummaryPage() {
                 </div>
                 <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
                   The full amount on your IRP5 for this tax year under code 3701 - not the 80% taxable part under code 4582. Your claim cannot be more than this. Leave empty and Save to clear it.
+                  {' '}Did your employer also pay you back per km? Then add the amounts under codes 3702 and 3722 to it.
                 </p>
                 {taxSummary?.travelAllowanceCents == null && (
+                  <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
+                    Not entered yet - no claim can be shown until you enter it.
+                  </p>
+                )}
+              </div>
+            )}
+            {/* OPEN-ITEMS 58B: employee who is paid back per km */}
+            {viewMode === 'individual' && (
+              (vehicleTaxProfile?.taxpayerType === 'EMPLOYEE' && vehicleTaxProfile?.compensationType === 'REIMBURSEMENT')
+              || comparisonResults.some((r) => (r.ineligibilityReason || '').startsWith('Enter the rate per km your employer paid'))
+            ) && (
+              <div className="w-full md:w-64">
+                <label htmlFor="reimbursement-rate" className="text-sm font-medium mb-2 block">Rate per km your employer paid</label>
+                <div className="flex gap-2">
+                  <input
+                    id="reimbursement-rate"
+                    type="text"
+                    inputMode="decimal"
+                    value={reimbursementRateInput}
+                    onChange={(e) => setReimbursementRateInput(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
+                    placeholder="e.g. 4.95"
+                  />
+                  <Button onClick={saveReimbursementRate} disabled={savingReimbursementRate} className="min-w-[60px] px-3 text-xs" size="sm">
+                    {savingReimbursementRate ? 'Saving...' : 'Save'}
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
+                  In rand, for this tax year. It decides whether there is something to claim. Leave empty and Save to clear it.
+                  {' '}Do you also get a fixed travel allowance? Then choose Travel Allowance as Compensation Type below and enter the amounts under IRP5 codes 3701, 3702 and 3722 together.
+                </p>
+                {taxSummary?.reimbursementRateCentsPerKm == null && (
                   <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
                     Not entered yet - no claim can be shown until you enter it.
                   </p>
@@ -1390,7 +1463,7 @@ export default function TaxSummaryPage() {
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="datePlacedInBusinessUse" className="text-sm font-medium dark:text-gray-300">
-                      {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'TRAVEL_ALLOWANCE'
+                      {editingProfile.taxpayerType === 'EMPLOYEE'
                         ? 'Original Vehicle Acquisition Date *'
                         : 'Date Placed in Business Use *'}
                     </label>
@@ -1404,7 +1477,7 @@ export default function TaxSummaryPage() {
                       max={toLocalDateString()}
                       required
                     />
-                    {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'TRAVEL_ALLOWANCE' ? (
+                    {editingProfile.taxpayerType === 'EMPLOYEE' ? (
                       <p className="text-xs text-gray-500 dark:text-gray-400">
                         The date you originally purchased or acquired this vehicle. This is used to calculate the 7-year wear-and-tear period for Section 8(1)(b) travel allowance deductions.
                       </p>
@@ -1611,7 +1684,11 @@ export default function TaxSummaryPage() {
                         </>
                       )}
                       {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'REIMBURSEMENT' && (
-                        <SelectItem value="SIMPLIFIED_REIMBURSIVE">Simplified Reimbursive (SARS Prescribed Rate)</SelectItem>
+                        <>
+                          <SelectItem value="SIMPLIFIED_REIMBURSIVE">Simplified Reimbursive (SARS Prescribed Rate)</SelectItem>
+                          <SelectItem value="ACTUAL_COSTS">Actual Costs (only when paid above the SARS rate)</SelectItem>
+                          <SelectItem value="SARS_COST_SCALE">SARS Cost Scale (only when paid above the SARS rate)</SelectItem>
+                        </>
                       )}
                       {editingProfile.taxpayerType === 'SOLE_PROPRIETOR' && (
                         <SelectItem value="ACTUAL_COSTS">Actual Costs</SelectItem>
@@ -1655,7 +1732,7 @@ export default function TaxSummaryPage() {
                 />
                 <p className="text-xs text-gray-500 dark:text-gray-400">From this date the tax profile counts for the vehicle.</p>
               </div>
-              {editingProfile.taxpayerType === 'EMPLOYEE' && editingProfile.compensationType === 'TRAVEL_ALLOWANCE' && (
+              {editingProfile.taxpayerType === 'EMPLOYEE' && (
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <input
@@ -2187,6 +2264,10 @@ export default function TaxSummaryPage() {
                       <span className="font-semibold text-blue-700">No tax claim</span>
                     ) : vehicleComparisonResults[summary.vehicleId] === undefined ? (
                       <span className="font-semibold text-blue-700">No tax profile for this year</span>
+                    ) : selectedResult?.breakdown?.nothingToClaim ? (
+                      <span className="font-semibold text-blue-700">Nothing to claim</span>
+                    ) : !selectedResult && results.some((r) => (r.ineligibilityReason || '').startsWith('Enter the rate per km your employer paid')) ? (
+                      <span className="font-semibold text-blue-700">Rate per km not entered</span>
                     ) : (
                       <span className="font-semibold text-gray-900">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
                     )}
@@ -2512,7 +2593,8 @@ export default function TaxSummaryPage() {
                     if (profileForView?.taxpayerType === 'TRACKING_ONLY') {
                       return 'Tax Claim';
                     }
-                    return isReimbursement ? 'BUSINESS KM x SARS RATE' : 'TOTAL TAX DEDUCTIBLE';
+                    const nothingToClaim = comparisonResults.find(r => r.method === selectedMethod)?.breakdown?.nothingToClaim;
+                    return isReimbursement && nothingToClaim ? 'Tax Claim' : 'TOTAL TAX DEDUCTIBLE';
                   })()}
                 </CardTitle>
               </CardHeader>
@@ -2539,26 +2621,38 @@ export default function TaxSummaryPage() {
                           </>
                         );
                       }
-                      if (isReimbursement) {
-                        const rateCentsPerKm = sel?.breakdown?.rateCentsPerKm;
+                      // OPEN-ITEMS 58B: the rate per km the employer paid decides
+                      if (isReimbursement && sel) {
+                        const paidRate = Number(sel.breakdown?.employerRateCentsPerKm || 0) / 100;
+                        const received = Number(sel.breakdown?.reimbursementReceivedCents || 0) / 100;
+                        if (sel.breakdown?.nothingToClaim) {
+                          return (
+                            <>
+                              <div className="text-2xl font-bold text-blue-900">
+                                Nothing to claim
+                              </div>
+                              <p className="text-sm text-blue-700 mt-2">
+                                Your employer paid {formatZAR(paidRate)} per km. That is not more than the SARS rate of {formatZAR(Number(sel.breakdown.rateCentsPerKm) / 100)}, so it is not taxed (IRP5 code 3703).
+                              </p>
+                              <p className="text-xs text-blue-600 mt-1">
+                                Received for {Number(sel.breakdown.businessKm).toLocaleString()} business km: {formatZAR(received)}. Keep your logbook for 5 years.
+                              </p>
+                            </>
+                          );
+                        }
                         return (
                           <>
                             <div className="text-4xl font-bold text-blue-900">
-                              {formatZAR((comparisonResults.find(r => r.method === selectedMethod)?.totalDeductionCents || 0) / 100)}
+                              {formatZAR((sel.totalDeductionCents || 0) / 100)}
                             </div>
-                            {rateCentsPerKm && (
-                              <p className="text-sm text-blue-700 mt-2">
-                                Business km x SARS rate of R{(rateCentsPerKm / 100).toFixed(2)} per km
-                              </p>
-                            )}
-                            <p className="text-xs text-blue-600 mt-1">
-                              This is not automatically a tax deduction. Your IRP5 code decides:
+                            <p className="text-sm text-blue-700 mt-2">
+                              Based on {sel.method.replace(/_/g, ' ')} method
+                            </p>
+                            <p className="text-sm text-blue-700 mt-2">
+                              Your employer paid {formatZAR(paidRate)} per km, together {formatZAR(received)}. That is above the SARS rate, so it is taxed (IRP5 codes 3702 and 3722) and you may claim your business travel against it, never more than you received.
                             </p>
                             <p className="text-xs text-blue-600 mt-1">
-                              Code 3703 (reimbursed at no more than the SARS rate, not more than 12 000 business km, no other travel pay): not taxed - nothing to claim on your ITR12.
-                            </p>
-                            <p className="text-xs text-blue-600 mt-1">
-                              Code 3702 (taxed): you may claim business travel on your ITR12 if you kept a logbook.
+                              This is the amount deductible from taxable income, not a cash refund.
                             </p>
                           </>
                         );
@@ -2616,7 +2710,7 @@ export default function TaxSummaryPage() {
                   {result.eligible && (
                     <>
                       <div>
-                        <p className="text-sm text-muted-foreground">{result.method === 'SIMPLIFIED_REIMBURSIVE' ? 'Business km x SARS rate' : 'Total Deduction'}</p>
+                        <p className="text-sm text-muted-foreground">{result.breakdown?.nothingToClaim ? 'Nothing to claim (IRP5 code 3703)' : result.method === 'SIMPLIFIED_REIMBURSIVE' ? 'Business km x SARS rate' : 'Total Deduction'}</p>
                         <p className="text-2xl font-bold">
                           {formatZAR(result.totalDeductionCents / 100)}
                         </p>
@@ -2629,6 +2723,17 @@ export default function TaxSummaryPage() {
                         ) : (
                           <p className="text-xs text-muted-foreground">
                             Within your travel allowance of {formatZAR(Number(result.breakdown.travelAllowanceCents) / 100)}
+                          </p>
+                        )
+                      )}
+                      {result.breakdown?.cappedAtReimbursement != null && (
+                        result.breakdown.cappedAtReimbursement ? (
+                          <p className="text-xs text-amber-700 dark:text-amber-400">
+                            Calculated {formatZAR(Number(result.breakdown.uncappedDeductionCents) / 100)} - limited to the {formatZAR(Number(result.breakdown.reimbursementReceivedCents) / 100)} your employer paid you (SARS: the claim cannot be more than you received)
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            Within the {formatZAR(Number(result.breakdown.reimbursementReceivedCents) / 100)} your employer paid you
                           </p>
                         )
                       )}
