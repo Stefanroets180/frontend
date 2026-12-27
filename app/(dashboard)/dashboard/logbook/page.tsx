@@ -38,6 +38,7 @@ import { usePermissions, useMyPermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { RecurringOdometerBanner } from "@/components/dashboard/recurring-odometer-alerts";
 import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
+import { WorkPrivateKmPanel } from "@/components/dashboard/work-private-km-panel";
 
 // Helper to format vehicle label same as dashboard
 function vehicleLabel(v: Vehicle): string {
@@ -782,6 +783,13 @@ export default function LogbookPage() {
             </Select>
           </div>
         </DashboardCollapsiblePanel>
+
+        {/* OPEN-ITEMS 80, fleet only: work and private km per driver, for who may view all logbooks */}
+        {isFleetMode &&
+          (currentUserRole === 'SUPER_ADMIN' || currentUserRole === 'ADMIN' || currentUserRole === 'MANAGER') &&
+          may('LOGBOOK', 'VIEW_ALL_LOGBOOKS') && (
+            <WorkPrivateKmPanel vehicles={vehicles} canDownload={may('EXPORT', 'EXPORT_TRIPS')} />
+          )}
 
         {/* Add Trip Button */}
         {canAddTrips() && (
