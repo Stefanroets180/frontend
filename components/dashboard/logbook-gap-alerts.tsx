@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { api } from '@/lib/api/client'
+import { useAuth } from '@/lib/contexts/auth-context'
 
 export interface LogbookGapAlert {
   vehicleId: string
@@ -45,6 +46,9 @@ interface LogbookGapBannerProps {
 
 export function LogbookGapBanner({ selectedVehicleId, labelFor }: LogbookGapBannerProps) {
   const { alerts } = useLogbookGapAlerts()
+  const { user } = useAuth()
+  // Solo: the Low assistant only looks, he can not add an expense or a reading himself
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
 
   const filteredAlerts = selectedVehicleId
     ? alerts.filter((a) => a.vehicleId === selectedVehicleId)
@@ -69,8 +73,10 @@ export function LogbookGapBanner({ selectedVehicleId, labelFor }: LogbookGapBann
           </div>
           <p className="text-xs text-muted-foreground">
             {getLabel(alert)}: the logbook is at {alert.logbookKm.toLocaleString()} km, but the last expense or real
-            reading is {alert.evidenceKm.toLocaleString()} km ({alert.gapKm.toLocaleString()} km apart). Add a fuel expense
-            or type a real odometer reading.
+            reading is {alert.evidenceKm.toLocaleString()} km ({alert.gapKm.toLocaleString()} km apart).{' '}
+            {isLowAssistant
+              ? 'Please ask the account owner to add a fuel expense or type the real odometer.'
+              : 'Add a fuel expense or type a real odometer reading.'}
           </p>
         </div>
       ))}
