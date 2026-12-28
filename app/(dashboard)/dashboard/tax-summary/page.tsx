@@ -391,23 +391,10 @@ export default function TaxSummaryPage() {
               method: key,
             }));
             vehicleResults[summary.vehicleId] = results;
-
-            // Auto-select: org default if eligible, otherwise first eligible for each vehicle
-            const orgDefaultMethod = user?.defaultTaxCalculationMethod;
-            const orgDefaultEligible = orgDefaultMethod
-              ? results.find((r) => r.method === orgDefaultMethod && r.eligible)
-              : null;
-            if (orgDefaultEligible) {
-              vehicleMethods[summary.vehicleId] = orgDefaultEligible.method;
-            } else {
-              const firstEligible = results.find((r) => r.eligible);
-              if (firstEligible) {
-                vehicleMethods[summary.vehicleId] = firstEligible.method;
-              }
-            }
           }
 
-          // Fetch tax profile for each vehicle to get taxpayerType (for combined view Tracking Only handling)
+          // Fetch tax profile for each vehicle: its own default method and taxpayerType (for combined view Tracking Only handling)
+          let profileDefaultMethod: string | undefined;
           let profileResponse: Response | null = null;
           try {
             profileResponse = await apiFetch(`/vehicles/${summary.vehicleId}/tax-profiles/active`);
@@ -417,8 +404,16 @@ export default function TaxSummaryPage() {
           if (profileResponse?.ok) {
             const profileData = await profileResponse.json();
             taxpayerTypes[summary.vehicleId] = profileData.taxpayerType || '';
+            profileDefaultMethod = profileData.defaultCalculationMethod;
           }
           // If no profile or fetch fails, treat as NOT Tracking Only (no entry in map)
+
+          // OPEN-ITEMS 81: the car's own default method if eligible, otherwise the first eligible - same rule as the car's own page
+          const eligibleResults = (vehicleResults[summary.vehicleId] || []).filter((r) => r.eligible);
+          const chosen = eligibleResults.find((r) => toBackendCalculationMethod(r.method) === profileDefaultMethod) || eligibleResults[0];
+          if (chosen) {
+            vehicleMethods[summary.vehicleId] = chosen.method;
+          }
         }
 
         setVehicleComparisonResults(vehicleResults);
