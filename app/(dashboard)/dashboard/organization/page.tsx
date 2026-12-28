@@ -242,7 +242,7 @@ export default function OrganizationPage() {
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     // F3.7, fleet: the server says what this user may do
-    if (isFleetMode) return may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_DRIVER')
+    if (isFleetMode) return may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_DRIVER') || may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_MANAGER')
     
     if (!permissions || !currentUserRole) return false
 
@@ -1275,6 +1275,11 @@ export default function OrganizationPage() {
                   </SelectItem>
                   {teamMembers
                     .filter((m) => {
+                      // OPEN-ITEMS 79, fleet: the two assign switches decide who is offered (the owner may always)
+                      if (isFleetMode) {
+                        if (m.role === UserRole.MANAGER) return may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_MANAGER')
+                        return (m.role === UserRole.DRIVER || m.role === UserRole.RENTAL_CUSTOMER) && may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_DRIVER')
+                      }
                       // Admins and Super Admins can assign to DRIVER, MANAGER, and RENTAL_CUSTOMER
                       // Managers can assign to DRIVER and RENTAL_CUSTOMER
                       if (isAdmin || isSuperAdmin) {

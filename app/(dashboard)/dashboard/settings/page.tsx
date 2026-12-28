@@ -1179,7 +1179,6 @@ function SettingsContent() {
                           { key: "ASSIGN_TO_DRIVER", label: "Assign to Driver" },
                           { key: "ASSIGN_TO_MANAGER", label: "Assign to Manager" },
                           { key: "RECLAIM_VEHICLE", label: "Reclaim Vehicle" },
-                          { key: "VIEW_ASSIGNMENTS", label: "View Assignments" },
                         ]}
                         roles={roles.filter(r => ['MANAGER', 'ADMIN'].includes(r.name))}
                         overrides={permissionMatrix['VEHICLE_ASSIGNMENT'] ?? {}}
@@ -1199,7 +1198,8 @@ function SettingsContent() {
                       type="LOGBOOK"
                       keys={[
                         { key: "VIEW_OWN_LOGBOOK", label: "View Own Logbook" },
-                        { key: "VIEW_ALL_LOGBOOKS", label: "View All Logbooks" },
+                        // OPEN-ITEMS 79: in a fleet a driver / rental customer only sees the car assigned to him, so this switch is not for them
+                        { key: "VIEW_ALL_LOGBOOKS", label: "View All Logbooks", onlyRoles: isFleet ? ['MANAGER', 'ADMIN'] : undefined },
                         { key: "EDIT_OWN_ENTRIES", label: "Edit Own Entries" },
                         { key: "EDIT_ALL_ENTRIES", label: "Edit All Entries" },
                         { key: "DELETE_OWN_ENTRIES", label: "Delete Own Entries" },

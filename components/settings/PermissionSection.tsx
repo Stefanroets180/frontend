@@ -9,7 +9,7 @@ interface Props {
   description: string;
   icon: LucideIcon;
   type: string;
-  keys: { key: string; label: string }[];
+  keys: { key: string; label: string; onlyRoles?: string[] }[]; // onlyRoles: the switch only exists for these roles
   roles: { name: string; tone: string; icon: LucideIcon }[];
   overrides: Record<string, Record<string, boolean>>;
   orgId: string;
@@ -186,7 +186,7 @@ export function PermissionSection({ title, description, icon: Icon, type, keys, 
       </button>
       {isOpen && (
         <div className="divide-y divide-border">
-          {keys.map(({ key, label }) => {
+          {keys.map(({ key, label, onlyRoles }) => {
             const hasOverride = roles.some((r) => isOverridden(key, r.name));
             return (
               <div key={key} className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center">
@@ -200,6 +200,9 @@ export function PermissionSection({ title, description, icon: Icon, type, keys, 
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:w-[600px] lg:shrink-0 lg:grid-cols-4 lg:gap-2">
                   {roles.map((role) => {
+                    if (onlyRoles && !onlyRoles.includes(role.name)) {
+                      return <div key={role.name} className="hidden lg:block" />; // keeps the other buttons under their own role
+                    }
                     const enabled = getValue(key, role.name);
                     const over = isOverridden(key, role.name);
                     const RoleIcon = role.icon;
