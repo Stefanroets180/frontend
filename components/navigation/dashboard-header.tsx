@@ -109,11 +109,13 @@ function TyreRotationNotification({
   onDismiss,
   onRecordRotation,
   canDismiss = true,
+  canRecord = true,
 }: {
   warning: TyreRotationWarning;
   onDismiss: (id: string) => void;
   onRecordRotation: (id: string) => void;
   canDismiss?: boolean;
+  canRecord?: boolean;
 }) {
   const statusColor = getTyreRotationStatusColor(warning.rotationStatus);
   const statusLabel = getTyreRotationStatusLabel(warning.rotationStatus);
@@ -192,16 +194,18 @@ function TyreRotationNotification({
       )}
 
       <div className="flex gap-2 pt-1">
-        <Button
-          name="markRotated"
-          variant="outline"
-          size="sm"
-          className="flex-1 h-8 text-xs"
-          onClick={() => onRecordRotation(warning.trackingId)}
-        >
-          <RotateCcw className="h-3 w-3 mr-1" />
-          Mark Rotated
-        </Button>
+        {canRecord && (
+          <Button
+            name="markRotated"
+            variant="outline"
+            size="sm"
+            className="flex-1 h-8 text-xs"
+            onClick={() => onRecordRotation(warning.trackingId)}
+          >
+            <RotateCcw className="h-3 w-3 mr-1" />
+            Mark Rotated
+          </Button>
+        )}
         {canDismiss && (
           <Button
             name="dismiss"
@@ -365,7 +369,7 @@ export function DashboardHeader({
   // logout() is the one thing still valid from AuthContext (it clears localStorage)
   const { logout, user } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
-  // Solo (Stefan 28 Dec): the High assistant may fix and dismiss an odometer warning, the Low assistant may not
+  // Solo (Stefan 28 Dec): the High assistant may fix and dismiss an odometer warning, the Low assistant only looks at the reminders
   const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -673,7 +677,8 @@ export function DashboardHeader({
                                   warning={warning}
                                   onRecordRotation={handleRecordRotation}
                                   onDismiss={handleDismissTyreWarning}
-                                  canDismiss={!isDriver}
+                                  canDismiss={!isDriver && !isLowAssistant}
+                                  canRecord={!isLowAssistant}
                                 />
                               ))}
                           </div>
@@ -691,7 +696,7 @@ export function DashboardHeader({
                               key={`${alert.itemType}-${alert.itemId}`}
                               alert={alert}
                               onDismiss={handleDismissExpiryAlert}
-                              canDismiss={!isDriver || !alert.vehicleId}
+                              canDismiss={!isLowAssistant && (!isDriver || !alert.vehicleId)}
                             />
                           ))}
                       </div>
@@ -733,7 +738,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
-                                  canDismiss={!isDriver || !alert.vehicleId}
+                                  canDismiss={!isLowAssistant && (!isDriver || !alert.vehicleId)}
                                 />
                               ))}
                           </div>
@@ -757,7 +762,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
-                                  canDismiss={!isDriver || !alert.vehicleId}
+                                  canDismiss={!isLowAssistant && (!isDriver || !alert.vehicleId)}
                                 />
                               ))}
                           </div>
@@ -781,7 +786,7 @@ export function DashboardHeader({
                                   key={`${alert.itemType}-${alert.itemId}-${index}`}
                                   alert={alert}
                                   onDismiss={handleDismissExpiryAlert}
-                                  canDismiss={!isDriver || !alert.vehicleId}
+                                  canDismiss={!isLowAssistant && (!isDriver || !alert.vehicleId)}
                                 />
                               ))}
                           </div>
@@ -800,7 +805,8 @@ export function DashboardHeader({
                                 warning={warning}
                                 onDismiss={handleDismissTyreWarning}
                                 onRecordRotation={handleRecordRotation}
-                                canDismiss={!isDriver}
+                                canDismiss={!isDriver && !isLowAssistant}
+                                canRecord={!isLowAssistant}
                               />
                             ))}
                           </div>
@@ -864,10 +870,10 @@ export function DashboardHeader({
                               variant="outline"
                               size="sm"
                               className="w-full h-8 text-xs"
-                              onClick={() => window.location.href = `/dashboard/expenses/${expense.id}/edit`}
+                              onClick={() => window.location.href = isLowAssistant ? `/dashboard/expenses/${expense.id}` : `/dashboard/expenses/${expense.id}/edit`}
                             >
                               <ExternalLink className="h-3 w-3 mr-1" />
-                              Add Receipt Image
+                              {isLowAssistant ? "View expense" : "Add Receipt Image"}
                             </Button>
                           </div>
                         ))}

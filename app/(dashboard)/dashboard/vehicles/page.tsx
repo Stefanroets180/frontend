@@ -43,12 +43,14 @@ export default function VehiclesPage() {
   const isAdminOrManager = isSuperAdmin || isAdmin || isManager;
   // Solo (Stefan 28 Dec): the High assistant may add and edit a car, only the owner may delete or lock it
   const isAssistant = currentUserRole === UserRole.ASSISTANT;
+  // The Low assistant only looks: he sees the cars and the Condition Report, but cannot change them
+  const isLowAssistant = isAssistant && user?.assistantRole !== "ASSISTANT_HIGH";
 
   // Check if user has permission to view vehicles - SUPER_ADMIN always has access
   const canViewVehicles = user?.role === "SUPER_ADMIN" ||
                          user?.role === "ADMIN" ||
                          user?.role === "MANAGER" ||
-                         (user?.role === "ASSISTANT" && user?.assistantRole === "ASSISTANT_HIGH") ||
+                         user?.role === "ASSISTANT" ||
                          user?.role === "DRIVER" ||
                          user?.role === "RENTAL_CUSTOMER";
 
@@ -447,7 +449,7 @@ export default function VehiclesPage() {
             triggerLabel="Export All"
             triggerVariant="outline"
           />
-          {!isDriver && !isRentalCustomer && (
+          {!isDriver && !isRentalCustomer && !isLowAssistant && (
             <Button asChild>
               <Link href="/onboarding/add-vehicle">
                 <Plus className="mr-2 h-4 w-4" />
@@ -494,7 +496,9 @@ export default function VehiclesPage() {
                   ? "Vehicle has not been assigned; confirm with the representative that helped you that your vehicle gets assigned to you."
                   : (isDriver
                     ? "Contact your manager to assign a vehicle to you"
-                    : "Add your first vehicle to start tracking expenses")}
+                    : isLowAssistant
+                      ? "The account owner has not added a vehicle yet"
+                      : "Add your first vehicle to start tracking expenses")}
               </p>
               {!isDriver && !isRentalCustomer && canAddVehicle && (
                 <Button asChild className="mt-6">
@@ -788,6 +792,7 @@ export default function VehiclesPage() {
                             onLock={(reason) => handleLockVehicle(vehicle.id, reason)}
                             onUnlock={() => handleUnlockVehicle(vehicle.id)}
                             variant="icons"
+                            canEdit={!isLowAssistant}
                             canDelete={!isAssistant}
                             canLock={!isAssistant}
                           />
@@ -1050,6 +1055,7 @@ export default function VehiclesPage() {
                 vehicleId={!isFleetMode || !selectedAssignmentId ? selectedVehicleForFleet.id : null}
                 vehicleName={selectedVehicleForFleet?.nickname || `${selectedVehicleForFleet?.make} ${selectedVehicleForFleet?.model}`}
                 onComplete={() => setConditionReportOpen(false)}
+                readOnly={isLowAssistant}
               />
             )}
           </div>

@@ -106,6 +106,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
   const currentUserRole = user?.role;
   const assistantRole = user?.assistantRole;
   const effectiveRole = currentUserRole === 'ASSISTANT' ? assistantRole : currentUserRole;
+  // Solo (Stefan 28 Dec): the Low assistant looks at the readings, but cannot change them, whatever an old saved switch says
+  const isLowAssistant = currentUserRole === 'ASSISTANT' && assistantRole !== 'ASSISTANT_HIGH';
   const router = useRouter();
   
   const [selectedYear, setSelectedYear] = useState<number>(getSATaxYear());
@@ -127,6 +129,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
 
   // Check if current user has permission to view tax audit
   const canViewTaxAudit = () => {
+    if (isLowAssistant) return true
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -175,6 +179,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
 
   // Check if current user has permission to add readings
   const canAddReadings = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -200,6 +206,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
 
   // Check if current user has permission to edit readings
   const canEditReadings = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -218,6 +226,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
 
   // Check if current user has permission to delete readings
   const canDeleteReadings = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     

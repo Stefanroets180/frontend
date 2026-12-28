@@ -14,6 +14,7 @@ const CHANGE_PAGES: [RegExp, string][] = [
   [/^\/dashboard\/expenses\/(new|[^/]+\/edit)\/?$/, '/dashboard/expenses'],
   [/^\/dashboard\/(logbook\/new|trips\/[^/]+\/edit)\/?$/, '/dashboard/logbook'],
   [/^\/dashboard\/vehicles\/[^/]+\/edit\/?$/, '/dashboard/vehicles'],
+  [/^\/dashboard\/odometer-verification\/?$/, '/dashboard/settings'],
   [/^\/onboarding\//, '/dashboard'],
 ]
 
