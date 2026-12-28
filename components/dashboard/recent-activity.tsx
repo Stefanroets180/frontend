@@ -67,6 +67,7 @@ interface RecentActivityProps {
   activities: ActivityItem[];
   isOpen?: boolean;
   onToggle?: () => void;
+  canAdd?: boolean; // false for the solo Low assistant, who only looks
 }
 
 const categoryIcons: Record<ExpenseCategory, LucideIcon> = {
@@ -194,6 +195,7 @@ export function RecentActivity({
   activities,
   isOpen = true,
   onToggle,
+  canAdd = true,
 }: RecentActivityProps) {
   const latestActivity = activities[0];
   const collapsedSummaryItems: RecentActivitySummaryItem[] = latestActivity
@@ -275,12 +277,16 @@ export function RecentActivity({
             <p className="mb-1 text-sm font-medium text-foreground">
               No recent activity
             </p>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Start tracking your vehicle expenses
-            </p>
-            <Button asChild size="sm">
-              <Link href="/dashboard/expenses/new">Add First Expense</Link>
-            </Button>
+            {canAdd && (
+              <>
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Start tracking your vehicle expenses
+                </p>
+                <Button asChild size="sm">
+                  <Link href="/dashboard/expenses/new">Add First Expense</Link>
+                </Button>
+              </>
+            )}
           </div>
         ) : (
           <ul id="recent-activity-panel" className="divide-y divide-border/50">

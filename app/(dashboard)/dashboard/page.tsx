@@ -429,6 +429,11 @@ export default function DashboardPage() {
   const isDriver = role === UserRole.DRIVER;
   const isManager = role === UserRole.MANAGER;
   const isRentalCustomer = role === UserRole.RENTAL_CUSTOMER;
+  // Solo (Stefan 28 Dec): the Low assistant only looks and exports
+  const isAssistant = role === UserRole.ASSISTANT;
+  const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
+  // The export switches are saved per kind of assistant
+  const exportRole = isAssistant && user?.assistantRole ? user.assistantRole : currentUserRole;
   const showTaxReadinessShortcut =
     !isFleetMode || (!isDriver && !isRentalCustomer);
   const { preferences, setRegional } = useUserPreferences();
@@ -438,8 +443,8 @@ export default function DashboardPage() {
 
   // Default permissions for export (matching backend)
   const EXPORT_DEFAULTS = {
-    EXPORT_SARS_LOGBOOK: ['ADMIN'],
-    EXPORT_TRIPS: ['ADMIN'],
+    EXPORT_SARS_LOGBOOK: ['ADMIN', 'ASSISTANT_LOW', 'ASSISTANT_HIGH'],
+    EXPORT_TRIPS: ['ADMIN', 'ASSISTANT_LOW', 'ASSISTANT_HIGH'],
     EXPORT_EMAIL: ['ADMIN']
   }
 
@@ -448,13 +453,13 @@ export default function DashboardPage() {
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
-    if (!permissions || !currentUserRole) return false
+    if (!permissions || !exportRole) return false
 
     // Check for override first
     const exportOverride = permissions.find(
       (p: any) => p.permissionType === 'EXPORT' &&
                   p.permissionKey === 'EXPORT_SARS_LOGBOOK' &&
-                  p.userRole === currentUserRole
+                  p.userRole === exportRole
     )
 
     // If override exists, use it
@@ -463,7 +468,7 @@ export default function DashboardPage() {
     }
 
     // Fall back to default permissions
-    return EXPORT_DEFAULTS.EXPORT_SARS_LOGBOOK.includes(currentUserRole)
+    return EXPORT_DEFAULTS.EXPORT_SARS_LOGBOOK.includes(exportRole)
   }
 
   // Check if current user has permission to export trips
@@ -471,13 +476,13 @@ export default function DashboardPage() {
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
-    if (!permissions || !currentUserRole) return false
+    if (!permissions || !exportRole) return false
 
     // Check for override first
     const exportOverride = permissions.find(
       (p: any) => p.permissionType === 'EXPORT' &&
                   p.permissionKey === 'EXPORT_TRIPS' &&
-                  p.userRole === currentUserRole
+                  p.userRole === exportRole
     )
 
     // If override exists, use it
@@ -486,7 +491,7 @@ export default function DashboardPage() {
     }
 
     // Fall back to default permissions
-    return EXPORT_DEFAULTS.EXPORT_TRIPS.includes(currentUserRole)
+    return EXPORT_DEFAULTS.EXPORT_TRIPS.includes(exportRole)
   }
 
   // Check if current user has permission to export via email
@@ -494,13 +499,13 @@ export default function DashboardPage() {
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
-    if (!permissions || !currentUserRole) return false
+    if (!permissions || !exportRole) return false
 
     // Check for override first
     const exportOverride = permissions.find(
       (p: any) => p.permissionType === 'EXPORT' &&
                   p.permissionKey === 'EXPORT_EMAIL' &&
-                  p.userRole === currentUserRole
+                  p.userRole === exportRole
     )
 
     // If override exists, use it
@@ -509,27 +514,27 @@ export default function DashboardPage() {
     }
 
     // Fall back to default permissions
-    return EXPORT_DEFAULTS.EXPORT_EMAIL.includes(currentUserRole)
+    return EXPORT_DEFAULTS.EXPORT_EMAIL.includes(exportRole)
   }
 
   // Memoize the permission check result to avoid re-evaluation during render
   // SUPER_ADMIN bypasses everything regardless of loading state
   const hasExportSARSLogbookPermission = useMemo(
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportSARSLogbook()),
-    [currentUserRole, isLoadingPermissions, permissions]
+    [currentUserRole, exportRole, isLoadingPermissions, permissions]
   )
   const soloMayExportTrips = useMemo(
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportTrips()),
-    [currentUserRole, isLoadingPermissions, permissions]
+    [currentUserRole, exportRole, isLoadingPermissions, permissions]
   )
   const hasExportEmailPermission = useMemo(
     () => currentUserRole === 'SUPER_ADMIN' || (!isLoadingPermissions && canExportEmail()),
-    [currentUserRole, isLoadingPermissions, permissions]
+    [currentUserRole, exportRole, isLoadingPermissions, permissions]
   )
 
-  // F6 (OPEN-ITEMS 75), fleet: the export buttons follow the Permissions screen; solo: as before (may() is always true there)
+  // F6 (OPEN-ITEMS 75), fleet: the export buttons follow the Permissions screen; solo owner: always; solo assistant: the owner's switches
   const hasExportTripsPermission = isFleetMode ? may('EXPORT', 'EXPORT_TRIPS') : soloMayExportTrips
-  const mayExportAllData = may('EXPORT', 'EXPORT_SARS_LOGBOOK')
+  const mayExportAllData = isAssistant ? hasExportSARSLogbookPermission : may('EXPORT', 'EXPORT_SARS_LOGBOOK')
 
   // User display name — from localStorage (set during login / register)
   const [firstName, setFirstName] = useState<string | null>(null);
@@ -706,7 +711,8 @@ export default function DashboardPage() {
 
         // ── Compliance gate ────────────────────────────────────────────────
         // Drivers and RENTAL_CUSTOMER should not be redirected to add vehicle - they need to be assigned by admin/manager
-        if (list.length === 0 && !isDriver && !isRentalCustomer) {
+        // and the Low assistant may not add a car
+        if (list.length === 0 && !isDriver && !isRentalCustomer && !isLowAssistant) {
           router.replace("/onboarding/add-vehicle");
           return;
         }
@@ -1540,7 +1546,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-start">
-              {!isDriver && !isRentalCustomer && (
+              {!isDriver && !isRentalCustomer && !isLowAssistant && (
                 <Button
                   asChild
                   variant="outline"
@@ -1676,7 +1682,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Add Expense ───────────────────────────────────────────────────── */}
-      {selectedVehicle && dashboardPanelPreferencesReady && (
+      {selectedVehicle && dashboardPanelPreferencesReady && !isLowAssistant && (
         <div
           className={`space-y-3 rounded-2xl border p-4 ${DASHBOARD_PANEL_CONTAINER_STYLES[addExpenseToggleTone]}`}
         >
@@ -1805,6 +1811,8 @@ export default function DashboardPage() {
                 <p className="text-sm text-muted-foreground">
                   No trips logged yet.
                 </p>
+                {!isLowAssistant && (
+                <>
                 <p className="text-xs text-muted-foreground">
                   Log business and private trips to calculate your
                   SARS-deductible percentage for{" "}
@@ -1824,6 +1832,8 @@ export default function DashboardPage() {
                     Log Your First Trip
                   </Link>
                 </Button>
+                </>
+                )}
               </div>
             ) : (
               <div
@@ -1902,17 +1912,19 @@ export default function DashboardPage() {
                   >
                     <Link href="/dashboard/logbook">View Logbook</Link>
                   </Button>
-                  <Button asChild size="sm" className="w-full flex-1">
-                    <Link
-                      href={
-                        selectedVehicle
-                          ? `/dashboard/logbook/new?vehicleId=${selectedVehicle.id}`
-                          : "/dashboard/logbook/new"
-                      }
-                    >
-                      Add Trip
-                    </Link>
-                  </Button>
+                  {!isLowAssistant && (
+                    <Button asChild size="sm" className="w-full flex-1">
+                      <Link
+                        href={
+                          selectedVehicle
+                            ? `/dashboard/logbook/new?vehicleId=${selectedVehicle.id}`
+                            : "/dashboard/logbook/new"
+                        }
+                      >
+                        Add Trip
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -1926,6 +1938,7 @@ export default function DashboardPage() {
           activities={recentActivities}
           isOpen={isRecentActivityOpen}
           onToggle={handleRecentActivityToggle}
+          canAdd={!isLowAssistant}
         />
       )}
     </div>

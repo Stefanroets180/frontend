@@ -83,6 +83,8 @@ export default function LogbookPage() {
   const orgId = user?.organizationId;
   const currentUserRole = user?.role;
   const assistantRole = user?.assistantRole;
+  // Solo (Stefan 28 Dec): the Low assistant only looks and exports, also when an old saved switch says something else
+  const isLowAssistant = currentUserRole === 'ASSISTANT' && assistantRole !== 'ASSISTANT_HIGH';
   
   // Fetch permissions for the organization
   const { data: permissions, isLoading: isLoadingPermissions } = usePermissions(orgId || "");
@@ -108,8 +110,8 @@ export default function LogbookPage() {
 
   // Default permissions for export (matching backend)
   const EXPORT_DEFAULTS = {
-    EXPORT_SARS_LOGBOOK: ['ASSISTANT_HIGH', 'ADMIN'],
-    EXPORT_TRIPS: ['MANAGER', 'ADMIN', 'ASSISTANT_HIGH'],
+    EXPORT_SARS_LOGBOOK: ['ASSISTANT_LOW', 'ASSISTANT_HIGH', 'ADMIN'],
+    EXPORT_TRIPS: ['MANAGER', 'ADMIN', 'ASSISTANT_LOW', 'ASSISTANT_HIGH'],
     EXPORT_EMAIL: ['ADMIN']
   }
 
@@ -150,6 +152,8 @@ export default function LogbookPage() {
 
   // Check if current user has permission to add trips
   const canAddTrips = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -176,6 +180,8 @@ export default function LogbookPage() {
 
   // Check if current user has permission to edit trips
   const canEditTrips = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -211,6 +217,8 @@ export default function LogbookPage() {
 
   // Check if current user has permission to delete trips
   const canDeleteTrips = () => {
+    if (isLowAssistant) return false
+
     // SUPER_ADMIN bypasses everything
     if (currentUserRole === 'SUPER_ADMIN') return true
     
@@ -259,6 +267,7 @@ export default function LogbookPage() {
 
   // Fleet only: a driver / rental customer only locks his own trips and does not open a lock of someone else
   const canLockTrip = (trip: TripRow) => {
+    if (isLowAssistant) return false
     if (!isFleetMode || (currentUserRole !== 'DRIVER' && currentUserRole !== 'RENTAL_CUSTOMER')) return true
     return trip.userId === user?.id && (!trip.isLocked || !trip.lockedByUserId || trip.lockedByUserId === user?.id)
   }
