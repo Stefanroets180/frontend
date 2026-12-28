@@ -264,11 +264,11 @@ export default function TaxSummaryPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Effective From</p>
-                <p className="font-semibold">{new Date(currentProfile.effectiveFrom).toLocaleDateString()}</p>
+                <p className="font-semibold">{new Date(currentProfile.effectiveFrom).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Effective To</p>
-                <p className="font-semibold">{currentProfile.effectiveTo ? new Date(currentProfile.effectiveTo).toLocaleDateString() : "Ongoing"}</p>
+                <p className="font-semibold">{currentProfile.effectiveTo ? new Date(currentProfile.effectiveTo).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : "Ongoing"}</p>
               </div>
             </div>
           </CardContent>

@@ -1044,7 +1044,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground">{n.createdByName}</span>
                     <span>•</span>
-                    {new Date(n.createdAt).toLocaleDateString()}
+                    {new Date(n.createdAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </p>
                 </li>
               ))}

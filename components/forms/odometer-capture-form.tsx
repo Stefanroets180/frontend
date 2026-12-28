@@ -440,7 +440,7 @@ export function OdometerCaptureForm({
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Clock className="h-4 w-4" />
-                <span>{capturedAt ? new Date(capturedAt).toLocaleString() : 'Now'}</span>
+                <span>{capturedAt ? new Date(capturedAt).toLocaleString('en-ZA') : 'Now'}</span>
               </div>
               {gpsPosition && (
                 <div className="flex items-center gap-2 text-muted-foreground">

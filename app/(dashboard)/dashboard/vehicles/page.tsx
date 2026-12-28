@@ -604,7 +604,7 @@ export default function VehiclesPage() {
                           {vehicle.rejectedByName && (
                             <p className="text-xs text-red-600 mt-1">
                               Rejected by: {vehicle.rejectedByName}
-                              {vehicle.rejectedAt && ` on ${new Date(vehicle.rejectedAt).toLocaleDateString()}`}
+                              {vehicle.rejectedAt && ` on ${new Date(vehicle.rejectedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                             </p>
                           )}
                         </div>
@@ -879,7 +879,7 @@ export default function VehiclesPage() {
                           {vehicle.rejectedByName && (
                             <p className="text-xs text-red-600 mt-2">
                               Rejected by: {vehicle.rejectedByName}
-                              {vehicle.rejectedAt && ` on ${new Date(vehicle.rejectedAt).toLocaleDateString()}`}
+                              {vehicle.rejectedAt && ` on ${new Date(vehicle.rejectedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                             </p>
                           )}
                         </div>
@@ -997,7 +997,7 @@ export default function VehiclesPage() {
                 </div>
                 <div className="space-y-1">
                   <span className="text-xs text-muted-foreground">License Expiry</span>
-                  <p className="font-medium">{viewingVehicle.licenseExpiry ? new Date(viewingVehicle.licenseExpiry).toLocaleDateString() : 'N/A'}</p>
+                  <p className="font-medium">{viewingVehicle.licenseExpiry ? new Date(viewingVehicle.licenseExpiry).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}</p>
                 </div>
                 <div className="space-y-1">
                   <span className="text-xs text-muted-foreground">Insurance Policy Number</span>

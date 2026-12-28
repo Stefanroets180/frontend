@@ -718,7 +718,7 @@ export default function OrganizationPage() {
                                 <p className="text-xs text-muted-foreground">{assistant.assistantEmail}</p>
                                 {assistant.removedAt && (
                                   <p className="text-xs text-muted-foreground">
-                                    Removed {new Date(assistant.removedAt).toLocaleDateString()}
+                                    Removed {new Date(assistant.removedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
                                   </p>
                                 )}
                               </div>

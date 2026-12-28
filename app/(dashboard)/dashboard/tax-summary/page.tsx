@@ -2066,7 +2066,7 @@ export default function TaxSummaryPage() {
                             <span className="font-semibold">Server-calculated base value:</span> R{(acquisitionFacts.section11eBaseValueCents / 100).toFixed(2)}
                           </p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Calculated on {acquisitionFacts.section11eBaseConfirmedAt ? new Date(acquisitionFacts.section11eBaseConfirmedAt).toLocaleDateString() : 'unknown'} as {acquisitionFacts.section11eBaseBasis?.replace('_', ' ')}
+                            Calculated on {acquisitionFacts.section11eBaseConfirmedAt ? new Date(acquisitionFacts.section11eBaseConfirmedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown'} as {acquisitionFacts.section11eBaseBasis?.replace('_', ' ')}
                           </p>
                           <p className="text-xs text-gray-500 dark:text-gray-400 italic">
                             This value is automatically calculated by the server and cannot be manually removed while prior non-trade use is confirmed.
@@ -2143,7 +2143,7 @@ export default function TaxSummaryPage() {
                             <span className="font-semibold">User-confirmed base value:</span> R{(acquisitionFacts.section11eBaseValueCents / 100).toFixed(2)}
                           </p>
                           <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Confirmed on {acquisitionFacts.section11eBaseConfirmedAt ? new Date(acquisitionFacts.section11eBaseConfirmedAt).toLocaleDateString() : 'unknown'} as {acquisitionFacts.section11eBaseBasis?.replace('_', ' ')}
+                            Confirmed on {acquisitionFacts.section11eBaseConfirmedAt ? new Date(acquisitionFacts.section11eBaseConfirmedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : 'unknown'} as {acquisitionFacts.section11eBaseBasis?.replace('_', ' ')}
                           </p>
                           <Button
                             variant="secondary"
