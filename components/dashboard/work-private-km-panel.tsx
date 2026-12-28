@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { toLocalDateString } from "@/lib/utils";
-import { csvCell, driverKmRows, kmNotInAnyTrip, type KmTrip } from "@/lib/fleet-km";
+import { csvCell, driverKmRows, kmNotInAnyTrip, kmOverviewHtml, type KmTrip } from "@/lib/fleet-km";
 
 interface Props {
   vehicles: Vehicle[];
@@ -62,7 +62,7 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
     const trips = tripsQuery.data ?? [];
     if (!period.from || !period.to) return { rows: [], notInTrip: [] };
     const names = new Map(
-      (membersQuery.data ?? []).map((m) => [m.id, `${m.firstName ?? ""} ${m.lastName ?? ""}`.trim()]),
+      (membersQuery.data ?? []).map((m) => [m.id, `${m.firstName ?? ""} ${m.lastName ?? ""}`.replace(/\s+/g, " ").trim()]),
     );
     const car = (id: string) => vehicles.find((v) => v.id === id)?.registrationNumber ?? "Unknown vehicle";
     return {
@@ -85,7 +85,18 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
     { work: 0, private: 0, unconfirmed: 0, all: 0 },
   );
 
-  const download = () => {
+  const save = (content: string, type: string, extension: string) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([content], { type }));
+    link.download = `work-private-km-${period.from}-to-${period.to}.${extension}`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const downloadHtml = () =>
+    save(kmOverviewHtml({ from: period.from, to: period.to, rows, total, notInTrip }), "text/html;charset=utf-8;", "html");
+
+  const downloadCsv = () => {
     const lines: (string | number)[][] = [
       ["Period", period.from, period.to],
       ["Driver", "Vehicle", "Work km", "Private km", "Not confirmed yet km", "Total km"],
@@ -94,11 +105,7 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
       ...notInTrip.map((g) => ["Not in any trip", g.car, "", "", "", g.value]),
     ];
     const csv = "\uFEFF" + lines.map((line) => line.map(csvCell).join(",")).join("\r\n");
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    link.download = `work-private-km-${period.from}-to-${period.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    save(csv, "text/csv;charset=utf-8;", "csv");
   };
 
   const quick = [
@@ -131,8 +138,8 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
           </Button>
         ))}
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="flex-1 space-y-1 text-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <label className="min-w-44 flex-1 space-y-1 text-sm">
           <span className="font-medium">From</span>
           <input
             type="date"
@@ -142,7 +149,7 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
           />
         </label>
-        <label className="flex-1 space-y-1 text-sm">
+        <label className="min-w-44 flex-1 space-y-1 text-sm">
           <span className="font-medium">To</span>
           <input
             type="date"
@@ -153,15 +160,26 @@ export function WorkPrivateKmPanel({ vehicles, canDownload }: Props) {
           />
         </label>
         {canDownload && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={download}
-            disabled={rows.length === 0 && notInTrip.length === 0}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Download
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={downloadHtml}
+              disabled={rows.length === 0 && notInTrip.length === 0}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download HTML
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={downloadCsv}
+              disabled={rows.length === 0 && notInTrip.length === 0}
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download Excel (CSV)
+            </Button>
+          </>
         )}
       </div>
 
