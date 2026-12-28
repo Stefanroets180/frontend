@@ -50,6 +50,7 @@ function vehicleLabel(v: Vehicle): string {
 type TripRow = Trip & {
   vehicle: { registration: string; make: string; model: string };
   lockedByUserId?: string;
+  driverName?: string;
 };
 
 // Generated recurring trips are saved as UNCLASSIFIED until the user confirms them (OPEN-ITEMS 36)
@@ -365,6 +366,7 @@ export default function LogbookPage() {
           organizationId: "",
           vehicleId: String(t.vehicleId),
           userId: String(t.userId ?? ""),
+          driverName: t.driverName ? String(t.driverName) : undefined,
           tripDate: new Date(String(t.tripDate)),
           startTime: t.startTime ? String(t.startTime).slice(0, 5) : undefined,
           endTime: t.endTime ? String(t.endTime).slice(0, 5) : undefined,
@@ -494,8 +496,13 @@ export default function LogbookPage() {
     (vehicle) => vehicle.id === selectedVehicle,
   );
 
+  // Fleet only: a driver also gets the last 2 trips of someone else on his car, only to look at. They do not count for him.
+  const isTripOfSomeoneElse = (trip: TripRow) =>
+    isFleetMode && currentUserRole === "DRIVER" && trip.userId !== user?.id;
+  const countedTrips = filteredTrips.filter((trip) => !isTripOfSomeoneElse(trip));
+
   // Calculate first business trip date
-  const businessTrips = trips.filter((trip) => trip.purpose === "BUSINESS");
+  const businessTrips = trips.filter((trip) => trip.purpose === "BUSINESS" && !isTripOfSomeoneElse(trip));
   const firstBusinessTripDate = businessTrips.length > 0
     ? businessTrips.reduce((earliest, trip) =>
         trip.tripDate < earliest.tripDate ? trip : earliest
@@ -504,7 +511,7 @@ export default function LogbookPage() {
 
   const logbookSummaryItems = [
     {
-      label: `${filteredTrips.length} trip${filteredTrips.length === 1 ? "" : "s"}`,
+      label: `${countedTrips.length} trip${countedTrips.length === 1 ? "" : "s"}`,
       tone: "activity" as const,
     },
     {
@@ -826,9 +833,14 @@ export default function LogbookPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Trip History</h2>
             <span className="text-sm text-muted-foreground">
-              {filteredTrips.length} trips
+              {countedTrips.length} trips
             </span>
           </div>
+          {countedTrips.length < filteredTrips.length && (
+            <p className="text-xs text-muted-foreground">
+              You also see the last trips of someone else on this car, so you know where to go on. They do not count for you.
+            </p>
+          )}
 
           {/* Vehicle dropdown for Trip History */}
           <Select value={selectedVehicle} onValueChange={setSelectedVehicle} name="selectedVehicleHistory">
@@ -887,6 +899,11 @@ export default function LogbookPage() {
               )}
 
               <CardContent className="p-4">
+                {isTripOfSomeoneElse(trip) && (
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    Driven by {trip.driverName ?? "someone else"}
+                  </p>
+                )}
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Badge
@@ -979,8 +996,8 @@ export default function LogbookPage() {
                     onLock={(reason) => handleLockTrip(trip.id, reason)}
                     onUnlock={() => handleUnlockTrip(trip.id)}
                     variant="icons"
-                    canEdit={canEditTrips() && canChangeTrip(trip, 'EDIT_ALL_ENTRIES')}
-                    canDelete={canDeleteTrips() && canChangeTrip(trip, 'DELETE_ALL_ENTRIES')}
+                    canEdit={canEditTrips() && canChangeTrip(trip, 'EDIT_ALL_ENTRIES') && !isTripOfSomeoneElse(trip)}
+                    canDelete={canDeleteTrips() && canChangeTrip(trip, 'DELETE_ALL_ENTRIES') && !isTripOfSomeoneElse(trip)}
                     canLock={canLockTrip(trip)}
                   />
                 </div>
