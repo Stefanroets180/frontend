@@ -160,7 +160,7 @@ export default function ExpensesPage() {
   const { preferences } = useUserPreferences();
   const { user, isFleetMode, isDriver, isRentalCustomer } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
-  // Solo (Stefan 28 Dec): the High assistant may also delete and confirm, the Low assistant may not
+  // Solo (Stefan 28 Dec): the High assistant may also delete and confirm, the Low assistant only looks
   const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
   // F3.4b (OPEN-ITEMS 75), fleet only: a driver only edits his fuel expenses, a rental customer only views (same rule as the backend)
   const isFleetDriver = isFleetMode && (isDriver || isRentalCustomer);
@@ -276,6 +276,11 @@ export default function ExpensesPage() {
     };
     fetchCategories();
   }, []);
+
+  // The Low assistant sees every expense, so he can filter on every type (the list from the server is what somebody may add)
+  const filterCategories = isLowAssistant
+    ? (Object.values(ExpenseCategory) as ExpenseCategory[])
+    : availableCategories;
 
   // Filter expenses based on search, category, and vehicle
   const filteredExpenses = expenses.filter((expense) => {
@@ -476,7 +481,7 @@ export default function ExpensesPage() {
         <div>
           <h1 className="text-2xl font-bold">Expenses</h1>
           <p className="text-sm text-muted-foreground">
-            Track and manage all your vehicle expenses
+            {isLowAssistant ? "Look at the vehicle expenses of this account" : "Track and manage all your vehicle expenses"}
           </p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
@@ -490,12 +495,14 @@ export default function ExpensesPage() {
           >
             Needs Review ({needsReviewCount})
           </Button>
-          <Button asChild className="flex-1 sm:flex-none">
-            <Link href="/dashboard/expenses/new">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Expense
-            </Link>
-          </Button>
+          {!isLowAssistant && (
+            <Button asChild className="flex-1 sm:flex-none">
+              <Link href="/dashboard/expenses/new">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Expense
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -551,7 +558,7 @@ export default function ExpensesPage() {
         </div>
 
         {/* Category Filter Tabs */}
-        {availableCategories.length > 0 && (
+        {filterCategories.length > 0 && (
           <>
             <Tabs
               value={activeCategory === "ALL" ? "all" : activeCategory}
@@ -564,7 +571,7 @@ export default function ExpensesPage() {
                 <TabsTrigger value="all" className="text-xs whitespace-nowrap">
                   All
                 </TabsTrigger>
-                {availableCategories.slice(0, 4).map((category) => (
+                {filterCategories.slice(0, 4).map((category) => (
                   <TabsTrigger
                     key={category}
                     value={category}
@@ -578,7 +585,7 @@ export default function ExpensesPage() {
             </Tabs>
 
             {/* Second row for remaining categories */}
-            {availableCategories.length > 4 && (
+            {filterCategories.length > 4 && (
               <Tabs
                 value={activeCategory === "ALL" ? "" : activeCategory}
                 onValueChange={(v) => {
@@ -587,7 +594,7 @@ export default function ExpensesPage() {
                 }}
               >
                 <TabsList className="grid h-auto w-full grid-cols-3 p-1 sm:grid-cols-6 overflow-x-auto">
-                  {availableCategories.slice(4).map((category) => (
+                  {filterCategories.slice(4).map((category) => (
                     <TabsTrigger
                       key={category}
                       value={category}
@@ -626,11 +633,13 @@ export default function ExpensesPage() {
           <Card className="border-border/50">
             <CardContent className="py-12 text-center">
               <p className="text-muted-foreground">No expenses found</p>
-              <Button asChild className="mt-4">
-                <Link href="/dashboard/expenses/new">
-                  Add Your First Expense
-                </Link>
-              </Button>
+              {!isLowAssistant && (
+                <Button asChild className="mt-4">
+                  <Link href="/dashboard/expenses/new">
+                    Add Your First Expense
+                  </Link>
+                </Button>
+              )}
             </CardContent>
           </Card>
         ) : (
@@ -769,7 +778,7 @@ export default function ExpensesPage() {
                       }
                       variant="icons"
                       canDelete={!isFleetDriver && !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
-                      canEdit={isFleetDriver ? isDriver && expense.category === ExpenseCategory.FUEL_LOG : !isAssistant || availableCategories.includes(expense.category)}
+                      canEdit={isFleetDriver ? isDriver && expense.category === ExpenseCategory.FUEL_LOG : !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
                       canLock={!isFleetDriver && !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
                     />
                   </div>
