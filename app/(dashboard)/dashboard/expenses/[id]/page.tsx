@@ -22,8 +22,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ExpenseCategory, FUEL_TYPE_LABELS, FuelType, EXPENSE_CATEGORY_LABELS, TaxExpenseClassification } from "@/lib/types/database";
+import type { EntryImage } from "@/lib/types/database";
 import { formatZAR } from "@/lib/utils/currency";
-import { api, getExpenseCategories } from "@/lib/api/client";
+import { api, API_URL, getExpenseCategories } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,6 +69,9 @@ const VAT_BEARING_CATEGORIES: ExpenseCategory[] = [
   ExpenseCategory.OTHER_FIXED,
 ];
 
+const fullImageUrl = (url: string) =>
+  /^https?:\/\//.test(url) ? url : `${API_URL.replace(/\/api\/v1$/, "")}${url.startsWith("/") ? url : `/${url}`}`;
+
 export default function ExpenseDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -81,6 +85,7 @@ export default function ExpenseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | null>(null);
+  const [savedImages, setSavedImages] = useState<EntryImage[]>([]);
   const [editingClassification, setEditingClassification] = useState(false);
   const [classificationSaving, setClassificationSaving] = useState(false);
   const [vatSaving, setVatSaving] = useState(false);
@@ -131,6 +136,14 @@ export default function ExpenseDetailPage() {
     };
     fetchExpense();
   }, [expenseId, router]);
+
+  // Fleet only: a driver / rental customer has no Edit page for most expenses, so he sees his saved pictures here
+  useEffect(() => {
+    if (!isFleetDriver) return;
+    api.get(`/entry-images/entry/EXPENSE/${expenseId}`)
+      .then(({ data }) => setSavedImages(Array.isArray(data) ? data : []))
+      .catch((err) => console.error('Expense detail - Failed to fetch the pictures:', err));
+  }, [isFleetDriver, expenseId]);
 
   // Load allowed categories for assistant
   useEffect(() => {
@@ -471,6 +484,21 @@ export default function ExpenseDetailPage() {
             </CardContent>
           </Card>
         )}
+
+        {savedImages.filter((image) => image.imageUrl && image.imageUrl !== receiptImageUrl).map((image) => (
+          <Card key={image.id}>
+            <CardHeader>
+              <CardTitle className="text-lg">{image.imageType === 'ODOMETER' ? 'Odometer photo' : 'Receipt'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <img
+                src={fullImageUrl(image.imageUrl)}
+                alt={image.imageType === 'ODOMETER' ? 'Odometer photo' : 'Receipt'}
+                className="w-full max-h-96 object-contain rounded-lg border"
+              />
+            </CardContent>
+          </Card>
+        ))}
 
         {expense.category === ExpenseCategory.FUEL_LOG && expense.fuelLogId && (
           <Card>
