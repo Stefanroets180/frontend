@@ -307,6 +307,9 @@ function SettingsContent() {
     { name: 'ASSISTANT_HIGH', tone: 'orange', icon: Users },
   ] as const;
 
+  // Solo (Stefan 28 Dec): the Low assistant only looks and exports, so switches about adding or changing only exist for the High assistant
+  const onlyHighInSolo = isFleet ? undefined : ['ASSISTANT_HIGH'];
+
   // Convert permission overrides array to matrix format for PermissionSection
   const permissionMatrix = permissionOverrides.reduce((acc: Record<string, Record<string, Record<string, boolean>>>, p: any) => {
     if (!acc[p.permissionType]) acc[p.permissionType] = {};
@@ -1136,7 +1139,9 @@ function SettingsContent() {
                     {/* Expense Categories */}
                     <PermissionSection
                       title="Expense Categories"
-                      description="Control who can view and manage expense categories."
+                      description={isFleet
+                        ? "Control who can view and manage expense categories."
+                        : "Control which expense types the High assistant may add and change. The Low assistant can only look and export."}
                       icon={ReceiptText}
                       type="EXPENSE_CATEGORY"
                       keys={[
@@ -1154,7 +1159,7 @@ function SettingsContent() {
                         { key: "OTHER_FIXED", label: "Other Fixed" },
                         { key: "FINANCE_INTEREST", label: "Finance Interest" },
                         { key: "LEASE_PAYMENT", label: "Lease Payment" },
-                      ]}
+                      ].map((k) => ({ ...k, onlyRoles: onlyHighInSolo }))}
                       roles={roles.filter(r => isFleet 
                         ? ['DRIVER', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER'].includes(r.name)
                         : ['ASSISTANT_LOW', 'ASSISTANT_HIGH'].includes(r.name)
@@ -1200,10 +1205,10 @@ function SettingsContent() {
                         { key: "VIEW_OWN_LOGBOOK", label: "View Own Logbook" },
                         // OPEN-ITEMS 79: in a fleet a driver / rental customer only sees the car assigned to him, so this switch is not for them
                         { key: "VIEW_ALL_LOGBOOKS", label: "View All Logbooks", onlyRoles: isFleet ? ['MANAGER', 'ADMIN'] : undefined },
-                        { key: "EDIT_OWN_ENTRIES", label: "Edit Own Entries" },
-                        { key: "EDIT_ALL_ENTRIES", label: "Edit All Entries" },
-                        { key: "DELETE_OWN_ENTRIES", label: "Delete Own Entries" },
-                        { key: "DELETE_ALL_ENTRIES", label: "Delete All Entries" },
+                        { key: "EDIT_OWN_ENTRIES", label: "Edit Own Entries", onlyRoles: onlyHighInSolo },
+                        { key: "EDIT_ALL_ENTRIES", label: "Edit All Entries", onlyRoles: onlyHighInSolo },
+                        { key: "DELETE_OWN_ENTRIES", label: "Delete Own Entries", onlyRoles: onlyHighInSolo },
+                        { key: "DELETE_ALL_ENTRIES", label: "Delete All Entries", onlyRoles: onlyHighInSolo },
                       ]}
                       roles={roles.filter(r => isFleet
                         ? ['DRIVER', 'MANAGER', 'ADMIN', 'RENTAL_CUSTOMER'].includes(r.name)
@@ -1230,7 +1235,7 @@ function SettingsContent() {
                           { key: "ADD_CLOSING_READING", label: "Add Closing Reading" },
                           { key: "EDIT_READINGS", label: "Edit Readings" },
                           { key: "DELETE_READINGS", label: "Delete Readings" },
-                        ]}
+                        ].map((k) => ({ ...k, onlyRoles: onlyHighInSolo }))}
                         roles={roles.filter(r => isFleet
                           ? ['MANAGER', 'ADMIN'].includes(r.name)
                           : ['ASSISTANT_LOW', 'ASSISTANT_HIGH'].includes(r.name)

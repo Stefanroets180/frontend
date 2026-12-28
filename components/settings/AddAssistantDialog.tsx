@@ -85,7 +85,8 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
         assistantRole: role,
         dateRangeStart: dateRangeStart || undefined,
         dateRangeEnd: dateRangeEnd || undefined,
-        assignedVehicleId: assignedVehicleId === "all" ? undefined : assignedVehicleId,
+        // Edit Access always has all cars (Stefan 28 Dec); only View Only can be limited to one car
+        assignedVehicleId: role === "ASSISTANT_HIGH" || assignedVehicleId === "all" ? undefined : assignedVehicleId,
         password,
         accessUntil: limitedAccess ? accessUntil : undefined,
       },
@@ -192,7 +193,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
                   <div className="flex flex-col">
                     <span className="font-medium">View Only</span>
                     <span className="text-xs text-muted-foreground">
-                      Can view expenses and logbook, export reports
+                      Can look at everything and export it, but cannot change anything
                     </span>
                   </div>
                 </SelectItem>
@@ -200,7 +201,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
                   <div className="flex flex-col">
                     <span className="font-medium">Edit Access</span>
                     <span className="text-xs text-muted-foreground">
-                      Can add and correct expenses, trips, cars and the Tax Summary
+                      Can add and correct expenses, trips, cars and the Tax Summary, always for all cars
                     </span>
                   </div>
                 </SelectItem>
@@ -259,6 +260,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
             </p>
           </div>
 
+          {role === "ASSISTANT_LOW" && (
           <div className="space-y-2">
             <Label htmlFor="vehicle">Assigned Vehicle (Optional)</Label>
             <Select value={assignedVehicleId} onValueChange={setAssignedVehicleId}>
@@ -286,6 +288,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
               If specified, the assistant will only have access to this vehicle's expenses and logbook entries.
             </p>
           </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>

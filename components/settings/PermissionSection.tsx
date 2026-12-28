@@ -99,8 +99,8 @@ const INDIVIDUAL_DEFAULTS: Record<string, Record<string, Set<string>>> = {
     DELETE_READINGS: new Set(['ASSISTANT_HIGH']),
   },
   EXPORT: {
-    EXPORT_SARS_LOGBOOK: new Set(['ASSISTANT_HIGH']),
-    EXPORT_TRIPS: new Set(['ASSISTANT_HIGH']),
+    EXPORT_SARS_LOGBOOK: new Set(['ASSISTANT_LOW','ASSISTANT_HIGH']),
+    EXPORT_TRIPS: new Set(['ASSISTANT_LOW','ASSISTANT_HIGH']),
   }
 };
 
@@ -189,7 +189,8 @@ export function PermissionSection({ title, description, icon: Icon, type, keys, 
       {isOpen && (
         <div className="divide-y divide-border">
           {keys.map(({ key, label, onlyRoles }) => {
-            const hasOverride = roles.some((r) => isOverridden(key, r.name));
+            // solo: an old saved switch of a role that no longer has this switch must not show "Custom"
+            const hasOverride = roles.some((r) => !(isIndividualMode && onlyRoles && !onlyRoles.includes(r.name)) && isOverridden(key, r.name));
             return (
               <div key={key} className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center">
                 <div className="flex-1 text-sm font-medium">
