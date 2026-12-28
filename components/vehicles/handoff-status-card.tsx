@@ -94,7 +94,7 @@ export function HandoffStatusCard({ handoff, userId, canArrange, onChanged }: Ha
         <Button
           size="sm"
           variant="outline"
-          onClick={() => setForm({ kind: 'condition', assignmentId, purpose, readOnly, title: `Condition report${who}` })}
+          onClick={() => { setError(null); setForm({ kind: 'condition', assignmentId, purpose, readOnly, title: `Condition report${who}` }); }}
         >
           Condition report{who}
         </Button>
@@ -103,7 +103,7 @@ export function HandoffStatusCard({ handoff, userId, canArrange, onChanged }: Ha
         <Button
           size="sm"
           variant="outline"
-          onClick={() => setForm({ kind: 'odometer', assignmentId, purpose, readOnly, title: `Odometer${who}` })}
+          onClick={() => { setError(null); setForm({ kind: 'odometer', assignmentId, purpose, readOnly, title: `Odometer${who}` }); }}
         >
           Odometer{who}
         </Button>

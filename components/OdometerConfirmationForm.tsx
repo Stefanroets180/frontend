@@ -320,7 +320,7 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
               </div>
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">Recorded:</span>
-                <span className="text-sm">{new Date(confirmation.createdAt).toLocaleString('en-ZA')}</span>
+                <span className="text-sm">{new Date(confirmation.confirmedAt ?? confirmation.createdAt).toLocaleString('en-ZA')}</span>
               </div>
               {confirmation.confirmationImageUrl && (
                 <div className="flex justify-between">

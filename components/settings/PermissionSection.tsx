@@ -34,6 +34,8 @@ const DEFAULTS: Record<string, Record<string, Set<string>>> = {
     PERSONAL_LICENSE: new Set(['MANAGER','ADMIN']),
     ROADWORTHY: new Set(['MANAGER','ADMIN']),
     OTHER_FIXED: new Set(['MANAGER','ADMIN']),
+    FINANCE_INTEREST: new Set(['MANAGER','ADMIN']),
+    LEASE_PAYMENT: new Set(['MANAGER','ADMIN']),
   },
   VEHICLE_ASSIGNMENT: {
     ASSIGN_TO_DRIVER: new Set(['MANAGER','ADMIN']),

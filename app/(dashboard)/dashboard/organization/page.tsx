@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { api, apiForm } from '@/lib/api/client'
+import { handoffErrorText } from '@/lib/api/handoff'
 import { ArrowLeft, Building2, Users, User, Mail, Shield, Plus, Crown, UserPlus, Car, Trash2, Edit, MoreVertical, Clock, Check, X, Info, Lock, Camera, Loader2 } from 'lucide-react'
 import { VehicleLogo } from '@/components/vehicles/vehicle-logo'
 import Link from 'next/link'
@@ -88,6 +89,7 @@ export default function OrganizationPage() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)
   const [selectedDriverId, setSelectedDriverId] = useState('')
   const [isAssigning, setIsAssigning] = useState(false)
+  const [assignError, setAssignError] = useState('')
 
   // Organization logo state
   const [organization, setOrganization] = useState<{ id: string; name: string; logoUrl?: string } | null>(null)
@@ -306,6 +308,7 @@ export default function OrganizationPage() {
   const handleAssignVehicle = (vehicle: Vehicle) => {
     setAssigningVehicle(vehicle)
     setSelectedDriverId(vehicle.assignedDriverId || 'unassigned')
+    setAssignError('')
     setAssignDialogOpen(true)
   }
   
@@ -313,6 +316,7 @@ export default function OrganizationPage() {
     if (!assigningVehicle) return
     
     setIsAssigning(true)
+    setAssignError('')
     try {
       const driverIdParam = selectedDriverId === 'unassigned' ? null : selectedDriverId
       const url = driverIdParam 
@@ -339,6 +343,7 @@ export default function OrganizationPage() {
       setAssigningVehicle(null)
     } catch (error) {
       console.error('Failed to assign vehicle:', error)
+      setAssignError(handoffErrorText(error))
     } finally {
       setIsAssigning(false)
     }
@@ -1298,6 +1303,7 @@ export default function OrganizationPage() {
                 </SelectContent>
               </Select>
             </div>
+            {assignError && <p className="text-sm text-destructive">{assignError}</p>}
             <Button
               onClick={handleUpdateVehicleAssignment}
               disabled={isAssigning}
