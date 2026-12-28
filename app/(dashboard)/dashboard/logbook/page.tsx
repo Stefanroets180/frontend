@@ -28,7 +28,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
-import { cn, getSarsTaxYear } from "@/lib/utils";
+import { cn, getSarsTaxYear, toLocalDateString } from "@/lib/utils";
 import { EntryActions } from "@/components/entries";
 import { VehicleExportDialog } from "@/components/dashboard/vehicle-export-dialog";
 import { TripExportDialog } from "@/components/dashboard/trip-export-dialog";
@@ -54,6 +54,14 @@ type TripRow = Trip & {
 
 // Generated recurring trips are saved as UNCLASSIFIED until the user confirms them (OPEN-ITEMS 36)
 const needsConfirmation = (purpose: unknown) => purpose === "UNCLASSIFIED";
+
+// OPEN-ITEMS 82: the month filter - a trip's month as "2026-12", shown as "December 2026"
+const monthOf = (trip: { tripDate: Date }) => toLocalDateString(trip.tripDate).slice(0, 7);
+const monthLabel = (month: string) =>
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleDateString("en-ZA", {
+    month: "long",
+    year: "numeric",
+  });
 
 const emptySummary = {
   totalKm: 0,
@@ -472,8 +480,13 @@ export default function LogbookPage() {
     }
   }, []);
 
+  // Only the months in which this car has trips, newest first. A month the car does not have counts as "All Months".
+  const tripMonths = [...new Set(trips.map(monthOf))].sort().reverse();
+  const activeMonth = tripMonths.includes(selectedMonth) ? selectedMonth : "all";
+
   const filteredTrips = trips.filter((trip) => {
     if (filterPurpose !== "all" && trip.purpose !== filterPurpose) return false;
+    if (activeMonth !== "all" && monthOf(trip) !== activeMonth) return false;
     return true;
   });
 
@@ -539,10 +552,10 @@ export default function LogbookPage() {
           },
         ]
       : []),
-    ...(selectedMonth !== "all"
+    ...(activeMonth !== "all"
       ? [
           {
-            label: `Month ${selectedMonth}`,
+            label: monthLabel(activeMonth),
           },
         ]
       : []),
@@ -769,16 +782,18 @@ export default function LogbookPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={selectedMonth} onValueChange={setSelectedMonth} name="selectedMonth">
+            <Select value={activeMonth} onValueChange={setSelectedMonth} name="selectedMonth">
               <SelectTrigger className="h-10 w-full flex-1">
                 <Calendar className="mr-2 h-4 w-4" />
                 <SelectValue placeholder="All months" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Months</SelectItem>
-                <SelectItem value="01">January 2024</SelectItem>
-                <SelectItem value="02">February 2024</SelectItem>
-                <SelectItem value="03">March 2024</SelectItem>
+                {tripMonths.map((month) => (
+                  <SelectItem key={month} value={month}>
+                    {monthLabel(month)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
