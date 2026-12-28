@@ -129,6 +129,18 @@ const isOwnBusinessType = (type?: string) => type === 'SOLE_PROPRIETOR' || type 
 // apiFetch throws on every error answer; "HTTP 404" here means: this car has no tax profile (OPEN-ITEMS 76)
 const isNotFoundError = (err: unknown) => err instanceof Error && err.message.startsWith("HTTP 404");
 
+// What the empty form shows is also what is filled in: a new profile starts as Employee + travel allowance + Actual Costs
+const newProfileForm = (datePlacedInBusinessUse: string, taxpayerType = 'EMPLOYEE'): Partial<VehicleTaxProfile> => ({
+  datePlacedInBusinessUse,
+  taxpayerType,
+  ...(taxpayerType === 'EMPLOYEE' && {
+    compensationType: 'TRAVEL_ALLOWANCE',
+    fuelBorneBy: 'EMPLOYEE',
+    maintenanceBorneBy: 'EMPLOYEE',
+    defaultCalculationMethod: 'ACTUAL_COSTS' as const,
+  }),
+});
+
 export default function TaxSummaryPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, isFleetMode, isBusinessFleet } = useAuth();
@@ -471,9 +483,9 @@ export default function TaxSummaryPage() {
 
     console.log("=== Fetching tax profile for vehicle:", selectedVehicleId, "===");
 
+    let firstBusinessDate = "";
     try {
       // First, fetch first business trip date for auto-population
-      let firstBusinessDate = "";
       try {
         const tripsRes = await apiFetch(`/trips/vehicle/${selectedVehicleId}`);
         if (tripsRes.ok) {
@@ -505,9 +517,7 @@ export default function TaxSummaryPage() {
         if (data.vehicleId !== selectedVehicleId) {
           console.warn("Profile vehicleId mismatch - clearing stale profile");
           setVehicleTaxProfile(null);
-          setEditingProfile({
-            datePlacedInBusinessUse: firstBusinessDate
-          });
+          setEditingProfile(newProfileForm(firstBusinessDate));
           setVehicleCostInput('');
           return;
         }
@@ -523,16 +533,17 @@ export default function TaxSummaryPage() {
       } else if (response.status === 404) {
         // No tax profile exists for this vehicle - use business trip suggestion if available
         setVehicleTaxProfile(null);
-        setEditingProfile({
-          datePlacedInBusinessUse: firstBusinessDate
-        });
+        setEditingProfile(newProfileForm(firstBusinessDate));
         console.log("Vehicle", selectedVehicleId, "- No tax profile, setting date:", firstBusinessDate || 'empty (no business trips)');
         setVehicleCostInput('');
       }
     } catch (err) {
-      // 404 is expected when no tax profile exists - don't log
-      const error = err as any;
-      if (!error?.message?.includes('404')) {
+      if (isNotFoundError(err)) {
+        // This car has no tax profile yet: start with an empty form
+        setVehicleTaxProfile(null);
+        setEditingProfile(newProfileForm(firstBusinessDate));
+        setVehicleCostInput('');
+      } else {
         console.error("Failed to fetch vehicle tax profile:", err);
       }
     }
@@ -1790,11 +1801,7 @@ export default function TaxSummaryPage() {
                         const currentTaxpayerType = editingProfile.taxpayerType || 'EMPLOYEE';
                         // Clear to default empty state with preserved taxpayer type (same as never-saved path)
                         setVehicleTaxProfile(null);
-                        setEditingProfile({
-                          datePlacedInBusinessUse: firstBusinessDate,
-                          taxpayerType: currentTaxpayerType,
-                          recipientUserId: undefined,
-                        });
+                        setEditingProfile(newProfileForm(firstBusinessDate, currentTaxpayerType));
                         setVehicleCostInput('');
                         // Recalculate tax summary without profile
                         await handleCalculate();

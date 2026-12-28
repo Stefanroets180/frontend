@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ImageCropModal } from '@/components/ui/image-crop-modal'
+import { toast } from 'sonner'
 import { useAuth, useRequireRole } from '@/lib/contexts/auth-context'
 import { OrganizationMode, UserRole, VehicleStatus } from '@/lib/types/database'
 import { cn } from '@/lib/utils'
@@ -302,6 +303,7 @@ export default function OrganizationPage() {
       setTeamMembers((prev) => prev.filter((m) => m.id !== userId))
     } catch (error) {
       console.error('Failed to delete user:', error)
+      toast.error(handoffErrorText(error))
     }
   }
   
@@ -357,6 +359,7 @@ export default function OrganizationPage() {
       setVehicles((prev) => prev.filter((v) => v.id !== vehicleId))
     } catch (error) {
       console.error('Failed to delete vehicle:', error)
+      toast.error(handoffErrorText(error))
     }
   }
 
@@ -370,6 +373,7 @@ export default function OrganizationPage() {
       )
     } catch (error) {
       console.error('Failed to approve vehicle creation:', error)
+      toast.error(handoffErrorText(error))
     }
   }
 
@@ -381,6 +385,7 @@ export default function OrganizationPage() {
       setVehicles((prev) => prev.filter((v) => v.id !== vehicleId))
     } catch (error) {
       console.error('Failed to reject vehicle creation:', error)
+      toast.error(handoffErrorText(error))
     }
   }
 
@@ -392,6 +397,7 @@ export default function OrganizationPage() {
       setVehicles((prev) => prev.filter((v) => v.id !== vehicleId))
     } catch (error) {
       console.error('Failed to approve vehicle deletion:', error)
+      toast.error(handoffErrorText(error))
     }
   }
 
@@ -405,6 +411,7 @@ export default function OrganizationPage() {
       )
     } catch (error) {
       console.error('Failed to reject vehicle deletion:', error)
+      toast.error(handoffErrorText(error))
     }
   }
   
