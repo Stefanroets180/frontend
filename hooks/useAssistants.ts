@@ -13,6 +13,7 @@ export interface UserAssistantDTO {
   assignedDateRangeEnd?: string;
   assignedVehicleId?: string;
   assignedVehicleRegistration?: string;
+  accessUntil?: string; // the last day he may sign in (YYYY-MM-DD), empty = no end date
   isActive?: boolean;
   removedAt?: string;
   removedBy?: string;
@@ -29,10 +30,13 @@ export interface AddAssistantRequest {
   dateRangeEnd?: string;
   assignedVehicleId?: string;
   password?: string;
+  accessUntil?: string;
 }
 
 export interface UpdateAssistantRequest {
-  assistantRole: 'ASSISTANT_LOW' | 'ASSISTANT_HIGH';
+  assistantRole?: 'ASSISTANT_LOW' | 'ASSISTANT_HIGH';
+  accessUntil?: string; // a new last day
+  accessForever?: boolean; // true = take the end date away
   dateRangeStart?: string;
   dateRangeEnd?: string;
   assignedVehicleId?: string;

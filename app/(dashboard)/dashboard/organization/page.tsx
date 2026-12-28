@@ -37,6 +37,8 @@ import { cn } from '@/lib/utils'
 import { useAssistants } from '@/hooks/useAssistants'
 import { usePermissions, useMyPermissions } from '@/hooks/usePermissions'
 import { AddAssistantDialog } from '@/components/settings/AddAssistantDialog'
+import { AssistantAccessDialog } from '@/components/settings/assistant-access-dialog'
+import { accessDay, isAccessOver } from '@/components/settings/access-until-field'
 
 interface TeamMember {
   id: string
@@ -102,6 +104,7 @@ export default function OrganizationPage() {
   // Assistant state (for individual account owners only)
   const { assistants, isLoading: isLoadingAssistants, removeAssistant, reactivateAssistant, isReactivating } = useAssistants({ enabled: isSoloMode })
   const [showAddAssistant, setShowAddAssistant] = useState(false)
+  const [accessAssistant, setAccessAssistant] = useState<any>(null) // whose last day of access is being changed
 
   // Permissions state
   const { data: permissions } = usePermissions(organization?.id || '')
@@ -679,7 +682,7 @@ export default function OrganizationPage() {
                             <div>
                               <p className="font-medium">{assistant.assistantFirstName} {assistant.assistantLastName}</p>
                               <p className="text-sm text-muted-foreground">{assistant.assistantEmail}</p>
-                              <div className="mt-1 flex items-center gap-2">
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
                                 <Badge variant="outline" className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400">
                                   {assistant.assistantRole || 'ASSISTANT'}
                                 </Badge>
@@ -688,17 +691,34 @@ export default function OrganizationPage() {
                                     {assistant.assignedVehicleRegistration}
                                   </Badge>
                                 )}
+                                {assistant.accessUntil && (
+                                  <Badge variant={isAccessOver(assistant.accessUntil) ? 'destructive' : 'secondary'} className="text-xs">
+                                    {isAccessOver(assistant.accessUntil) ? 'Expired' : 'Access until'} {accessDay(assistant.accessUntil)}
+                                  </Badge>
+                                )}
                               </div>
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => removeAssistant(assistant.assistantId)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              title="Change the last day of access"
+                              onClick={() => setAccessAssistant(assistant)}
+                            >
+                              <Clock className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                              title="Remove"
+                              onClick={() => removeAssistant(assistant.assistantId)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                       {(assistants || []).filter((a: any) => a.isActive !== false).length === 0 && (
@@ -1328,6 +1348,9 @@ export default function OrganizationPage() {
           open={showAddAssistant}
           onOpenChange={setShowAddAssistant}
         />
+      )}
+      {isSoloMode && (
+        <AssistantAccessDialog assistant={accessAssistant} onClose={() => setAccessAssistant(null)} />
       )}
     </div>
   )

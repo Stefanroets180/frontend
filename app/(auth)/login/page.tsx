@@ -71,7 +71,7 @@ function LoginForm() {
       router.push(resolveRedirect(auth.user.role, auth.user.organizationMode));
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "An unexpected error occurred",
+        err instanceof Error ? err.message.replace(/^HTTP \d+: /, "") : "An unexpected error occurred",
       );
     } finally {
       setIsLoading(false);

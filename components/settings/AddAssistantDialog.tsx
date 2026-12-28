@@ -13,10 +13,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, User, X, Car } from "lucide-react";
 import { useAssistants, UserAssistantDTO } from "@/hooks/useAssistants";
 import { useVehicles } from "@/hooks/use-vehicles";
 import { toast } from "sonner";
+import { handoffErrorText } from "@/lib/api/handoff";
+import { AccessUntilField } from "@/components/settings/access-until-field";
 
 interface AddAssistantDialogProps {
   open: boolean;
@@ -34,6 +37,9 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
   const [dateRangeStart, setDateRangeStart] = useState("");
   const [dateRangeEnd, setDateRangeEnd] = useState("");
   const [assignedVehicleId, setAssignedVehicleId] = useState<string>("all");
+  // Access only until a last day (Stefan 28 Dec); off = he keeps access
+  const [limitedAccess, setLimitedAccess] = useState(false);
+  const [accessUntil, setAccessUntil] = useState("");
 
 
   const handleDateInput = (value: string, setter: (val: string) => void) => {
@@ -66,6 +72,11 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
       return;
     }
 
+    if (limitedAccess && !accessUntil) {
+      toast.error("Please choose the last day of access");
+      return;
+    }
+
     addAssistant(
       {
         assistantEmail: email,
@@ -76,6 +87,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
         dateRangeEnd: dateRangeEnd || undefined,
         assignedVehicleId: assignedVehicleId === "all" ? undefined : assignedVehicleId,
         password,
+        accessUntil: limitedAccess ? accessUntil : undefined,
       },
       {
         onSuccess: () => {
@@ -84,7 +96,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
           resetForm();
         },
         onError: (error: any) => {
-          toast.error(error.response?.data?.message || "Failed to add assistant");
+          toast.error(handoffErrorText(error) || "Failed to add assistant");
         },
       }
     );
@@ -99,6 +111,8 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
     setDateRangeStart("");
     setDateRangeEnd("");
     setAssignedVehicleId("all");
+    setLimitedAccess(false);
+    setAccessUntil("");
   };
 
   const handleClose = () => {
@@ -108,7 +122,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Add Assistant</DialogTitle>
         </DialogHeader>
@@ -186,7 +200,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
                   <div className="flex flex-col">
                     <span className="font-medium">Edit Access</span>
                     <span className="text-xs text-muted-foreground">
-                      Can view, add, and edit expenses and logbook entries
+                      Can add and correct expenses, trips, cars and the Tax Summary
                     </span>
                   </div>
                 </SelectItem>
@@ -194,9 +208,28 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
             </Select>
           </div>
 
+          <div className="space-y-3 rounded-lg border border-border p-3">
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="limitedAccess"
+                checked={limitedAccess}
+                onCheckedChange={(checked) => setLimitedAccess(checked === true)}
+                className="mt-0.5"
+              />
+              <div>
+                <Label htmlFor="limitedAccess" className="cursor-pointer">Access only for a set time</Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  For example for an accountant who only needs to put things in order. After the last day the assistant
+                  cannot sign in any more. Everything that was entered stays in your account.
+                </p>
+              </div>
+            </div>
+            {limitedAccess && <AccessUntilField id="accessUntil" value={accessUntil} onChange={setAccessUntil} />}
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="dateRangeStart">Date Range Start (Optional)</Label>
+              <Label htmlFor="dateRangeStart">Show Entries From (Optional)</Label>
               <Input
                 id="dateRangeStart"
                 name="dateRangeStart"
@@ -209,7 +242,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="dateRangeEnd">Date Range End (Optional)</Label>
+              <Label htmlFor="dateRangeEnd">Show Entries Until (Optional)</Label>
               <Input
                 id="dateRangeEnd"
                 name="dateRangeEnd"
@@ -221,6 +254,9 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
                 autoComplete="off"
               />
             </div>
+            <p className="col-span-2 text-xs text-muted-foreground">
+              These two dates only decide which expenses and trips the assistant sees. They do not end the access.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -255,7 +291,7 @@ export function AddAssistantDialog({ open, onOpenChange }: AddAssistantDialogPro
           <Button variant="outline" onClick={handleClose}>
             Cancel
           </Button>
-          <Button onClick={handleAdd} disabled={!email || !password || isAdding}>
+          <Button onClick={handleAdd} disabled={!email || !password || (limitedAccess && !accessUntil) || isAdding}>
             {isAdding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Add Assistant
           </Button>
