@@ -9,20 +9,14 @@ export enum HandoffState {
   CANCELLED = 'CANCELLED',
 }
 
-export enum ConditionReportPurpose {
-  ONBOARDING = 'ONBOARDING',
-  HANDOFF = 'HANDOFF',
-}
-
-export enum OdometerConfirmationPurpose {
-  ONBOARDING = 'ONBOARDING',
-  HANDOFF = 'HANDOFF',
-}
+/** ONBOARDING = the driver gets the car, HANDOFF = he gives it back */
+export type DriverFormPurpose = 'ONBOARDING' | 'HANDOFF';
 
 export interface VehicleHandoffDTO {
   id: string;
   vehicleId: string;
   vehicleRegistration: string;
+  vehicleName: string;
   oldAssignmentId?: string;
   oldDriverId?: string;
   oldDriverName?: string;
@@ -40,6 +34,15 @@ export interface VehicleHandoffDTO {
   cancellationReason?: string;
   overrideReason?: string;
   createdAt: string;
+  // A form that is switched off in the organization settings is not needed
+  conditionReportNeeded: boolean;
+  odometerNeeded: boolean;
+  // The readings are only proof. A driver gets the reading of the other one when the handover is finished
+  oldOdometer?: number | null;
+  oldOdometerAt?: string | null;
+  newOdometer?: number | null;
+  newOdometerAt?: string | null;
+  odometerDifference?: number | null;
 }
 
 export interface VehicleHandoffInitiateRequest {

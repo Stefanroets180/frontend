@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { CheckCircle2, AlertCircle, Camera, Gauge, Edit2 } from 'lucide-react'
 import { ImageCropModal } from '@/components/ui/image-crop-modal'
 import { createOdometerConfirmation, getOdometerConfirmation, updateOdometerConfirmation, uploadOdometerConfirmationImage } from '@/lib/api/client'
+import type { DriverFormPurpose } from '@/lib/types/handoff'
 
 const odometerSchema = z.object({
   reading: z.number().min(0, 'Odometer reading must be positive'),
@@ -22,10 +23,13 @@ interface OdometerConfirmationFormProps {
   assignmentId: string | null
   vehicleName?: string
   onComplete?: () => void
-  onOdometerUpdate?: (newReading: number) => void
+  purpose?: DriverFormPurpose // HANDOFF = the driver gives the car back
+  readOnly?: boolean // only look: the form was already sent
+  photoOptional?: boolean
+  doneLabel?: string
 }
 
-export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete, onOdometerUpdate }: OdometerConfirmationFormProps) {
+export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete, purpose = 'ONBOARDING', readOnly = false, photoOptional = false, doneLabel = 'Complete Confirmation' }: OdometerConfirmationFormProps) {
   const [confirmation, setConfirmation] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -51,13 +55,13 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
     if (assignmentId) {
       loadConfirmation()
     }
-  }, [assignmentId])
+  }, [assignmentId, purpose])
 
   const loadConfirmation = async () => {
     if (!assignmentId) return
     setIsLoading(true)
     try {
-      const response = await getOdometerConfirmation(assignmentId)
+      const response = await getOdometerConfirmation(assignmentId, purpose)
       setConfirmation(response.data)
       if (response.data) {
         reset({ reading: response.data.odometerReading })
@@ -91,17 +95,13 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
         response = await createOdometerConfirmation({
           assignmentId,
           reading: data.reading,
+          purpose,
         })
         setConfirmation(response.data)
       }
       
       setSubmitSuccess(true)
       setIsEditing(false)
-      
-      // Notify parent component of odometer update
-      if (onOdometerUpdate && response.data) {
-        onOdometerUpdate(response.data.odometerReading)
-      }
       
       setTimeout(() => setSubmitSuccess(false), 3000)
     } catch (error) {
@@ -170,6 +170,16 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
     )
   }
 
+  if (readOnly && !confirmation) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center text-muted-foreground">No odometer reading was given.</div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <>
       <Card>
@@ -203,7 +213,7 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="reading">Current Odometer Reading (km) *</Label>
-                {confirmation && !isEditing && (
+                {confirmation && !isEditing && !readOnly && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -222,7 +232,7 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
                 type="number"
                 placeholder="e.g., 50000"
                 className="h-12 text-lg font-semibold"
-                disabled={!!confirmation && !isEditing}
+                disabled={readOnly || (!!confirmation && !isEditing)}
               />
               {errors.reading && (
                 <p className="text-sm text-destructive">{errors.reading.message}</p>
@@ -279,7 +289,7 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
                   ) : (
                     <div className="text-center">
                       <Camera className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-sm text-muted-foreground">Upload odometer photo</p>
+                      <p className="text-sm text-muted-foreground">{readOnly ? 'No photo' : 'Upload odometer photo'}</p>
                     </div>
                   )}
                   <input
@@ -289,13 +299,15 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
                     accept="image/*"
                     className="hidden"
                     onChange={handleImageSelect}
-                    disabled={isUploadingImage}
+                    disabled={isUploadingImage || readOnly}
                   />
                 </label>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Take a clear photo of the odometer showing the current reading
-              </p>
+              {!readOnly && (
+                <p className="text-xs text-muted-foreground">
+                  Take a clear photo of the odometer showing the current reading
+                </p>
+              )}
             </div>
           )}
 
@@ -308,7 +320,7 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
               </div>
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">Recorded:</span>
-                <span className="text-sm">{new Date(confirmation.createdAt).toLocaleString()}</span>
+                <span className="text-sm">{new Date(confirmation.createdAt).toLocaleString('en-ZA')}</span>
               </div>
               {confirmation.confirmationImageUrl && (
                 <div className="flex justify-between">
@@ -320,13 +332,13 @@ export function OdometerConfirmationForm({ assignmentId, vehicleName, onComplete
           )}
 
           {/* Complete Button */}
-          {confirmation && confirmation.confirmationImageUrl && onComplete && (
+          {confirmation && (confirmation.confirmationImageUrl || photoOptional) && !isEditing && !readOnly && onComplete && (
             <Button
               onClick={onComplete}
               className="w-full h-12"
               variant="default"
             >
-              Complete Confirmation
+              {doneLabel}
             </Button>
           )}
         </CardContent>

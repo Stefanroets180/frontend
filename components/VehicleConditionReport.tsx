@@ -25,6 +25,7 @@ import {
 } from '@/lib/api/client'
 import { ImageCropModal } from '@/components/ui/image-crop-modal'
 import { VehicleSideDiagram } from '@/components/vehicle-side-diagram'
+import type { DriverFormPurpose } from '@/lib/types/handoff'
 
 const SECTION_TYPES = [
   // The 8 sides of a car (exterior walk-around)
@@ -198,7 +199,8 @@ function SectionCard({
   onDelete, 
   onEdit, 
   onLock, 
-  onUnlock 
+  onUnlock,
+  readOnly = false
 }: { 
   section: any; 
   onImageUpload: (sectionId: string, e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -207,12 +209,13 @@ function SectionCard({
   onEdit: (section: any) => void;
   onLock: (sectionId: string) => void;
   onUnlock: (sectionId: string) => void;
+  readOnly?: boolean;
 }) {
   const cfg = SECTION_TYPES.find((t) => t.value === section.sectionType)
   const Icon = cfg?.icon ?? Car
   const meta = CONDITION_META[section.condition]
   const images = section.images ?? []
-  const isLocked = section.locked ?? false
+  const isLocked = readOnly || (section.locked ?? false)
   const isExterior = section.sectionType?.startsWith('EXTERIOR_')
   const [viewingImage, setViewingImage] = useState<string | null>(null)
   const [imageErrors, setImageErrors] = useState<Set<string>>(new Set())
@@ -244,7 +247,7 @@ function SectionCard({
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <ConditionChip condition={section.condition} />
-          <div className="flex gap-0.5">
+          {!readOnly && <div className="flex gap-0.5">
             <Button
               variant="ghost"
               size="icon"
@@ -272,7 +275,7 @@ function SectionCard({
             >
               <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             </Button>
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -580,9 +583,17 @@ interface VehicleConditionReportProps {
   vehicleId: string | null
   vehicleName?: string
   onComplete?: () => void
+  purpose?: DriverFormPurpose // HANDOFF = the driver gives the car back
+  readOnly?: boolean // only look: the report was already sent
+  hideNoteInput?: boolean // a driver in a handover does not write manager notes
+  doneLabel?: string
 }
 
-export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, onComplete }: VehicleConditionReportProps) {
+// The server calls the note of an inspection area "description", this screen calls it "notes"
+const withNotes = (report: any) =>
+  report ? { ...report, sections: (report.sections ?? []).map((s: any) => ({ ...s, notes: s.notes ?? s.description ?? '' })) } : report
+
+export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, onComplete, purpose = 'ONBOARDING', readOnly = false, hideNoteInput = false, doneLabel = 'Complete Report' }: VehicleConditionReportProps) {
   const [report, setReport] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -615,16 +626,19 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
     } else if (vehicleId) {
       loadReportByVehicleId()
     }
-  }, [assignmentId, vehicleId])
+  }, [assignmentId, vehicleId, purpose])
 
   const loadReport = async () => {
     if (!assignmentId) return
     setIsLoading(true)
     try {
-      const response = await getVehicleConditionReport(assignmentId)
-      setReport(response.data)
-    } catch (error) {
-      console.error('Failed to load condition report:', error)
+      const response = await getVehicleConditionReport(assignmentId, purpose)
+      setReport(withNotes(response.data))
+    } catch (error: any) {
+      setReport(null)
+      if (!error?.message?.includes('404')) { // 404 = there is no report yet
+        console.error('Failed to load condition report:', error)
+      }
     } finally {
       setIsLoading(false)
     }
@@ -635,7 +649,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
     setIsLoading(true)
     try {
       const response = await getVehicleConditionReportByVehicleId(vehicleId)
-      setReport(response.data)
+      setReport(withNotes(response.data))
     } catch (error: any) {
       // 404 is expected when no report exists yet - don't log as error
       if (error?.message?.includes('404') || error?.response?.status === 404) {
@@ -659,11 +673,11 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
     try {
       let response
       if (assignmentId) {
-        response = await createVehicleConditionReport(assignmentId)
+        response = await createVehicleConditionReport(assignmentId, purpose)
       } else {
         response = await createVehicleConditionReportForVehicle(vehicleId!)
       }
-      setReport(response.data)
+      setReport(withNotes(response.data))
       flash('Report created')
     } catch (error) {
       console.error('Failed to create report:', error)
@@ -676,7 +690,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
   const handleAddSection = async (sectionType?: string, condition?: string, notes?: string) => {
     const finalSectionType = sectionType || selectedSectionType
     const finalCondition = (condition || selectedCondition) as 'GOOD' | 'FAIR' | 'POOR' | 'DAMAGED'
-    const finalNotes = notes || sectionNotes
+    const finalNotes = notes ?? sectionNotes // an emptied note must stay empty
 
     if (!finalSectionType || !report) return
 
@@ -882,6 +896,16 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
     )
   }
 
+  if (!report && readOnly) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center text-muted-foreground">No condition report was made.</div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   if (!report) {
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
@@ -967,28 +991,29 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
                   onEdit={handleEditSection}
                   onLock={handleLockSection}
                   onUnlock={handleUnlockSection}
+                  readOnly={readOnly}
                 />
               ))}
             </div>
           )}
         </section>
 
-        <AddSectionPanel 
+        {!readOnly && <AddSectionPanel 
           usedTypes={usedTypes} 
           editingSection={editingSectionId ? sections.find((s: any) => s.id === editingSectionId) : null}
           onCancelEdit={() => setEditingSectionId(null)}
           onAdd={(s) => handleAddSection(s.sectionType, s.condition, s.notes)} 
-        />
+        />}
 
         {/* Manager notes - only for fleet accounts */}
-        {assignmentId && (
+        {assignmentId && (!(readOnly || hideNoteInput) || report.managerNotes?.length > 0) && (
           <section className="rounded-xl border bg-muted/30 p-4">
             <h3 className="mb-3 flex items-center gap-2 font-semibold">
               <MessageSquare className="h-4 w-4 text-primary" />
               Manager notes
             </h3>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            {!readOnly && !hideNoteInput && <div className="flex flex-col gap-2 sm:flex-row">
               <Label htmlFor="manager-note" className="sr-only">
                 Manager note
               </Label>
@@ -1009,7 +1034,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
                 <Plus className="mr-1.5 h-4 w-4" />
                 Add
               </Button>
-            </div>
+            </div>}
 
           {report.managerNotes && report.managerNotes.length > 0 && (
             <ul className="mt-3 space-y-2">
@@ -1028,13 +1053,13 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
         </section>
         )}
 
-        {onComplete && (
+        {onComplete && !readOnly && (
           <Button
             onClick={onComplete}
             className="w-full h-12"
             variant="default"
           >
-            Complete Report
+            {doneLabel}
           </Button>
         )}
       </div>

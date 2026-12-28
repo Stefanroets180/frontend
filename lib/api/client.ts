@@ -1,4 +1,5 @@
 import { clearAuthCookies } from '@/lib/auth/normalize-auth-response'
+import type { DriverFormPurpose } from '@/lib/types/handoff'
 
 const DEFAULT_BACKEND = 'https://localhost:8081';
 
@@ -330,15 +331,16 @@ export const getLatestBusinessTripOdometer = async (vehicleId: string) => {
 export const createOdometerConfirmation = async (data: {
   assignmentId: string;
   reading: number;
+  purpose?: DriverFormPurpose;
 }) => {
-  return api.post(`/odometer-confirmations/assignment/${data.assignmentId}`, {
+  return api.post(`/odometer-confirmations/assignment/${data.assignmentId}?purpose=${data.purpose ?? 'ONBOARDING'}`, {
     odometerReading: data.reading,
   });
 };
 
 /** Get odometer confirmation for a vehicle assignment */
-export const getOdometerConfirmation = async (assignmentId: string) => {
-  return api.getOptional(`/odometer-confirmations/assignment/${assignmentId}`);
+export const getOdometerConfirmation = async (assignmentId: string, purpose: DriverFormPurpose = 'ONBOARDING') => {
+  return api.getOptional(`/odometer-confirmations/assignment/${assignmentId}?purpose=${purpose}`);
 };
 
 /** Upload odometer confirmation image */
@@ -533,16 +535,16 @@ export const createVehicleAssignment = async (data: {
 
 
 // Vehicle Condition Report
-export const createVehicleConditionReport = async (assignmentId: string) => {
-  return api.post(`/vehicle-condition-reports/assignment/${assignmentId}`, {});
+export const createVehicleConditionReport = async (assignmentId: string, purpose: DriverFormPurpose = 'ONBOARDING') => {
+  return api.post(`/vehicle-condition-reports/assignment/${assignmentId}?purpose=${purpose}`, {});
 };
 
 export const createVehicleConditionReportForVehicle = async (vehicleId: string) => {
   return api.post(`/vehicle-condition-reports/vehicle/${vehicleId}`, {});
 };
 
-export const getVehicleConditionReport = async (assignmentId: string) => {
-  return api.get(`/vehicle-condition-reports/assignment/${assignmentId}`);
+export const getVehicleConditionReport = async (assignmentId: string, purpose: DriverFormPurpose = 'ONBOARDING') => {
+  return api.get(`/vehicle-condition-reports/assignment/${assignmentId}?purpose=${purpose}`);
 };
 
 export const getVehicleConditionReportByVehicleId = async (vehicleId: string) => {
