@@ -173,6 +173,7 @@ export default function TaxSummaryPage() {
   const [vehicleCostInput, setVehicleCostInput] = useState<string>('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [organizationUsers, setOrganizationUsers] = useState<OrganizationUser[]>([]);
+  const [accountOwner, setAccountOwner] = useState<OrganizationUser | null>(null);
 
   // Request sequence ref to invalidate pending Acquisition Facts requests on vehicle change
   const acquisitionFactsRequestSeqRef = useRef(0);
@@ -253,6 +254,22 @@ export default function TaxSummaryPage() {
     fetchVehicles();
     fetchOrganizationUsers();
   }, []);
+
+  // Solo (28 Dec): the taxpayer is the owner of the account, never the assistant who fills in the form.
+  // The server only gives a solo user himself in the list of users, so an assistant gets the owner from the account.
+  const isSoloAssistant = isSoloMode && user?.role === 'ASSISTANT';
+  useEffect(() => {
+    if (!isSoloAssistant) return;
+    apiFetch("/organization")
+      .then((response) => response.json())
+      .then((account) => {
+        if (account?.ownerId) {
+          setAccountOwner({ id: account.ownerId, firstName: account.name || 'Account owner', lastName: '', email: 'account owner' });
+        }
+      })
+      .catch((err) => console.error("Failed to fetch the account owner:", err));
+  }, [isSoloAssistant]);
+  const taxpayerChoices = isSoloAssistant ? (accountOwner ? [accountOwner] : []) : organizationUsers;
 
   useEffect(() => {
     if (authLoading) return; // Wait for auth to resolve before fetching
@@ -1574,7 +1591,7 @@ export default function TaxSummaryPage() {
                       <SelectValue placeholder="Select recipient" />
                     </SelectTrigger>
                     <SelectContent>
-                      {organizationUsers.map((orgUser) => (
+                      {taxpayerChoices.map((orgUser) => (
                         <SelectItem key={orgUser.id} value={orgUser.id}>
                           {orgUser.firstName} {orgUser.lastName} ({orgUser.email})
                         </SelectItem>
