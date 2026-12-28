@@ -536,7 +536,7 @@ export default function ExpenseDetailPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <p className="text-sm text-muted-foreground">No GPS location recorded. Add it for your SARS logbook.</p>
+                      <p className="text-sm text-muted-foreground">No GPS location recorded.{!isLowAssistant && ' Add it for your SARS logbook.'}</p>
                       {!onlyLooks && (
                       <Button variant="outline" onClick={openGpsEdit} className="w-full h-12 touch-target">
                         <MapPin className="h-4 w-4 mr-2" /> Add GPS Location

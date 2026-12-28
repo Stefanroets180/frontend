@@ -976,7 +976,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
               <ImageOff className="h-8 w-8 text-muted-foreground/60" />
               <p className="text-sm font-medium text-muted-foreground">No areas logged yet</p>
               <p className="text-xs text-muted-foreground">
-                Use the panel below to log your first inspection area.
+                {readOnly ? 'Nothing was filled in for this vehicle.' : 'Use the panel below to log your first inspection area.'}
               </p>
             </div>
           ) : (

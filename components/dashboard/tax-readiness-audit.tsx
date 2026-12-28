@@ -460,6 +460,8 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* what to fill in and lock: not for the Low assistant, who only looks */}
+        {!isLowAssistant && (
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
           <p className="font-medium text-sm">
             Important for SARS tax completion
@@ -475,6 +477,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
             your SARS tax records.
           </p>
         </div>
+        )}
 
         <LogbookGapBanner />
 

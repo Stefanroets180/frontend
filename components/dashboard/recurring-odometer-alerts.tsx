@@ -53,17 +53,13 @@ interface RecurringOdometerAlertsProps {
 
 export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAlertsProps) {
   const { user } = useAuth()
-  // Solo (Stefan 28 Dec): the High assistant may type the real odometer and dismiss a warning, the Low assistant may not
+  // Solo (Stefan 28 Dec): the High assistant may type the real odometer, the Low assistant only sees the reminder
   const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [savingId, setSavingId] = useState<string | null>(null)
 
   if (alerts.length === 0) {
-    return null
-  }
-
-  if (isLowAssistant) {
     return null
   }
 
@@ -107,7 +103,10 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
                 <p className="text-sm font-medium">{item.vehicleRegistration}</p>
                 <p className="text-xs text-muted-foreground">
                   Recurring trips have guessed {item.guessedKm.toLocaleString()} km since your last real reading
-                  ({item.lastRealReference.toLocaleString()} km). Enter your car&apos;s real odometer:
+                  ({item.lastRealReference.toLocaleString()} km).{' '}
+                  {isLowAssistant
+                    ? 'Please ask the account owner to type the real odometer.'
+                    : <>Enter your car&apos;s real odometer:</>}
                 </p>
               </div>
             </div>
@@ -115,6 +114,7 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
               &gt; {item.limitKm} km
             </Badge>
           </div>
+          {!isLowAssistant && (
           <div className="flex gap-2 pt-1">
             <Input
               type="number"
@@ -134,6 +134,7 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
               {savingId === item.vehicleId ? 'Saving...' : 'Save reading'}
             </Button>
           </div>
+          )}
           {errors[item.vehicleId] && (
             <p className="text-xs text-destructive">{errors[item.vehicleId]}</p>
           )}
@@ -146,9 +147,11 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
             <ExternalLink className="h-3 w-3 mr-1" />
             Open in Logbook
           </Button>
+          {!isLowAssistant && (
           <p className="text-[11px] text-muted-foreground">
             Unconfirmed generated trips since your last real reading are recalculated to end at this reading.
           </p>
+          )}
         </div>
       ))}
     </>
@@ -168,7 +171,7 @@ interface RecurringOdometerBannerProps {
  */
 export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectVehicle, onChanged }: RecurringOdometerBannerProps) {
   const { user } = useAuth()
-  // Solo (Stefan 28 Dec): the High assistant may type the real odometer and dismiss a warning, the Low assistant may not
+  // Solo (Stefan 28 Dec): the High assistant may type the real odometer, the Low assistant only sees the reminder
   const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const { alerts, refresh } = useRecurringOdometerAlerts()
   const [value, setValue] = useState('')
@@ -187,10 +190,6 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
   const others = alerts.filter((a) => a.vehicleId !== selectedVehicleId)
 
   if (!current && others.length === 0 && !savedMessage) {
-    return null
-  }
-
-  if (isLowAssistant && !savedMessage) {
     return null
   }
 
@@ -264,6 +263,12 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
             limit. The guessed trips now end at {current.guessedOdometer.toLocaleString()} km, but that is only an
             estimate.
           </p>
+          {isLowAssistant ? (
+          <p className="text-xs">
+            <span className="font-medium">To fix it:</span> please ask the account owner to type the real odometer.
+          </p>
+          ) : (
+          <>
           <p className="text-xs">
             <span className="font-medium">To fix it:</span> look at the odometer in your car, type the reading below and
             click Save reading. It cannot be lower than {current.lastRealReference.toLocaleString()} km.
@@ -287,6 +292,8 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
               {saving ? 'Saving...' : 'Save reading'}
             </Button>
           </div>
+          </>
+          )}
           {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
       )}
