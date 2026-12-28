@@ -1,80 +1,126 @@
 'use client';
 
-import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { handoffApi } from '@/lib/api/handoff';
-import type { VehicleHandoffDTO } from '@/lib/types/handoff';
+import { api } from '@/lib/api/client';
+import { handoffApi, handoffErrorText } from '@/lib/api/handoff';
+
+interface Member {
+  id: string;
+  name: string;
+  role: string;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  DRIVER: 'Driver',
+  MANAGER: 'Manager',
+  RENTAL_CUSTOMER: 'Rental customer',
+};
 
 interface HandoffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   vehicleId: string;
-  vehicleRegistration: string;
-  permissions?: any;
-  onSuccess?: (handoff: VehicleHandoffDTO) => void;
+  vehicleName: string;
+  currentDriverId?: string | null;
+  currentDriverName?: string | null;
+  mayAssignToDriver: boolean;
+  mayAssignToManager: boolean;
+  onStarted: () => void;
 }
 
-export function HandoffDialog({ open, onOpenChange, vehicleId, vehicleRegistration, permissions, onSuccess }: HandoffDialogProps) {
-  const [newDriverId, setNewDriverId] = useState<string>('');
+/** Start a car handover: choose who gets the car. */
+export function HandoffDialog({
+  open, onOpenChange, vehicleId, vehicleName, currentDriverId, currentDriverName, mayAssignToDriver, mayAssignToManager, onStarted,
+}: HandoffDialogProps) {
+  const [members, setMembers] = useState<Member[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [newDriverId, setNewDriverId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const canInitiateHandoff = permissions?.["VEHICLE_ASSIGNMENT"]?.["ASSIGN_VEHICLES"] || false;
+  useEffect(() => {
+    if (!open) return;
+    setNewDriverId('');
+    setError(null);
+    setIsLoading(true);
+    api
+      .get('/organization/users')
+      .then(({ data }) => {
+        const list = Array.isArray(data) ? data : [];
+        setMembers(
+          list
+            .filter((m: any) => m.isActive && String(m.id) !== currentDriverId)
+            .filter((m: any) =>
+              m.role === 'MANAGER' ? mayAssignToManager : (m.role === 'DRIVER' || m.role === 'RENTAL_CUSTOMER') && mayAssignToDriver)
+            .map((m: any) => ({
+              id: String(m.id),
+              name: `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim() || String(m.email),
+              role: String(m.role),
+            }))
+        );
+      })
+      .catch((err) => setError(handoffErrorText(err)))
+      .finally(() => setIsLoading(false));
+  }, [open, currentDriverId, mayAssignToDriver, mayAssignToManager]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDriverId) return;
-
     setIsSubmitting(true);
+    setError(null);
     try {
-      const handoff = await handoffApi.initiate({ vehicleId, newDriverId });
-      onSuccess?.(handoff);
+      await handoffApi.initiate({ vehicleId, newDriverId });
       onOpenChange(false);
-      setNewDriverId('');
-    } catch (error) {
-      console.error('Failed to initiate handoff:', error);
+      onStarted();
+    } catch (err) {
+      setError(handoffErrorText(err));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!canInitiateHandoff) {
-    return null;
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Initiate Vehicle Handoff</DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            Vehicle: {vehicleRegistration}
-          </p>
+          <DialogTitle>Hand over car</DialogTitle>
+          <DialogDescription>
+            {vehicleName}
+            {currentDriverName ? ` is with ${currentDriverName} now.` : ' has no driver now.'}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="newDriver">New Driver</Label>
-              <Select value={newDriverId} onValueChange={setNewDriverId} required>
-                <SelectTrigger id="newDriver">
-                  <SelectValue placeholder="Select new driver" />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* TODO: Load drivers from API */}
-                  <SelectItem value="driver-1">Driver 1</SelectItem>
-                  <SelectItem value="driver-2">Driver 2</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-2">
+            <Label htmlFor="handover-new-driver">Who gets the car?</Label>
+            <Select value={newDriverId} onValueChange={setNewDriverId} disabled={isLoading || members.length === 0}>
+              <SelectTrigger id="handover-new-driver">
+                <SelectValue placeholder={isLoading ? 'Loading...' : members.length === 0 ? 'Nobody to choose' : 'Choose a person'} />
+              </SelectTrigger>
+              <SelectContent>
+                {members.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} ({ROLE_LABELS[m.role] ?? m.role})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
+          <p className="text-sm text-muted-foreground">
+            {currentDriverName
+              ? `${currentDriverName} first fills in how he gives the car back, then you approve, then the new driver fills in how he gets it. Until then the car stays with ${currentDriverName}.`
+              : 'The new driver first fills in how he gets the car. After that the car is his.'}
+          </p>
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              Close
             </Button>
             <Button type="submit" disabled={!newDriverId || isSubmitting}>
-              {isSubmitting ? 'Initiating...' : 'Initiate Handoff'}
+              {isSubmitting ? 'Starting...' : 'Start handover'}
             </Button>
           </DialogFooter>
         </form>

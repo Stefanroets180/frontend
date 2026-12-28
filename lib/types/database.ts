@@ -295,6 +295,7 @@ export interface Vehicle {
   id: string
   organizationId: string
   assignedDriverId?: string
+  assignedDriverName?: string | null
   registrationNumber: string
   vin?: string
   make: string

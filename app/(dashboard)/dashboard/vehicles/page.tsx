@@ -76,7 +76,14 @@ export default function VehiclesPage() {
   // Handoff state
   const [handoffDialogOpen, setHandoffDialogOpen] = useState(false);
   const [selectedVehicleForHandoff, setSelectedVehicleForHandoff] = useState<Vehicle | null>(null);
-  const [activeHandoffs, setActiveHandoffs] = useState<Record<string, VehicleHandoffDTO>>({});
+  const [handoffs, setHandoffs] = useState<VehicleHandoffDTO[]>([]);
+  const [pastHandoffsOpen, setPastHandoffsOpen] = useState(false);
+  const runningHandoffs = handoffs.filter((h) => !h.completedAt && !h.cancelledAt);
+  const pastHandoffs = handoffs.filter((h) => h.completedAt || h.cancelledAt);
+  // OPEN-ITEMS 77: who may give a car to somebody may also arrange a handover (the server checks it again)
+  const mayAssignToDriver = isFleetMode && may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_DRIVER');
+  const mayAssignToManager = isFleetMode && may('VEHICLE_ASSIGNMENT', 'ASSIGN_TO_MANAGER');
+  const canArrangeHandover = isAdminOrManager && (mayAssignToDriver || mayAssignToManager);
   
   // Fleet odometer status state
   const [fleetOdometerStatus, setFleetOdometerStatus] = useState<any[]>([]);
@@ -134,18 +141,11 @@ export default function VehiclesPage() {
     }
   }, []);
 
-  const fetchActiveHandoffs = useCallback(async () => {
+  const fetchHandoffs = useCallback(async () => {
     try {
-      const handoffs = await handoffApi.list();
-      const handoffMap: Record<string, VehicleHandoffDTO> = {};
-      handoffs.forEach(handoff => {
-        if (handoff.state !== 'HANDOFF_COMPLETE' && handoff.state !== 'CANCELLED') {
-          handoffMap[handoff.vehicleId] = handoff;
-        }
-      });
-      setActiveHandoffs(handoffMap);
+      setHandoffs(await handoffApi.list());
     } catch (err) {
-      console.error("Failed to fetch active handoffs:", err);
+      console.error("Failed to fetch handovers:", err);
     }
   }, []);
 
@@ -169,10 +169,10 @@ export default function VehiclesPage() {
         fetchRejectedVehicles();
       }
       if (isFleetMode) {
-        fetchActiveHandoffs();
+        fetchHandoffs();
       }
     }
-  }, [user, isAdminOrManager, isFleetMode, fetchVehicles, fetchRejectedVehicles, fetchActiveHandoffs]);
+  }, [user, isAdminOrManager, isFleetMode, fetchVehicles, fetchRejectedVehicles, fetchHandoffs]);
 
   // Fetch organization visibility settings
   useEffect(() => {
@@ -422,11 +422,24 @@ export default function VehiclesPage() {
     );
   }
 
+  // After a step of a handover: show the new state, and after the last step the car has its new driver
+  const handleHandoffChanged = (changed: VehicleHandoffDTO) => {
+    fetchHandoffs();
+    if (changed.completedAt) {
+      fetchVehicles();
+    }
+  };
+
   return (
     <div className="container mx-auto space-y-6 p-4 pb-24 md:pb-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold">My Vehicles</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {isFleetMode && pastHandoffs.length > 0 && (
+            <Button variant="outline" onClick={() => setPastHandoffsOpen(true)}>
+              Past handovers
+            </Button>
+          )}
           {/* Export All - Fleet Assignment History */}
           <FleetAssignmentHistoryExportDialog
             triggerLabel="Export All"
@@ -442,6 +455,21 @@ export default function VehiclesPage() {
           )}
         </div>
       </div>
+
+      {/* Running handovers - on top, because the new driver does not have the car in his list yet */}
+      {isFleetMode && runningHandoffs.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {runningHandoffs.map((handoff) => (
+            <HandoffStatusCard
+              key={handoff.id}
+              handoff={handoff}
+              userId={user?.id}
+              canArrange={canArrangeHandover}
+              onChanged={handleHandoffChanged}
+            />
+          ))}
+        </div>
+      )}
 
       <DashboardCollapsiblePanel
         panelId="vehicles-list"
@@ -476,15 +504,9 @@ export default function VehiclesPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {vehicles.map((vehicle) => {
-              const activeHandoff = activeHandoffs[vehicle.id];
+              const beingHandedOver = isFleetMode && runningHandoffs.some((h) => h.vehicleId === vehicle.id);
               return (
                 <div key={vehicle.id}>
-                  {activeHandoff && (
-                    <HandoffStatusCard 
-                      handoff={activeHandoff} 
-                      onRefresh={fetchActiveHandoffs}
-                    />
-                  )}
                   <Card
                     className={cn(
                       "relative",
@@ -590,16 +612,10 @@ export default function VehiclesPage() {
                     </div>
                   )}
 
-                  {/* Handoff Status Card - fleet mode only */}
-                  {isFleetMode && activeHandoffs[vehicle.id] && (
-                    <HandoffStatusCard
-                      handoff={activeHandoffs[vehicle.id]}
-                      vehicleRegistration={vehicle.registrationNumber}
-                      vehicleName={vehicle.nickname || `${vehicle.make} ${vehicle.model}`}
-                      permissions={permissions}
-                      userId={user?.id}
-                      onRefresh={fetchActiveHandoffs}
-                    />
+                  {beingHandedOver && (
+                    <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-600">
+                      Being handed over, see the top of the page
+                    </Badge>
                   )}
 
                   {/* Action buttons */}
@@ -682,17 +698,18 @@ export default function VehiclesPage() {
                     )}
 
                     
-                    {/* Handoff button - fleet mode only, no active handoff */}
-                    {isFleetMode && !activeHandoffs[vehicle.id] && !isDriver && permissions?.["VEHICLE_ASSIGNMENT"]?.["ASSIGN_VEHICLES"] && (
+                    {/* Hand over car - fleet mode only, not while a handover is running */}
+                    {canArrangeHandover && !beingHandedOver && (!vehicle.status || vehicle.status === VehicleStatus.ACTIVE) && (
                       <Button
                         size="sm"
                         variant="outline"
+                        className="mb-2 w-full"
                         onClick={() => {
                           setSelectedVehicleForHandoff(vehicle);
                           setHandoffDialogOpen(true);
                         }}
                       >
-                        Handoff Vehicle
+                        Hand over car
                       </Button>
                     )}
                     
@@ -1063,13 +1080,28 @@ export default function VehiclesPage() {
         open={handoffDialogOpen}
         onOpenChange={setHandoffDialogOpen}
         vehicleId={selectedVehicleForHandoff?.id || ''}
-        vehicleRegistration={selectedVehicleForHandoff?.registrationNumber || ''}
-        permissions={permissions}
-        onSuccess={() => {
-          setHandoffDialogOpen(false);
-          fetchActiveHandoffs();
-        }}
+        vehicleName={selectedVehicleForHandoff?.nickname || `${selectedVehicleForHandoff?.make ?? ''} ${selectedVehicleForHandoff?.model ?? ''}`}
+        currentDriverId={selectedVehicleForHandoff?.assignedDriverId}
+        currentDriverName={selectedVehicleForHandoff?.assignedDriverName}
+        mayAssignToDriver={mayAssignToDriver}
+        mayAssignToManager={mayAssignToManager}
+        onStarted={fetchHandoffs}
       />
+
+      {/* Fleet: finished and cancelled handovers, with both readings and the forms */}
+      <Dialog open={pastHandoffsOpen} onOpenChange={setPastHandoffsOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Past handovers</DialogTitle>
+            <DialogDescription>Finished and cancelled handovers, newest first.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {pastHandoffs.map((handoff) => (
+              <HandoffStatusCard key={handoff.id} handoff={handoff} userId={user?.id} canArrange={canArrangeHandover} />
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

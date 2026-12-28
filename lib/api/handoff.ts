@@ -1,12 +1,19 @@
 import { api } from './client';
 import type { VehicleHandoffDTO, VehicleHandoffInitiateRequest } from '@/lib/types/handoff';
 
+/** The reason the server gives, without the "HTTP 400: " in front of it. */
+export const handoffErrorText = (error: unknown): string =>
+  error instanceof Error && error.message
+    ? error.message.replace(/^HTTP \d+: /, '')
+    : 'Something went wrong. Please try again.';
+
 export const handoffApi = {
   initiate: async (request: VehicleHandoffInitiateRequest): Promise<VehicleHandoffDTO> => {
     const response = await api.post('/handoffs/initiate', request);
     return response.data;
   },
 
+  /** The one whose turn it is sends his part (old driver, manager = approve, new driver). */
   advance: async (handoffId: string): Promise<VehicleHandoffDTO> => {
     const response = await api.post(`/handoffs/${handoffId}/advance`, {});
     return response.data;
@@ -17,25 +24,14 @@ export const handoffApi = {
     return response.data;
   },
 
-  forceComplete: async (handoffId: string, reason: string): Promise<VehicleHandoffDTO> => {
-    const response = await api.post(`/handoffs/${handoffId}/force-complete`, { reason });
+  skipOldDriver: async (handoffId: string, reason: string): Promise<VehicleHandoffDTO> => {
+    const response = await api.post(`/handoffs/${handoffId}/skip-old-driver`, { reason });
     return response.data;
   },
 
-  getActiveByVehicle: async (vehicleId: string): Promise<VehicleHandoffDTO | null> => {
-    try {
-      const response = await api.get(`/handoffs/vehicle/${vehicleId}`);
-      return response.data;
-    } catch (error) {
-      if ((error as any).response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
-  },
-
+  /** Newest first. A driver / rental customer only gets the ones he is part of. */
   list: async (): Promise<VehicleHandoffDTO[]> => {
     const response = await api.get('/handoffs');
-    return response.data;
+    return response.data ?? [];
   },
 };
