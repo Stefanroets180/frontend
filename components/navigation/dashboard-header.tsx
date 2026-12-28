@@ -365,6 +365,8 @@ export function DashboardHeader({
   // logout() is the one thing still valid from AuthContext (it clears localStorage)
   const { logout, user } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
+  // Solo (Stefan 28 Dec): the High assistant may fix and dismiss an odometer warning, the Low assistant may not
+  const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"expired" | "warning" | "receipts" | "odometer">("expired");
@@ -992,6 +994,7 @@ export function DashboardHeader({
                                   Drift: {(alert.computedOdometer - alert.storedOdometer).toLocaleString()} km
                                 </Badge>
                               </div>
+                              {!isLowAssistant && (
                               <div className="flex gap-2 pt-1">
                                 <Button
                                   variant="outline"
@@ -1012,6 +1015,7 @@ export function DashboardHeader({
                                   Dismiss
                                 </Button>
                               </div>
+                              )}
                             </div>
                           ))}
                         </div>

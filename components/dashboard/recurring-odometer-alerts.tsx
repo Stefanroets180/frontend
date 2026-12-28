@@ -53,7 +53,8 @@ interface RecurringOdometerAlertsProps {
 
 export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAlertsProps) {
   const { user } = useAuth()
-  const isAssistant = user?.role === 'ASSISTANT'
+  // Solo (Stefan 28 Dec): the High assistant may type the real odometer and dismiss a warning, the Low assistant may not
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [savingId, setSavingId] = useState<string | null>(null)
@@ -62,7 +63,7 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
     return null
   }
 
-  if (isAssistant) {
+  if (isLowAssistant) {
     return null
   }
 
@@ -167,7 +168,8 @@ interface RecurringOdometerBannerProps {
  */
 export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectVehicle, onChanged }: RecurringOdometerBannerProps) {
   const { user } = useAuth()
-  const isAssistant = user?.role === 'ASSISTANT'
+  // Solo (Stefan 28 Dec): the High assistant may type the real odometer and dismiss a warning, the Low assistant may not
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const { alerts, refresh } = useRecurringOdometerAlerts()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
@@ -188,7 +190,7 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
     return null
   }
 
-  if (isAssistant && !savedMessage) {
+  if (isLowAssistant && !savedMessage) {
     return null
   }
 

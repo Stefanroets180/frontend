@@ -37,7 +37,8 @@ export function OdometerDriftAlertBanner({
 }: OdometerDriftAlertBannerProps) {
   const router = useRouter()
   const { user } = useAuth()
-  const isAssistant = user?.role === 'ASSISTANT'
+  // Solo (Stefan 28 Dec): the High assistant may type the real odometer and dismiss a warning, the Low assistant may not
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const { activeAlerts, dismissAlert } = useOdometerDriftAlerts()
   const [isDismissed, setIsDismissed] = useState(false)
   
@@ -123,7 +124,7 @@ export function OdometerDriftAlertBanner({
           </div>
 
           {/* Dismiss button */}
-          {!isAssistant && (
+          {!isLowAssistant && (
             <button
               onClick={handleDismiss}
               className="shrink-0 p-1 rounded-full hover:bg-muted/50 text-muted-foreground"

@@ -41,7 +41,8 @@ export default function EditExpensePage({
 }) {
   const router = useRouter();
   const { user } = useAuth();
-  const isAssistant = user?.role === 'ASSISTANT';
+  // Solo (Stefan 28 Dec): the High assistant may also delete, replace and confirm a receipt picture, the Low assistant may not
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH';
   const [expense, setExpense] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -562,9 +563,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage, gpsPosition) => {
               const expenseData = data as Record<string, unknown>;
               const liters = Number(expenseData.liters) || 0;
@@ -625,9 +626,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -664,9 +665,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, invoiceImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -703,9 +704,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -745,9 +746,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -787,9 +788,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage, odometerImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -847,9 +848,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage, odometerImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -915,9 +916,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -973,9 +974,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -1031,9 +1032,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -1090,9 +1091,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =
@@ -1139,9 +1140,9 @@ export default function EditExpensePage({
             existingImages={receiptImages}
             entryId={id || undefined}
             onImageUpload={handleReceiptUpload}
-            onImageDelete={isAssistant ? undefined : handleReceiptDelete}
-            onImageReupload={isAssistant ? undefined : handleReceiptReupload}
-            onImageLock={isAssistant ? undefined : handleReceiptLock}
+            onImageDelete={isLowAssistant ? undefined : handleReceiptDelete}
+            onImageReupload={isLowAssistant ? undefined : handleReceiptReupload}
+            onImageLock={isLowAssistant ? undefined : handleReceiptLock}
             onSubmit={async (data, receiptImage) => {
               const expenseData = data as Record<string, unknown>;
               const expenseDate =

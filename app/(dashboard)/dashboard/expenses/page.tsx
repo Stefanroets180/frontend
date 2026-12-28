@@ -160,6 +160,8 @@ export default function ExpensesPage() {
   const { preferences } = useUserPreferences();
   const { user, isFleetMode, isDriver, isRentalCustomer } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
+  // Solo (Stefan 28 Dec): the High assistant may also delete and confirm, the Low assistant may not
+  const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
   // F3.4b (OPEN-ITEMS 75), fleet only: a driver only edits his fuel expenses, a rental customer only views (same rule as the backend)
   const isFleetDriver = isFleetMode && (isDriver || isRentalCustomer);
   const [searchQuery, setSearchQuery] = useState("");
@@ -766,9 +768,9 @@ export default function ExpensesPage() {
                         expense.category !== ExpenseCategory.PERSONAL_LICENSE
                       }
                       variant="icons"
-                      canDelete={!isAssistant && !isFleetDriver}
+                      canDelete={!isFleetDriver && !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
                       canEdit={isFleetDriver ? isDriver && expense.category === ExpenseCategory.FUEL_LOG : !isAssistant || availableCategories.includes(expense.category)}
-                      canLock={!isFleetDriver}
+                      canLock={!isFleetDriver && !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
                     />
                   </div>
                 </CardContent>

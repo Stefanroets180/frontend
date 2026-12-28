@@ -78,6 +78,8 @@ export default function ExpenseDetailPage() {
   const expenseId = params.id as string;
   const { user, isFleetMode, isDriver, isRentalCustomer } = useAuth();
   const isAssistant = user?.role === 'ASSISTANT';
+  // Solo (Stefan 28 Dec): the High assistant may also delete and confirm, the Low assistant may not
+  const isLowAssistant = isAssistant && user?.assistantRole !== 'ASSISTANT_HIGH';
   // F3.4b (OPEN-ITEMS 75), fleet only: a driver only edits his fuel expenses, a rental customer only views (same rule as the backend)
   const isFleetDriver = isFleetMode && (isDriver || isRentalCustomer);
   
@@ -347,7 +349,7 @@ export default function ExpenseDetailPage() {
                   <Edit className="h-4 w-4" />
                 </Button>
               ) : null}
-              {!isAssistant && !isFleetDriver && (
+              {!isFleetDriver && !isLowAssistant && (!isAssistant || allowedCategories.includes(expense?.category)) && (
                 <Button 
                   variant="outline" 
                   size="icon" 
