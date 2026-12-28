@@ -228,6 +228,8 @@ export default function TaxSummaryPage() {
 
   // Phase 8: Multi-tenant view switching based on organization mode
   const isSoloMode = user?.organizationMode === OrganizationMode.SOLO;
+  // Solo (Stefan 28 Dec): the High assistant may fill in everything here, the Low assistant only looks
+  const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH';
   // F6 (OPEN-ITEMS 75), fleet: the export buttons follow the Permissions screen (solo: always true, as before)
   const mayExportTax = may("EXPORT", "EXPORT_SARS_LOGBOOK");
   // F6: a leased company car has no wear-and-tear, so the condition of the car and earlier private use are not asked
@@ -1256,6 +1258,12 @@ export default function TaxSummaryPage() {
         </Badge>
       </div>
 
+      {isLowAssistant && (
+        <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          You can look at the Tax Summary, but you cannot change anything here. Ask the account owner if something must be changed.
+        </p>
+      )}
+
       {/* Filters */}
       <Card className="dark:border-gray-700 dark:bg-gray-800">
         <CardHeader>
@@ -1335,6 +1343,7 @@ export default function TaxSummaryPage() {
                     className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]"
                     placeholder="Enter odometer"
                   />
+                  {!isLowAssistant && (
                   <Button
                     onClick={saveTemporaryOdometer}
                     disabled={savingTemporaryOdometer}
@@ -1343,6 +1352,7 @@ export default function TaxSummaryPage() {
                   >
                     {savingTemporaryOdometer ? 'Saving...' : 'Save'}
                   </Button>
+                  )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
                   Used for your current tax estimate only. Check your vehicle's current odometer for the most accurate calculation.
@@ -1370,9 +1380,11 @@ export default function TaxSummaryPage() {
                     className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
                     placeholder="e.g. 85000.00"
                   />
+                  {!isLowAssistant && (
                   <Button onClick={saveTravelAllowance} disabled={savingTravelAllowance} className="min-w-[60px] px-3 text-xs" size="sm">
                     {savingTravelAllowance ? 'Saving...' : 'Save'}
                   </Button>
+                  )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
                   The full amount on your IRP5 for this tax year under code 3701 - not the 80% taxable part under code 4582. Your claim cannot be more than this. Leave empty and Save to clear it.
@@ -1402,9 +1414,11 @@ export default function TaxSummaryPage() {
                     className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
                     placeholder="e.g. 4.95"
                   />
+                  {!isLowAssistant && (
                   <Button onClick={saveReimbursementRate} disabled={savingReimbursementRate} className="min-w-[60px] px-3 text-xs" size="sm">
                     {savingReimbursementRate ? 'Saving...' : 'Save'}
                   </Button>
+                  )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
                   In rand, for this tax year. It decides whether there is something to claim. Leave empty and Save to clear it.
@@ -1759,7 +1773,7 @@ export default function TaxSummaryPage() {
                 </div>
               )}
             </div>
-            <div className="mt-4 flex gap-2">
+            <div className={isLowAssistant ? "hidden" : "mt-4 flex gap-2"}>
               <Button
                 onClick={saveTaxProfile}
                 disabled={savingProfile || (editingProfile.taxpayerType !== 'TRACKING_ONLY' && (!editingProfile.vehicleCostCents || !editingProfile.datePlacedInBusinessUse))}
@@ -2171,7 +2185,7 @@ export default function TaxSummaryPage() {
                 </div>
               )}
 
-              <div className="mt-4 flex gap-2">
+              <div className={isLowAssistant ? "hidden" : "mt-4 flex gap-2"}>
                 <Button
                   onClick={saveAcquisitionFacts}
                   disabled={savingAcquisitionFacts || (editingAcquisitionFacts.vehicleArrangementType === 'OWNED' && (!editingAcquisitionFacts.recipientAcquisitionDate || !editingAcquisitionFacts.recipientAcquisitionCostCents || editingAcquisitionFacts.recipientAcquisitionCostCents <= 0))}
@@ -2338,7 +2352,7 @@ export default function TaxSummaryPage() {
                   }
                 </p>
               </div>
-              {viewMode === 'individual' && (
+              {viewMode === 'individual' && !isLowAssistant && (
                 <Button
                   onClick={handleCalculate}
                   disabled={calculateLoading}

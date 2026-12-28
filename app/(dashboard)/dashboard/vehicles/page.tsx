@@ -41,6 +41,8 @@ export default function VehiclesPage() {
   const isDriver = currentUserRole === UserRole.DRIVER;
   const isRentalCustomer = currentUserRole === UserRole.RENTAL_CUSTOMER;
   const isAdminOrManager = isSuperAdmin || isAdmin || isManager;
+  // Solo (Stefan 28 Dec): the High assistant may add and edit a car, only the owner may delete or lock it
+  const isAssistant = currentUserRole === UserRole.ASSISTANT;
 
   // Check if user has permission to view vehicles - SUPER_ADMIN always has access
   const canViewVehicles = user?.role === "SUPER_ADMIN" ||
@@ -786,6 +788,8 @@ export default function VehiclesPage() {
                             onLock={(reason) => handleLockVehicle(vehicle.id, reason)}
                             onUnlock={() => handleUnlockVehicle(vehicle.id)}
                             variant="icons"
+                            canDelete={!isAssistant}
+                            canLock={!isAssistant}
                           />
                         )}
                       </>
