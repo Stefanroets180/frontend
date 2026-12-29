@@ -37,6 +37,7 @@ import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { usePermissions, useMyPermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { RecurringOdometerBanner } from "@/components/dashboard/recurring-odometer-alerts";
+import { RealOdometerReadings } from "@/components/dashboard/real-odometer";
 import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
 import { WorkPrivateKmPanel } from "@/components/dashboard/work-private-km-panel";
 
@@ -675,6 +676,8 @@ export default function LogbookPage() {
             document.getElementById("trip-history")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         />
+        {/* The real odometer readings typed for this car: enter a new one or remove a typing mistake (OPEN-ITEMS 90) */}
+        <RealOdometerReadings vehicleId={selectedVehicle} />
         <LogbookGapBanner
           selectedVehicleId={selectedVehicle}
           labelFor={(id) => {

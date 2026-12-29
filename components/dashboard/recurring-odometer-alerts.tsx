@@ -11,6 +11,7 @@ import { AlertTriangle, Car, Check, ExternalLink, RefreshCw } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { BIG_JUMP_KM, RealOdometerError, realOdometerReason, realOdometerSavedText, saveRealOdometer } from '@/components/dashboard/real-odometer'
 import { api } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
 import { announceOdometerChanged, useOdometerChanged } from '@/lib/hooks/use-odometer-changed'
@@ -23,9 +24,6 @@ export interface RecurringOdometerAlert {
   guessedKm: number
   limitKm: number
 }
-
-// Stefan 21 Dec (decision c): a reading this much above the last real reading needs an "Are you sure?" - still allowed after OK.
-const BIG_JUMP_KM = 2000
 
 export function useRecurringOdometerAlerts() {
   const [alerts, setAlerts] = useState<RecurringOdometerAlert[]>([])
@@ -68,26 +66,25 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
     return null
   }
 
-  const save = async (item: RecurringOdometerAlert) => {
+  const save = async (item: RecurringOdometerAlert, replaceEarlier = false) => {
     const reading = parseInt(values[item.vehicleId] ?? '', 10)
     if (isNaN(reading) || reading <= 0) {
       setErrors((prev) => ({ ...prev, [item.vehicleId]: 'Enter the odometer reading shown in the car (km)' }))
       return
     }
     const base = item.lastRealReference
-    if (reading - base > BIG_JUMP_KM && !window.confirm(
+    if (!replaceEarlier && reading - base > BIG_JUMP_KM && !window.confirm(
       `${reading.toLocaleString()} km is ${(reading - base).toLocaleString()} km more than the last real reading (${base.toLocaleString()} km). Are you sure this is right?`
     )) return
     setSavingId(item.vehicleId)
     setErrors((prev) => ({ ...prev, [item.vehicleId]: '' }))
     try {
-      await api.post(`/vehicles/${item.vehicleId}/real-odometer?odometerReading=${reading}`, {})
+      await saveRealOdometer(item.vehicleId, reading, replaceEarlier)
       setValues((prev) => ({ ...prev, [item.vehicleId]: '' }))
       await onSaved()
       announceOdometerChanged()
     } catch (err) {
-      const message = (err as { message?: string })?.message
-      setErrors((prev) => ({ ...prev, [item.vehicleId]: message || 'The reading was not accepted - please check it' }))
+      setErrors((prev) => ({ ...prev, [item.vehicleId]: realOdometerReason(err) }))
     } finally {
       setSavingId(null)
     }
@@ -125,11 +122,14 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
             <Input
               type="number"
               inputMode="numeric"
-              min={item.lastRealReference}
+              min={1}
               placeholder={`e.g. ${item.guessedOdometer.toLocaleString()}`}
               className="h-8 text-xs"
               value={values[item.vehicleId] ?? ''}
-              onChange={(e) => setValues((prev) => ({ ...prev, [item.vehicleId]: e.target.value }))}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, [item.vehicleId]: e.target.value }))
+                setErrors((prev) => ({ ...prev, [item.vehicleId]: '' }))
+              }}
             />
             <Button
               size="sm"
@@ -141,9 +141,12 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
             </Button>
           </div>
           )}
-          {errors[item.vehicleId] && (
-            <p className="text-xs text-destructive">{errors[item.vehicleId]}</p>
-          )}
+          <RealOdometerError
+            message={errors[item.vehicleId] ?? ''}
+            saving={savingId === item.vehicleId}
+            onReplace={() => save(item, true)}
+            onCancel={() => setErrors((prev) => ({ ...prev, [item.vehicleId]: '' }))}
+          />
           <Button
             variant="outline"
             size="sm"
@@ -221,7 +224,7 @@ export function RecurringOdometerBanner({
     }
   }
 
-  const save = async () => {
+  const save = async (replaceEarlier = false) => {
     if (!current) return
     const reading = parseInt(value, 10)
     if (isNaN(reading) || reading <= 0) {
@@ -229,24 +232,19 @@ export function RecurringOdometerBanner({
       return
     }
     const base = current.lastRealReference
-    if (reading - base > BIG_JUMP_KM && !window.confirm(
+    if (!replaceEarlier && reading - base > BIG_JUMP_KM && !window.confirm(
       `${reading.toLocaleString()} km is ${(reading - base).toLocaleString()} km more than the last real reading (${base.toLocaleString()} km). Are you sure this is right?`
     )) return
     setSaving(true)
     setError('')
     try {
-      const res = await api.post(`/vehicles/${current.vehicleId}/real-odometer?odometerReading=${reading}`, {})
-      const recalculated = (res as unknown as { data?: { generatedTripsRecalculated?: number } })?.data?.generatedTripsRecalculated
+      const result = await saveRealOdometer(current.vehicleId, reading, replaceEarlier)
       setValue('')
-      setSavedMessage(
-        `Real odometer ${reading.toLocaleString()} km saved` +
-          (typeof recalculated === 'number' ? ` - ${recalculated} unconfirmed generated trip(s) recalculated to end at it.` : '.')
-      )
+      setSavedMessage(realOdometerSavedText(reading, result))
       await refresh()
       announceOdometerChanged()
     } catch (err) {
-      const message = (err as { message?: string })?.message
-      setError(message || 'The reading was not accepted - please check it')
+      setError(realOdometerReason(err))
     } finally {
       setSaving(false)
     }
@@ -287,7 +285,7 @@ export function RecurringOdometerBanner({
           <>
           <p className="text-xs">
             <span className="font-medium">To fix it:</span> look at the odometer in your car, type the reading below and
-            click Save reading. It cannot be lower than {current.lastRealReference.toLocaleString()} km.
+            click Save reading. The last real km is {current.lastRealReference.toLocaleString()} km, so it is normally not lower.
           </p>
           <p className="text-xs text-muted-foreground">
             The unconfirmed generated trips (NEEDS CONFIRMATION) since your last real reading are recalculated so they
@@ -298,19 +296,22 @@ export function RecurringOdometerBanner({
             <Input
               type="number"
               inputMode="numeric"
-              min={current.lastRealReference}
+              min={1}
               placeholder={`Real odometer, e.g. ${current.guessedOdometer.toLocaleString()}`}
               className="h-9 text-sm"
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                setValue(e.target.value)
+                setError('')
+              }}
             />
-            <Button size="sm" className="h-9" disabled={saving} onClick={save}>
+            <Button size="sm" className="h-9" disabled={saving} onClick={() => save()}>
               {saving ? 'Saving...' : 'Save reading'}
             </Button>
           </div>
           </>
           )}
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          <RealOdometerError message={error} saving={saving} onReplace={() => save(true)} onCancel={() => setError('')} />
         </div>
       )}
 
