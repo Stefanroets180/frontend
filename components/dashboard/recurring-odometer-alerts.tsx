@@ -28,6 +28,7 @@ const BIG_JUMP_KM = 2000
 
 export function useRecurringOdometerAlerts() {
   const [alerts, setAlerts] = useState<RecurringOdometerAlert[]>([])
+  const [checked, setChecked] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -36,6 +37,8 @@ export function useRecurringOdometerAlerts() {
     } catch (err) {
       console.error('[useRecurringOdometerAlerts] Failed to load alerts:', err)
       setAlerts([])
+    } finally {
+      setChecked(true)
     }
   }, [])
 
@@ -43,7 +46,7 @@ export function useRecurringOdometerAlerts() {
     refresh()
   }, [refresh])
 
-  return { alerts, refresh }
+  return { alerts, checked, refresh }
 }
 
 interface RecurringOdometerAlertsProps {
@@ -163,17 +166,23 @@ interface RecurringOdometerBannerProps {
   labelFor: (vehicleId: string) => string | undefined
   onSelectVehicle: (vehicleId: string) => void
   onChanged: () => Promise<void> | void
+  // The next step after the reading: the recurring trips of this car that still need Business or Private
+  tripsToConfirm: number
+  kmToConfirm: number
+  onShowTripsToConfirm: () => void
 }
 
 /**
  * Logbook page: own place to fix the recurring-trip odometer (separate from Odometer Drift (expenses) on the
  * vehicle page). Shows by itself while the alert is active.
  */
-export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectVehicle, onChanged }: RecurringOdometerBannerProps) {
+export function RecurringOdometerBanner({
+  selectedVehicleId, labelFor, onSelectVehicle, onChanged, tripsToConfirm, kmToConfirm, onShowTripsToConfirm,
+}: RecurringOdometerBannerProps) {
   const { user } = useAuth()
   // Solo (Stefan 28 Dec): the High assistant may type the real odometer, the Low assistant only sees the reminder
   const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
-  const { alerts, refresh } = useRecurringOdometerAlerts()
+  const { alerts, checked, refresh } = useRecurringOdometerAlerts()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -189,7 +198,10 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
   const current = alerts.find((a) => a.vehicleId === selectedVehicleId)
   const others = alerts.filter((a) => a.vehicleId !== selectedVehicleId)
 
-  if (!current && others.length === 0 && !savedMessage) {
+  // First the real odometer, then the trips: their km are only an estimate until the reading is in
+  const showTripsToConfirm = checked && !current && tripsToConfirm > 0
+
+  if (!current && others.length === 0 && !savedMessage && !showTripsToConfirm) {
     return null
   }
 
@@ -295,6 +307,23 @@ export function RecurringOdometerBanner({ selectedVehicleId, labelFor, onSelectV
           </>
           )}
           {error && <p className="text-xs text-destructive">{error}</p>}
+        </div>
+      )}
+
+      {showTripsToConfirm && (
+        <div className="flex flex-col gap-3 rounded-xl border border-sky-500/50 bg-sky-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold">
+              {tripsToConfirm === 1 ? '1 trip' : `${tripsToConfirm} trips`} to confirm ({kmToConfirm.toLocaleString()} km)
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Your recurring trips made {tripsToConfirm === 1 ? 'this trip' : 'these trips'}. Open each one with the pencil and
+              choose Business or Private. Until then the km do not count as business.
+            </p>
+          </div>
+          <Button size="sm" className="h-9 shrink-0" onClick={onShowTripsToConfirm}>
+            Show {tripsToConfirm === 1 ? 'this trip' : 'these trips'}
+          </Button>
         </div>
       )}
 

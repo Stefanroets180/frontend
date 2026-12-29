@@ -24,6 +24,7 @@ export default function EditTripPage() {
   const [saving, setSaving] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [odometerError, setOdometerError] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   const [formData, setFormData] = useState({
     vehicleId: "",
@@ -108,6 +109,7 @@ export default function EditTripPage() {
     }
 
     setSaving(true);
+    setSaveError("");
 
     try {
       const updateData = {
@@ -128,10 +130,15 @@ export default function EditTripPage() {
       };
 
       await api.put(`/trips/${tripId}`, updateData);
-      router.push("/dashboard/logbook");
+      // Back to the same car; a recurring trip that needed Business or Private goes back to the list of those trips
+      router.push(
+        `/dashboard/logbook?vehicleId=${formData.vehicleId}${trip.purpose === "UNCLASSIFIED" ? "&purpose=UNCLASSIFIED" : ""}`
+      );
     } catch (error) {
       console.error("Error updating trip:", error);
-      alert("Failed to update trip. Please try again.");
+      // The reason the server gives, without the technical "HTTP 400: "
+      const reason = error instanceof Error ? error.message.match(/^(?:HTTP 4\d\d|LOCKED_ERROR|CONFLICT_ERROR): (.+)$/)?.[1] : undefined;
+      setSaveError(reason || "The trip could not be saved. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -506,6 +513,12 @@ export default function EditTripPage() {
               className="min-h-[100px] text-base resize-none"
             />
           </div>
+
+          {saveError && (
+            <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
+              {saveError}
+            </p>
+          )}
 
           <div className="flex justify-end space-x-2 pt-4">
             <Button type="button" variant="outline" onClick={() => router.back()} disabled={saving}>

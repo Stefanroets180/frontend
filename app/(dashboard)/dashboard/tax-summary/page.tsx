@@ -2619,6 +2619,16 @@ export default function TaxSummaryPage() {
                 <p className="text-xs text-muted-foreground mt-1">
                   Trips still to confirm as business or private
                 </p>
+                {viewMode === 'individual' && (taxSummary?.unclassifiedLoggedKm ?? 0) > 0 && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="mt-1 h-auto p-0 text-xs"
+                    onClick={() => router.push(`/dashboard/logbook?vehicleId=${selectedVehicleId}&purpose=UNCLASSIFIED`)}
+                  >
+                    Show these trips
+                  </Button>
+                )}
               </CardContent>
             </Card>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { api } from "@/lib/api/client";
 import type { Vehicle, Trip } from "@/lib/types/database";
@@ -485,18 +485,39 @@ export default function LogbookPage() {
 
   // "Open in Logbook" from the Recurring Trips alert: /dashboard/logbook?vehicleId=...
   useEffect(() => {
-    const fromLink = new URLSearchParams(window.location.search).get("vehicleId");
+    const params = new URLSearchParams(window.location.search);
+    const fromLink = params.get("vehicleId");
     if (fromLink) {
       setSelectedVehicle(fromLink);
     }
+    // ...&purpose=UNCLASSIFIED: straight to the recurring trips that still need Business or Private
+    if (params.get("purpose") === "UNCLASSIFIED") {
+      setFilterPurpose("UNCLASSIFIED");
+      goToTripList.current = true;
+    }
   }, []);
+
+  const goToTripList = useRef(false);
+  useEffect(() => {
+    if (!goToTripList.current || trips.length === 0) return;
+    goToTripList.current = false;
+    window.setTimeout(() => document.getElementById("trip-history")?.scrollIntoView({ block: "start" }), 300);
+  }, [trips]);
 
   // Only the months in which this car has trips, newest first. A month the car does not have counts as "All Months".
   const tripMonths = [...new Set(trips.map(monthOf))].sort().reverse();
   const activeMonth = tripMonths.includes(selectedMonth) ? selectedMonth : "all";
 
+  // When the last trip is confirmed, "Needs confirmation" would be an empty list: then all trips are shown again
+  const isDriverOnFleet = isFleetMode && currentUserRole === "DRIVER";
+  const tripsToConfirm = canEditTrips()
+    ? trips.filter((trip) => needsConfirmation(trip.purpose) && !(isDriverOnFleet && trip.userId !== user?.id))
+    : [];
+  const activePurpose =
+    filterPurpose === "UNCLASSIFIED" && !trips.some((trip) => needsConfirmation(trip.purpose)) ? "all" : filterPurpose;
+
   const filteredTrips = trips.filter((trip) => {
-    if (filterPurpose !== "all" && trip.purpose !== filterPurpose) return false;
+    if (activePurpose !== "all" && trip.purpose !== activePurpose) return false;
     if (activeMonth !== "all" && monthOf(trip) !== activeMonth) return false;
     return true;
   });
@@ -552,17 +573,17 @@ export default function LogbookPage() {
         ? vehicleLabel(selectedVehicleOption)
         : "No vehicle selected",
     },
-    ...(filterPurpose !== "all"
+    ...(activePurpose !== "all"
       ? [
           {
             label:
-              filterPurpose === "BUSINESS"
+              activePurpose === "BUSINESS"
                 ? "Business only"
-                : filterPurpose === "UNCLASSIFIED"
+                : activePurpose === "UNCLASSIFIED"
                   ? "Needs confirmation only"
                   : "Private only",
             tone:
-              filterPurpose === "BUSINESS"
+              activePurpose === "BUSINESS"
                 ? ("success" as const)
                 : ("warning" as const),
           },
@@ -646,6 +667,13 @@ export default function LogbookPage() {
           }}
           onSelectVehicle={setSelectedVehicle}
           onChanged={loadTrips}
+          tripsToConfirm={tripsToConfirm.length}
+          kmToConfirm={tripsToConfirm.reduce((sum, trip) => sum + (trip.distanceKm || 0), 0)}
+          onShowTripsToConfirm={() => {
+            setFilterPurpose("UNCLASSIFIED");
+            setSelectedMonth("all");
+            document.getElementById("trip-history")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
         />
         <LogbookGapBanner
           selectedVehicleId={selectedVehicle}
@@ -767,7 +795,7 @@ export default function LogbookPage() {
           {/* Filters */}
           <div className="flex flex-col gap-2 md:flex-row">
             <Select
-              value={filterPurpose}
+              value={activePurpose}
               onValueChange={(v) => setFilterPurpose(v as typeof filterPurpose)}
               name="filterPurpose"
             >
@@ -838,7 +866,7 @@ export default function LogbookPage() {
         )}
 
         {/* Trip List */}
-        <div className="space-y-3">
+        <div id="trip-history" className="scroll-mt-20 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Trip History</h2>
             <span className="text-sm text-muted-foreground">
@@ -998,9 +1026,15 @@ export default function LogbookPage() {
                     lockedAt={trip.lockedAt}
                     lockedByName={trip.lockedByName}
                     lockedReason={trip.lockedReason}
-                    onEdit={() =>
-                      router.push(`/dashboard/trips/${trip.id}/edit`)
-                    }
+                    onEdit={() => {
+                      // Cancel in the form comes back to this car and this list
+                      window.history.replaceState(
+                        null,
+                        "",
+                        `/dashboard/logbook?vehicleId=${selectedVehicle}${activePurpose === "UNCLASSIFIED" ? "&purpose=UNCLASSIFIED" : ""}`,
+                      );
+                      router.push(`/dashboard/trips/${trip.id}/edit`);
+                    }}
                     onDelete={() => handleDeleteTrip(trip.id)}
                     onLock={(reason) => handleLockTrip(trip.id, reason)}
                     onUnlock={() => handleUnlockTrip(trip.id)}
