@@ -415,6 +415,7 @@ export function DashboardHeader({
     activeAlerts: loadedOdometerDriftAlerts,
     dismissAlert: dismissOdometerDriftAlert,
     deleteAlert: deleteOdometerDriftAlert,
+    recalculateOdometer: recalculateDriftOdometer,
     refreshAlerts: refreshOdometerDriftAlerts,
     checkAllVehicles: checkAllOdometerDrift,
   } = useOdometerDriftAlerts();
@@ -425,6 +426,8 @@ export function DashboardHeader({
 
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
+  const [recalculatingVehicleId, setRecalculatingVehicleId] = useState<string | null>(null);
+  const [recalculateFailedFor, setRecalculateFailedFor] = useState<string | null>(null);
   // F5: a fleet driver cannot dismiss reminders of a car and cannot fix odometer drift - that is for the owner, admin and manager
   const isDriver = isFleet && profile.role === UserRole.DRIVER;
   const odometerDriftAlerts = isDriver ? [] : loadedOdometerDriftAlerts;
@@ -1006,10 +1009,21 @@ export function DashboardHeader({
                                   variant="outline"
                                   size="sm"
                                   className="flex-1 h-8 text-xs"
-                                  onClick={() => window.location.href = `/dashboard/vehicles/${alert.vehicleId}/edit?from=odometer-drift`}
+                                  disabled={recalculatingVehicleId === alert.vehicleId}
+                                  onClick={async () => {
+                                    setRecalculatingVehicleId(alert.vehicleId);
+                                    setRecalculateFailedFor(null);
+                                    try {
+                                      await recalculateDriftOdometer(alert.vehicleId);
+                                    } catch {
+                                      setRecalculateFailedFor(alert.vehicleId);
+                                    } finally {
+                                      setRecalculatingVehicleId(null);
+                                    }
+                                  }}
                                 >
-                                  <ExternalLink className="h-3 w-3 mr-1" />
-                                  Recalculate
+                                  <RefreshCw className={`h-3 w-3 mr-1 ${recalculatingVehicleId === alert.vehicleId ? 'animate-spin' : ''}`} />
+                                  {recalculatingVehicleId === alert.vehicleId ? 'Recalculating...' : 'Recalculate'}
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -1021,6 +1035,13 @@ export function DashboardHeader({
                                   Dismiss
                                 </Button>
                               </div>
+                              )}
+                              {!isLowAssistant && (
+                                <p className={recalculateFailedFor === alert.vehicleId ? "text-xs text-destructive" : "text-[11px] text-muted-foreground"}>
+                                  {recalculateFailedFor === alert.vehicleId
+                                    ? 'The odometer could not be recalculated. Please try again.'
+                                    : `Recalculate sets the car to ${alert.computedOdometer.toLocaleString()} km, the highest real reading from your fuel, tyre and service expenses or the reading you typed.`}
+                                </p>
                               )}
                             </div>
                           ))}

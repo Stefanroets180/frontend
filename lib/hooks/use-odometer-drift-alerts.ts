@@ -21,6 +21,7 @@ export interface UseOdometerDriftAlertsResult {
   error: string | null
   dismissAlert: (vehicleId: string) => Promise<void>
   deleteAlert: (vehicleId: string) => Promise<void>
+  recalculateOdometer: (vehicleId: string) => Promise<void>
   refreshAlerts: () => Promise<void>
   checkAllVehicles: () => Promise<number>
 }
@@ -70,6 +71,17 @@ export function useOdometerDriftAlerts(): UseOdometerDriftAlertsResult {
     }
   }, [loadAlerts])
 
+  // Sets the car's km to the highest real reading and closes the warning - at any time, also for a locked car
+  const recalculateOdometer = useCallback(async (vehicleId: string) => {
+    try {
+      await api.post(`/vehicles/${vehicleId}/recalculate-odometer`, {})
+      await loadAlerts()
+    } catch (err) {
+      console.error('[useOdometerDriftAlerts] Failed to recalculate odometer:', err)
+      throw err
+    }
+  }, [loadAlerts])
+
   const checkAllVehicles = useCallback(async () => {
     console.log('[useOdometerDriftAlerts] Starting checkAllVehicles')
     try {
@@ -94,6 +106,7 @@ export function useOdometerDriftAlerts(): UseOdometerDriftAlertsResult {
     error,
     dismissAlert,
     deleteAlert,
+    recalculateOdometer,
     refreshAlerts: loadAlerts,
     checkAllVehicles,
   }
