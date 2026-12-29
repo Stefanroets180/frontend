@@ -15,6 +15,7 @@ import {
 import { Car, Calculator, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
+import { TaxSummaryCarsToFix, TaxSummarySteps, useTaxSummarySteps } from "@/components/dashboard/tax-summary-steps";
 import { useMyPermissions } from "@/hooks/usePermissions";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
@@ -173,6 +174,8 @@ export default function TaxSummaryPage() {
   const [sarsFormat, setSarsFormat] = useState<'PDF' | 'EXCEL' | 'HTML'>('PDF');
   const [error, setError] = useState<string | null>(null);
   const [vehicleTaxProfile, setVehicleTaxProfile] = useState<VehicleTaxProfile | null>(null);
+  const [profileCheckedFor, setProfileCheckedFor] = useState<string>(""); // the car of which the tax profile was looked up
+  const taxSteps = useTaxSummarySteps(); // OPEN-ITEMS 90(a)
   const [showTaxProfileConfig, setShowTaxProfileConfig] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Partial<VehicleTaxProfile>>({});
   const [vehicleCostInput, setVehicleCostInput] = useState<string>('');
@@ -496,7 +499,13 @@ export default function TaxSummaryPage() {
         setError("Failed to fetch tax summary");
       }
     } catch (err) {
-      setError("Failed to fetch tax summary");
+      // Never keep the figures of the previous car on the screen
+      setTaxSummary(null);
+      setTemporaryClosingOdometer(null);
+      setTravelAllowanceInput('');
+      setReimbursementRateInput('');
+      // "Not found" means: this car has no tax summary yet - the page then offers to calculate it
+      if (!isNotFoundError(err)) setError(reasonOf(err, "Failed to fetch tax summary"));
     } finally {
       setLoading(false);
     }
@@ -508,6 +517,7 @@ export default function TaxSummaryPage() {
     console.log("=== Fetching tax profile for vehicle:", selectedVehicleId, "===");
 
     let firstBusinessDate = "";
+    let profileFailed = false;
     try {
       // First, fetch first business trip date for auto-population
       try {
@@ -569,7 +579,11 @@ export default function TaxSummaryPage() {
         setVehicleCostInput('');
       } else {
         console.error("Failed to fetch vehicle tax profile:", err);
+        profileFailed = true;
+        setError("The tax profile could not be loaded. Please refresh the page.");
       }
+    } finally {
+      if (!profileFailed) setProfileCheckedFor(selectedVehicleId);
     }
   };
 
@@ -1208,6 +1222,40 @@ export default function TaxSummaryPage() {
     distanceSource: "Combined",
   } : null;
 
+  // OPEN-ITEMS 90(a): no figures while a step is open. Only for the running tax year, and not for a Tracking Only car (no tax claim).
+  const isRunningTaxYear = selectedTaxYear === taxYears[0];
+  const selectedCar = {
+    vehicleId: selectedVehicleId,
+    registration: selectedVehicle?.registrationNumber ?? 'this car',
+    hasOpeningReading: taxSummary?.openingOdometer != null,
+    hasTaxProfile: vehicleTaxProfile != null,
+  };
+  const selectedCarChecked = profileCheckedFor === selectedVehicleId && taxSummary?.vehicleId === selectedVehicleId;
+  const stepsApplyToSelectedCar = isRunningTaxYear && !(selectedCarChecked && vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY');
+  const openSteps = stepsApplyToSelectedCar && selectedCarChecked && taxSteps.checked ? taxSteps.stepsOf(selectedCar) : [];
+  const carsToFix = isRunningTaxYear && taxSteps.checked && !loading
+    ? allTaxSummaries
+        .filter((s) => vehicleTaxpayerTypes[s.vehicleId] !== 'TRACKING_ONLY')
+        .map((s) => {
+          const car = {
+            vehicleId: s.vehicleId,
+            registration: vehicles.find((v) => v.id === s.vehicleId)?.registrationNumber ?? 'Unknown Vehicle',
+            hasOpeningReading: s.openingOdometer != null,
+            hasTaxProfile: vehicleTaxpayerTypes[s.vehicleId] !== undefined,
+          };
+          return { car, steps: taxSteps.stepsOf(car) };
+        })
+        .filter((entry) => entry.steps.length > 0)
+    : [];
+  const showFigures = !isRunningTaxYear || (viewMode === 'individual'
+    ? !stepsApplyToSelectedCar || (selectedCarChecked && taxSteps.checked && openSteps.length === 0)
+    : taxSteps.checked && !loading && carsToFix.length === 0);
+  const afterStepFixed = async () => {
+    await taxSteps.refresh();
+    await handleCalculate();
+    if (vehicleTaxProfile) await fetchComparisonResults(undefined, true);
+  };
+
   const formatZAR = (value: number) => {
     return new Intl.NumberFormat("en-ZA", {
       style: "currency",
@@ -1284,6 +1332,35 @@ export default function TaxSummaryPage() {
         <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
           You can look at the Tax Summary, but you cannot change anything here. Ask the account owner if something must be changed.
         </p>
+      )}
+
+      {/* OPEN-ITEMS 90(a): what must be done first, in the right order */}
+      {viewMode === 'individual' && !loading && (
+        <TaxSummarySteps
+          key={selectedVehicleId}
+          car={selectedCar}
+          steps={openSteps}
+          recurringAlert={taxSteps.recurringOf(selectedVehicleId)}
+          driftAlert={taxSteps.driftOf(selectedVehicleId)}
+          mayFix={!isLowAssistant}
+          onGoToProfile={() => document.getElementById('tax-profile')?.scrollIntoView({ behavior: 'smooth' })}
+          onFixed={afterStepFixed}
+        />
+      )}
+      {viewMode === 'combined' && (
+        <TaxSummaryCarsToFix
+          cars={carsToFix}
+          onOpenCar={(vehicleId) => {
+            handleVehicleChange(vehicleId);
+            setViewMode('individual');
+          }}
+        />
+      )}
+      {isRunningTaxYear && taxSteps.failed && !taxSteps.checked && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive p-4">
+          <p className="text-sm text-destructive">The app could not check the odometer warnings, so no tax figures are shown.</p>
+          <Button size="sm" variant="outline" onClick={() => taxSteps.refresh()}>Try again</Button>
+        </div>
       )}
 
       {/* Filters */}
@@ -1459,7 +1536,7 @@ export default function TaxSummaryPage() {
 
       {/* Vehicle Tax Profile Configuration */}
       {viewMode === 'individual' && (
-        <Card className="dark:border-gray-700 dark:bg-gray-800">
+        <Card id="tax-profile" className="scroll-mt-20 dark:border-gray-700 dark:bg-gray-800">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 dark:text-gray-100">
               <Car className="h-5 w-5" />
@@ -2234,7 +2311,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Phase 8: Fleet Optimization Intelligence */}
-      {isFleetMode && viewMode === 'combined' && combinedSummary && (
+      {showFigures && isFleetMode && viewMode === 'combined' && combinedSummary && (
         <Card className="border-blue-200 bg-blue-50">
           <CardHeader>
             <CardTitle className="text-blue-900">Fleet Optimization Intelligence</CardTitle>
@@ -2266,7 +2343,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Fleet TOTAL TAX DEDUCTIBLE Display */}
-      {viewMode === 'combined' && allTaxSummaries.length > 0 && Object.keys(vehicleComparisonResults).length > 0 && ( /* OPEN-ITEMS 29: sum of all vehicles, Solo and Fleet */
+      {showFigures && viewMode === 'combined' && allTaxSummaries.length > 0 && Object.keys(vehicleComparisonResults).length > 0 && ( /* OPEN-ITEMS 29: sum of all vehicles, Solo and Fleet */
         <Card className="border-blue-200 bg-blue-50">
           <CardHeader>
             <CardTitle className="text-2xl font-bold text-blue-900">TOTAL TAX DEDUCTIBLE {isFleetMode ? '(Fleet)' : '(All Vehicles)'}</CardTitle>
@@ -2318,7 +2395,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Data Quality Banner */}
-      {((viewMode === 'individual' && (taxSummary || comparisonWarnings.length > 0)) || (viewMode === 'combined' && combinedSummary)) &&
+      {showFigures && ((viewMode === 'individual' && (taxSummary || comparisonWarnings.length > 0)) || (viewMode === 'combined' && combinedSummary)) &&
        ((viewMode === 'individual' ? (taxSummary?.dataQualityWarnings?.length || 0) + comparisonWarnings.length : combinedSummary?.dataQualityWarnings?.length || 0) > 0) && (
         <Card className="border-orange-200 bg-orange-50">
           <CardContent className="pt-6">
@@ -2390,7 +2467,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Summary Cards */}
-      {((viewMode === 'individual' && taxSummary) || (viewMode === 'combined' && combinedSummary)) && (
+      {showFigures && ((viewMode === 'individual' && taxSummary) || (viewMode === 'combined' && combinedSummary)) && (
         <>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <h2 className="text-xl font-semibold">
@@ -2718,7 +2795,7 @@ export default function TaxSummaryPage() {
       )}
 
       {/* Method Comparison Cards */}
-      {comparisonResults.length > 0 && viewMode === 'individual' && vehicleTaxProfile?.taxpayerType !== 'TRACKING_ONLY' && (
+      {showFigures && comparisonResults.length > 0 && viewMode === 'individual' && vehicleTaxProfile?.taxpayerType !== 'TRACKING_ONLY' && (
         <>
           <h2 className="text-xl font-semibold">Tax Calculation Method Comparison</h2>
           <div className="grid gap-6 md:grid-cols-3">
