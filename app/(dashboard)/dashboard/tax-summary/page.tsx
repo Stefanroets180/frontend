@@ -16,6 +16,7 @@ import { Car, Calculator, Download, AlertTriangle, CheckCircle } from "lucide-re
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { TaxSummaryCarsToFix, TaxSummarySteps, useTaxSummarySteps } from "@/components/dashboard/tax-summary-steps";
+import { useOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 import { useMyPermissions } from "@/hooks/usePermissions";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
@@ -176,6 +177,19 @@ export default function TaxSummaryPage() {
   const [vehicleTaxProfile, setVehicleTaxProfile] = useState<VehicleTaxProfile | null>(null);
   const [profileCheckedFor, setProfileCheckedFor] = useState<string>(""); // the car of which the tax profile was looked up
   const taxSteps = useTaxSummarySteps(); // OPEN-ITEMS 90(a)
+  const fixedOnThisPage = useRef(false); // this page already calculated again itself
+  useOdometerChanged(() => {
+    if (fixedOnThisPage.current) {
+      fixedOnThisPage.current = false;
+      return;
+    }
+    // Fixed somewhere else, for example in the bell: new steps and new figures here too
+    if (viewMode === 'combined') {
+      taxSteps.refresh().then(() => fetchAllTaxSummaries());
+    } else {
+      recalculateEverything();
+    }
+  });
   const [showTaxProfileConfig, setShowTaxProfileConfig] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Partial<VehicleTaxProfile>>({});
   const [vehicleCostInput, setVehicleCostInput] = useState<string>('');
@@ -1250,10 +1264,15 @@ export default function TaxSummaryPage() {
   const showFigures = !isRunningTaxYear || (viewMode === 'individual'
     ? !stepsApplyToSelectedCar || (selectedCarChecked && taxSteps.checked && openSteps.length === 0)
     : taxSteps.checked && !loading && carsToFix.length === 0);
-  const afterStepFixed = async () => {
+  const recalculateEverything = async () => {
     await taxSteps.refresh();
+    if (!taxSummary) return; // nothing was calculated for this car yet
     await handleCalculate();
     if (vehicleTaxProfile) await fetchComparisonResults(undefined, true);
+  };
+  const afterStepFixed = async () => {
+    await recalculateEverything();
+    fixedOnThisPage.current = true;
   };
 
   const formatZAR = (value: number) => {

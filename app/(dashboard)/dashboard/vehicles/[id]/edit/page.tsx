@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { api } from "@/lib/api/client";
+import { announceOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 import { Vehicle, FuelType } from "@/lib/types/database";
 import { useMyPermissions } from "@/hooks/usePermissions";
 
@@ -171,6 +172,7 @@ export default function EditVehiclePage() {
         currentOdometer: data.currentOdometer?.toString() || ""
       }));
       setShowDriftWarning(false);
+      announceOdometerChanged();
       alert("Odometer recalculated successfully!");
     } catch (error) {
       console.error("Error recalculating odometer:", error);

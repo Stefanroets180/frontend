@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api/client'
+import { announceOdometerChanged, useOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 
 export interface OdometerDriftAlert {
   id: string
@@ -50,11 +51,13 @@ export function useOdometerDriftAlerts(): UseOdometerDriftAlertsResult {
   useEffect(() => {
     loadAlerts()
   }, [loadAlerts])
+  useOdometerChanged(loadAlerts)
 
   const dismissAlert = useCallback(async (vehicleId: string) => {
     try {
       await api.post(`/alerts/odometer-drift/${vehicleId}/dismiss`, {})
       await loadAlerts()
+      announceOdometerChanged()
     } catch (err) {
       console.error('[useOdometerDriftAlerts] Failed to dismiss alert:', err)
       throw err
@@ -76,6 +79,7 @@ export function useOdometerDriftAlerts(): UseOdometerDriftAlertsResult {
     try {
       await api.post(`/vehicles/${vehicleId}/recalculate-odometer`, {})
       await loadAlerts()
+      announceOdometerChanged()
     } catch (err) {
       console.error('[useOdometerDriftAlerts] Failed to recalculate odometer:', err)
       throw err
@@ -89,6 +93,7 @@ export function useOdometerDriftAlerts(): UseOdometerDriftAlertsResult {
       const { data } = await api.post('/alerts/odometer-drift/check-all', {})
       console.log('[useOdometerDriftAlerts] Response data:', data)
       await loadAlerts()
+      announceOdometerChanged()
       console.log('[useOdometerDriftAlerts] Alerts refreshed')
       return data.alertsCreated || 0
     } catch (err) {

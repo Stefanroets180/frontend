@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { RecurringOdometerAlerts, type RecurringOdometerAlert } from '@/components/dashboard/recurring-odometer-alerts'
 import type { OdometerDriftAlert } from '@/lib/hooks/use-odometer-drift-alerts'
+import { announceOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 
 export type TaxStep = 'opening' | 'profile' | 'real-odometer' | 'drift'
 
@@ -100,6 +101,7 @@ export function TaxSummarySteps({ car, steps, recurringAlert, driftAlert, mayFix
     try {
       await api.post(`/vehicles/${car.vehicleId}/recalculate-odometer`, {})
       await onFixed()
+      announceOdometerChanged()
     } catch (err) {
       setError((err as { message?: string })?.message || 'The odometer could not be recalculated')
     } finally {

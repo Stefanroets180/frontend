@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { api } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
+import { announceOdometerChanged, useOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 
 export interface RecurringOdometerAlert {
   vehicleId: string
@@ -45,6 +46,7 @@ export function useRecurringOdometerAlerts() {
   useEffect(() => {
     refresh()
   }, [refresh])
+  useOdometerChanged(refresh)
 
   return { alerts, checked, refresh }
 }
@@ -82,6 +84,7 @@ export function RecurringOdometerAlerts({ alerts, onSaved }: RecurringOdometerAl
       await api.post(`/vehicles/${item.vehicleId}/real-odometer?odometerReading=${reading}`, {})
       setValues((prev) => ({ ...prev, [item.vehicleId]: '' }))
       await onSaved()
+      announceOdometerChanged()
     } catch (err) {
       const message = (err as { message?: string })?.message
       setErrors((prev) => ({ ...prev, [item.vehicleId]: message || 'The reading was not accepted - please check it' }))
@@ -183,6 +186,7 @@ export function RecurringOdometerBanner({
   // Solo (Stefan 28 Dec): the High assistant may type the real odometer, the Low assistant only sees the reminder
   const isLowAssistant = user?.role === 'ASSISTANT' && user?.assistantRole !== 'ASSISTANT_HIGH'
   const { alerts, checked, refresh } = useRecurringOdometerAlerts()
+  useOdometerChanged(() => { onChanged() }) // a reading typed in the bell also moves the trips in this logbook
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -239,7 +243,7 @@ export function RecurringOdometerBanner({
           (typeof recalculated === 'number' ? ` - ${recalculated} unconfirmed generated trip(s) recalculated to end at it.` : '.')
       )
       await refresh()
-      await onChanged()
+      announceOdometerChanged()
     } catch (err) {
       const message = (err as { message?: string })?.message
       setError(message || 'The reading was not accepted - please check it')
