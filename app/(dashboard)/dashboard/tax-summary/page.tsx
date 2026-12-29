@@ -129,6 +129,11 @@ const isOwnBusinessType = (type?: string) => type === 'SOLE_PROPRIETOR' || type 
 // apiFetch throws on every error answer; "HTTP 404" here means: this car has no tax profile (OPEN-ITEMS 76)
 const isNotFoundError = (err: unknown) => err instanceof Error && err.message.startsWith("HTTP 404");
 
+// The reason the server gives when it refuses something (for example an open odometer drift), without the technical "HTTP 400: ".
+// A fault of the server itself has no reason for the user: then the general text is shown.
+const reasonOf = (err: unknown, general: string) =>
+  (err instanceof Error && err.message.match(/^(?:HTTP 4\d\d|LOCKED_ERROR|CONFLICT_ERROR): (.+)$/)?.[1]) || general;
+
 // What the empty form shows is also what is filled in: a new profile starts as Employee + travel allowance + Actual Costs
 const newProfileForm = (datePlacedInBusinessUse: string, taxpayerType = 'EMPLOYEE'): Partial<VehicleTaxProfile> => ({
   datePlacedInBusinessUse,
@@ -659,7 +664,7 @@ export default function TaxSummaryPage() {
         setError(errorData.error || 'Failed to save tax profile');
       }
     } catch (err) {
-      setError('Failed to save tax profile');
+      setError(reasonOf(err, 'Failed to save tax profile'));
     } finally {
       setSavingProfile(false);
     }
@@ -704,7 +709,7 @@ export default function TaxSummaryPage() {
         setError(errorData.error || 'Failed to save temporary closing odometer');
       }
     } catch (err) {
-      setError('Failed to save temporary closing odometer');
+      setError(reasonOf(err, 'Failed to save temporary closing odometer'));
     } finally {
       setSavingTemporaryOdometer(false);
     }
@@ -741,7 +746,7 @@ export default function TaxSummaryPage() {
         setError(errorData.error || 'Failed to save travel allowance');
       }
     } catch (err) {
-      setError('Failed to save travel allowance');
+      setError(reasonOf(err, 'Failed to save travel allowance'));
     } finally {
       setSavingTravelAllowance(false);
     }
@@ -953,7 +958,7 @@ export default function TaxSummaryPage() {
         setError(errorData.error || 'Failed to save acquisition facts');
       }
     } catch (err) {
-      setError('Failed to save acquisition facts');
+      setError(reasonOf(err, 'Failed to save acquisition facts'));
     } finally {
       setSavingAcquisitionFacts(false);
     }
@@ -1061,7 +1066,7 @@ export default function TaxSummaryPage() {
         setError("Failed to calculate tax summary");
       }
     } catch (err) {
-      setError("Failed to calculate tax summary");
+      setError(reasonOf(err, "Failed to calculate tax summary"));
     } finally {
       setCalculateLoading(false);
     }
@@ -1108,7 +1113,7 @@ export default function TaxSummaryPage() {
         setError(errorData.error || `Failed to export ${exportType}`);
       }
     } catch (err) {
-      setError(`Failed to export ${exportType}`);
+      setError(reasonOf(err, `Failed to export ${exportType}`));
     } finally {
       setExportLoading(false);
     }
@@ -1162,7 +1167,7 @@ export default function TaxSummaryPage() {
         setError(message);
       }
     } catch (err) {
-      setError("Failed to export tax data");
+      setError(reasonOf(err, "Failed to export tax data"));
     } finally {
       setExportLoading(false);
     }
@@ -2943,12 +2948,18 @@ export default function TaxSummaryPage() {
         </Card>
       )}
 
+      {/* Always in view, wherever the button was that did not work */}
       {error && (
-        <Card className="border-destructive">
-          <CardContent className="pt-6">
-            <p className="text-destructive">{error}</p>
-          </CardContent>
-        </Card>
+        <div
+          role="alert"
+          className="fixed bottom-20 left-4 right-4 z-50 mx-auto flex max-w-xl items-start gap-3 rounded-lg border border-destructive bg-card p-4 shadow-lg md:bottom-6"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+          <p className="flex-1 text-sm text-destructive">{error}</p>
+          <Button variant="outline" size="sm" onClick={() => setError(null)}>
+            Close
+          </Button>
+        </div>
       )}
     </div>
   );
