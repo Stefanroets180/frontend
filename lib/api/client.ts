@@ -129,6 +129,16 @@ async function safeJsonParse(res: Response) {
   return res.json();
 }
 
+/**
+ * A saved, changed or deleted expense or trip can start or end an odometer warning. The bell, the logbook, the vehicle
+ * page and the Tax Summary then read their warnings again (same event name as in lib/hooks/use-odometer-changed.ts).
+ */
+function announceExpenseOrTripChange(path: string) {
+  if (typeof window !== 'undefined' && /^\/(expenses|trips)([/?]|$)/.test(path)) {
+    window.dispatchEvent(new Event('odometer-changed'));
+  }
+}
+
 export const api = {
   /** GET that returns null data on 404, 204, 400, or 500 (optional endpoints / stale backend). */
   getOptional: async (endpoint: string) => {
@@ -173,6 +183,7 @@ export const api = {
         body: JSON.stringify(body),
       });
       if (!res.ok) await handleAuthError(res, url);
+      announceExpenseOrTripChange(endpoint);
       // Handle 204 No Content responses
       if (res.status === 204) {
         return { data: null };
@@ -209,6 +220,7 @@ export const api = {
         body: JSON.stringify(body),
       });
       if (!res.ok) await handleAuthError(res, url);
+      announceExpenseOrTripChange(endpoint);
       return { data: await safeJsonParse(res) };
     } catch (error) {
       console.error(`[API] PUT ${url} failed:`, error);
@@ -224,6 +236,7 @@ export const api = {
         headers: getHeaders(),
       });
       if (!res.ok) await handleAuthError(res, url);
+      announceExpenseOrTripChange(endpoint);
       // DELETE endpoints often return 204 No Content or 200 OK with empty body
       if (res.status === 204 || res.status === 200) {
         const contentType = res.headers.get('content-type');
@@ -310,7 +323,9 @@ export async function apiPostMultipart(
     if (token) headers['Authorization'] = `Bearer ${token}`;
   }
   const p = path.startsWith('/') ? path : `/${path}`;
-  return fetch(`${API_URL}${p}`, { method, headers, body: formData });
+  const res = await fetch(`${API_URL}${p}`, { method, headers, body: formData });
+  if (res.ok) announceExpenseOrTripChange(p);
+  return res;
 }
 
 // ============================================================================
