@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -69,6 +69,8 @@ import { ImageCropModal } from "@/components/ui/image-crop-modal";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { usePermissions } from "@/hooks/usePermissions";
 import { LogbookGapBanner } from "@/components/dashboard/logbook-gap-alerts";
+import { ClosingOdometerAlerts, useClosingOdometerAlerts } from "@/components/dashboard/closing-odometer-alerts";
+import { announceOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 
 interface OdometerVerificationRecord {
   id: string;
@@ -88,6 +90,12 @@ interface OdometerVerificationRecord {
   lockedAt?: Date;
   lockedByName?: string;
   lockedReason?: string;
+}
+
+/** The reason in the words of the server, without "HTTP 400:" */
+function reasonOf(err: unknown): string {
+  const message = err instanceof Error ? err.message.replace(/^HTTP \d+: /, "") : "";
+  return message || "This did not work. Please try again.";
 }
 
 interface TaxReadinessAuditProps {
@@ -111,6 +119,13 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
   const router = useRouter();
   
   const [selectedYear, setSelectedYear] = useState<number>(getSATaxYear());
+  const { alerts: closingAlerts } = useClosingOdometerAlerts();
+  // A warning about a closing odometer links to its own tax year
+  const askedYear = Number(useSearchParams().get("taxYear"));
+  useEffect(() => {
+    const thisYear = getSATaxYear();
+    if (askedYear > thisYear - 5 && askedYear <= thisYear) setSelectedYear(askedYear);
+  }, [askedYear]);
   const [verifications, setVerifications] = useState<
     OdometerVerificationRecord[]
   >([]);
@@ -365,6 +380,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
     try {
       await api.delete(`/odometer-verifications/${verificationId}`);
       setVerifications((prev) => prev.filter((v) => v.id !== verificationId));
+      announceOdometerChanged();
     } catch (error) {
       console.error("Failed to delete verification:", error);
       throw error;
@@ -399,6 +415,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
             : v,
         ),
       );
+      announceOdometerChanged();
     } catch (err) {
       console.error("Failed to lock verification:", err);
       throw err;
@@ -423,6 +440,7 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
             : v,
         ),
       );
+      announceOdometerChanged();
     } catch (err) {
       console.error("Failed to unlock verification:", err);
       throw err;
@@ -480,6 +498,16 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
         )}
 
         <LogbookGapBanner />
+
+        {closingAlerts.some((a) => a.taxYear === selectedYear) && (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Closing odometer must be corrected</p>
+            <ClosingOdometerAlerts
+              alerts={closingAlerts.filter((a) => a.taxYear === selectedYear)}
+              withButton={false}
+            />
+          </div>
+        )}
 
         {/* Current Window Status */}
         {(isOpeningWindow || isClosingWindow) && (
@@ -687,6 +715,10 @@ function ReadingCard({
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [lockReason, setLockReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [actionError, setActionError] = useState(""); // why the server refused, shown in the open dialog
+  useEffect(() => {
+    setActionError("");
+  }, [showDeleteDialog, showLockDialog, showUnlockDialog, showEditDialog]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showCropModal, setShowCropModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -733,6 +765,7 @@ function ReadingCard({
       setShowDeleteDialog(false);
     } catch (err) {
       console.error("Failed to delete:", err);
+      setActionError(reasonOf(err));
     } finally {
       setIsProcessing(false);
     }
@@ -747,6 +780,7 @@ function ReadingCard({
       setLockReason("");
     } catch (err) {
       console.error("Failed to lock:", err);
+      setActionError(reasonOf(err));
     } finally {
       setIsProcessing(false);
     }
@@ -760,6 +794,7 @@ function ReadingCard({
       setShowUnlockDialog(false);
     } catch (err) {
       console.error("Failed to unlock:", err);
+      setActionError(reasonOf(err));
     } finally {
       setIsProcessing(false);
     }
@@ -768,7 +803,15 @@ function ReadingCard({
   const handleSaveChanges = async () => {
     if (!record) return;
     setIsProcessing(true);
+    setActionError("");
     try {
+      // First the km: when they are refused, the photo is not replaced either
+      const newKm = Number(editOdometerValue.trim().replace(/,/g, ""));
+      if (editOdometerValue.trim() && !Number.isNaN(newKm) && newKm !== record.odometerValue) {
+        await api.patch(`/compliance/odometer/${record.id}`, { odometerValue: newKm });
+        (record as any).odometerValue = newKm;
+      }
+
       if (selectedFile) {
         const formData = new FormData();
         formData.append("photo", selectedFile);
@@ -823,8 +866,10 @@ function ReadingCard({
       setSelectedFile(null);
       // Refresh data to show updated image
       await onRefresh();
+      announceOdometerChanged();
     } catch (err) {
       console.error("Failed to save odometer changes:", err);
+      setActionError(reasonOf(err));
     } finally {
       setIsProcessing(false);
     }
@@ -1026,6 +1071,18 @@ function ReadingCard({
                 <span className="truncate">Edit</span>
               </Button>
             )}
+            {!isLocked && canDeleteReadings && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full h-8 !flex-none text-destructive hover:text-destructive"
+                onClick={() => setShowDeleteDialog(true)}
+                title="Delete reading"
+              >
+                <Trash2 className="h-3 w-3 mr-1 shrink-0" />
+                <span className="truncate">Delete</span>
+              </Button>
+            )}
             {isAdminOrManager && (
               <Button
                 variant="outline"
@@ -1042,12 +1099,12 @@ function ReadingCard({
                 {isLocked ? (
                   <>
                     <Unlock className="h-3 w-3 mr-1 shrink-0" />
-                    <span className="truncate">Re-open</span>
+                    <span className="truncate">Unlock (re-open)</span>
                   </>
                 ) : (
                   <>
                     <Lock className="h-3 w-3 mr-1 shrink-0" />
-                    <span className="truncate">Confirm record</span>
+                    <span className="truncate">Lock (confirm record)</span>
                   </>
                 )}
               </Button>
@@ -1096,12 +1153,16 @@ function ReadingCard({
               records.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isProcessing}>
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={(e: React.MouseEvent) => {
+                e.preventDefault(); // stays open while deleting, and when the server refuses
+                handleDelete();
+              }}
               disabled={isProcessing}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
@@ -1135,6 +1196,7 @@ function ReadingCard({
                 onChange={(e) => setLockReason(e.target.value)}
               />
             </div>
+            {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           </div>
           <DialogFooter>
             <Button
@@ -1187,6 +1249,7 @@ function ReadingCard({
               )}
             </div>
           )}
+          {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           <DialogFooter>
             <Button
               variant="outline"
@@ -1300,6 +1363,7 @@ function ReadingCard({
               )}
             </div>
           </div>
+          {actionError && <p className="text-sm text-destructive">{actionError}</p>}
           <DialogFooter>
             <Button
               variant="outline"

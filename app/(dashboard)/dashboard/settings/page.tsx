@@ -1416,6 +1416,7 @@ function SettingsContent() {
       {showTaxReadiness && (
         <DashboardCollapsiblePanel
           panelId="settings-tax-readiness"
+          openFor={requestedTab === "tax-readiness" ? searchParams.toString() : null}
           title="Tax Readiness"
           description="Review and confirm your opening and closing odometer records for SARS."
           tone="warning"

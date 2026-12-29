@@ -49,6 +49,7 @@ import { useTyreRotationWarnings } from "@/lib/hooks/use-tyre-rotation-warnings"
 import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
 import { useMissingReceipts } from "@/lib/hooks/use-missing-receipts";
 import { useOdometerDriftAlerts, OdometerDriftAlert } from "@/lib/hooks/use-odometer-drift-alerts";
+import { ClosingOdometerAlerts, useClosingOdometerAlerts } from "@/components/dashboard/closing-odometer-alerts";
 import { RecurringOdometerAlerts, useRecurringOdometerAlerts } from "@/components/dashboard/recurring-odometer-alerts";
 import { BusinessKmAlerts, useBusinessKmAlerts } from "@/components/dashboard/business-km-alerts";
 import {
@@ -421,6 +422,8 @@ export function DashboardHeader({
   } = useOdometerDriftAlerts();
   // OPEN-ITEMS 40: recurring trips guessed > 650 km past the last real reading
   const { alerts: recurringOdometerAlerts, refresh: refreshRecurringOdometerAlerts } = useRecurringOdometerAlerts();
+  // OPEN-ITEMS 90 (R5): a trip or expense is above the closing odometer of its tax year
+  const { alerts: loadedClosingOdometerAlerts } = useClosingOdometerAlerts();
   // OPEN-ITEMS 2.6: business km more than total km - no tax result until fixed
   const { alerts: businessKmAlerts } = useBusinessKmAlerts();
 
@@ -431,6 +434,7 @@ export function DashboardHeader({
   // F5: a fleet driver cannot dismiss reminders of a car and cannot fix odometer drift - that is for the owner, admin and manager
   const isDriver = isFleet && profile.role === UserRole.DRIVER;
   const odometerDriftAlerts = isDriver ? [] : loadedOdometerDriftAlerts;
+  const closingOdometerAlerts = isDriver || isRentalCustomer ? [] : loadedClosingOdometerAlerts;
   const displayName = profile.firstName
     ? `${profile.firstName} ${profile.lastName ?? ""}`.trim()
     : null;
@@ -484,7 +488,7 @@ export function DashboardHeader({
     expiryCounts.upcomingCount +
     (tyreWarningCount - tyreCriticalCount);
   const totalMissingReceipts = missingReceipts.length;
-  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length;
+  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length + closingOdometerAlerts.length;
   const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts;
 
   // Check for critical items
@@ -913,6 +917,18 @@ export function DashboardHeader({
                         </div>
                         <div className="p-2 space-y-2">
                           <BusinessKmAlerts alerts={businessKmAlerts} />
+                        </div>
+                      </>
+                    )}
+                    {closingOdometerAlerts.length > 0 && (
+                      <>
+                        <div className="flex items-center justify-between px-2 py-1 border-b border-border">
+                          <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                            Closing odometer must be corrected ({closingOdometerAlerts.length})
+                          </p>
+                        </div>
+                        <div className="p-2 space-y-2">
+                          <ClosingOdometerAlerts alerts={closingOdometerAlerts} onOpen={() => setNotificationsOpen(false)} />
                         </div>
                       </>
                     )}

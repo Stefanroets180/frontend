@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils'
 import { OdometerReadingType, getTaxYearReadingWindow } from '@/lib/types/database'
 import { API_URL } from '@/lib/api/client'
+import { announceOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 import { ImageCropModal } from '@/components/ui/image-crop-modal'
 
 interface OdometerCaptureFormProps {
@@ -223,11 +224,8 @@ export function OdometerCaptureForm({
       return
     }
 
-    if (odometerNum < lastKnownOdometer) {
-      setError(`Odometer reading cannot be less than the last known value (${lastKnownOdometer.toLocaleString()} km)`)
-      return
-    }
-
+    // Not compared with the car's km of today: an opening, or a closing added after 28 February, is lower than that.
+    // The server checks a closing against the trips and expenses of its own tax year.
     setIsSubmitting(true)
     setError(null)
 
@@ -262,17 +260,19 @@ export function OdometerCaptureForm({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}))
-        throw new Error((data as { message?: string }).message || 'Failed to submit verification')
+        const { error, message } = data as { error?: string; message?: string }
+        throw new Error(error || message || 'Failed to submit verification')
       }
 
       setStep('success')
+      announceOdometerChanged()
     } catch (err) {
       console.error('Submit error:', err)
       setError(err instanceof Error ? err.message : 'Failed to submit. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
-  }, [imageData, odometerValue, vehicleId, currentTaxYear, readingType, capturedAt, gpsPosition, lastKnownOdometer])
+  }, [imageData, odometerValue, vehicleId, currentTaxYear, readingType, capturedAt, gpsPosition])
 
   // Success state
   if (step === 'success') {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,8 @@ interface DashboardCollapsiblePanelProps {
   openLabel?: string;
   closedLabel?: string;
   defaultOpen?: boolean;
+  /** A link asked for this panel: it opens and comes into view. A new value asks again. */
+  openFor?: string | null;
   className?: string;
   contentClassName?: string;
   children: ReactNode;
@@ -146,6 +148,7 @@ export function DashboardCollapsiblePanel({
   openLabel = "Hide details",
   closedLabel = "Show details",
   defaultOpen = true,
+  openFor = null,
   className,
   contentClassName,
   children,
@@ -184,6 +187,19 @@ export function DashboardCollapsiblePanel({
     }
   }, [defaultOpen, panelId, user?.email, user?.organizationMode, user?.role]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // After the saved open/closed state above, so the link wins
+  useEffect(() => {
+    if (!openFor || !storageKey) return;
+    setIsOpen(true);
+    const timer = setTimeout(
+      () => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      300,
+    );
+    return () => clearTimeout(timer);
+  }, [openFor, storageKey]);
+
   const handleToggle = () => {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
@@ -203,8 +219,9 @@ export function DashboardCollapsiblePanel({
 
   return (
     <div
+      ref={panelRef}
       className={cn(
-        "space-y-3 rounded-2xl border p-4 w-full overflow-hidden",
+        "scroll-mt-20 space-y-3 rounded-2xl border p-4 w-full overflow-hidden",
         DASHBOARD_PANEL_CONTAINER_STYLES[tone],
         className,
       )}

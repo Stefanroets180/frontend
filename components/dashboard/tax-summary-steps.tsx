@@ -11,11 +11,12 @@ import Link from 'next/link'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
+import { ClosingOdometerAlerts, loadClosingOdometerAlerts, type ClosingOdometerAlert } from '@/components/dashboard/closing-odometer-alerts'
 import { RecurringOdometerAlerts, type RecurringOdometerAlert } from '@/components/dashboard/recurring-odometer-alerts'
 import type { OdometerDriftAlert } from '@/lib/hooks/use-odometer-drift-alerts'
 import { announceOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 
-export type TaxStep = 'opening' | 'profile' | 'real-odometer' | 'drift'
+export type TaxStep = 'opening' | 'profile' | 'closing' | 'real-odometer' | 'drift'
 
 export interface TaxStepCar {
   vehicleId: string
@@ -31,15 +32,18 @@ const DRIFT_KM = 100
 export function useTaxSummarySteps() {
   const [recurring, setRecurring] = useState<RecurringOdometerAlert[]>([])
   const [drift, setDrift] = useState<OdometerDriftAlert[]>([])
+  const [closing, setClosing] = useState<ClosingOdometerAlert[]>([])
   const [checked, setChecked] = useState(false)
   const [failed, setFailed] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
-      const [recurringAnswer, driftAnswer] = await Promise.all([
+      const [recurringAnswer, driftAnswer, closingAnswer] = await Promise.all([
         api.get('/alerts/recurring-odometer'),
         api.get('/alerts/odometer-drift'),
+        loadClosingOdometerAlerts(),
       ])
+      setClosing(closingAnswer)
       setRecurring(Array.isArray(recurringAnswer.data) ? recurringAnswer.data : [])
       setDrift(Array.isArray(driftAnswer.data) ? driftAnswer.data : [])
       setFailed(false)
@@ -58,22 +62,30 @@ export function useTaxSummarySteps() {
   const driftOf = (vehicleId: string) =>
     drift.find((a) => a.vehicleId === vehicleId && !a.isDismissed && Math.abs(a.storedOdometer - a.computedOdometer) >= DRIFT_KM)
 
+  const closingOf = (vehicleId: string, taxYear: number) =>
+    closing.find((a) => a.vehicleId === vehicleId && a.taxYear === taxYear)
+
   // The order matters: a real odometer reading also sets the car's km, so the drift comes last
-  const stepsOf = (car: TaxStepCar): TaxStep[] => {
+  // running: the tax year of today. In an older year only the closing odometer can still be wrong.
+  const stepsOf = (car: TaxStepCar, taxYear: number, running: boolean): TaxStep[] => {
+    const closingStep: TaxStep[] = closingOf(car.vehicleId, taxYear) ? ['closing'] : []
+    if (!running) return closingStep
     const steps: TaxStep[] = []
     if (!car.hasOpeningReading) steps.push('opening')
     if (!car.hasTaxProfile) steps.push('profile')
+    steps.push(...closingStep)
     if (recurringOf(car.vehicleId)) steps.push('real-odometer')
     if (driftOf(car.vehicleId)) steps.push('drift')
     return steps
   }
 
-  return { checked, failed, refresh, stepsOf, recurringOf, driftOf }
+  return { checked, failed, refresh, stepsOf, recurringOf, driftOf, closingOf }
 }
 
 const TITLES: Record<TaxStep, string> = {
   opening: 'Add the opening odometer reading of this tax year',
   profile: 'Fill in the tax profile of this car',
+  closing: 'Correct the closing odometer of this tax year',
   'real-odometer': "Type the car's real odometer (recurring trips)",
   drift: "Correct the car's odometer (drift)",
 }
@@ -83,13 +95,14 @@ interface TaxSummaryStepsProps {
   steps: TaxStep[]
   recurringAlert?: RecurringOdometerAlert
   driftAlert?: OdometerDriftAlert
+  closingAlert?: ClosingOdometerAlert
   mayFix: boolean
   onGoToProfile: () => void
   onFixed: () => Promise<void> | void
 }
 
 /** One car: all open steps, with the fix inside the first one */
-export function TaxSummarySteps({ car, steps, recurringAlert, driftAlert, mayFix, onGoToProfile, onFixed }: TaxSummaryStepsProps) {
+export function TaxSummarySteps({ car, steps, recurringAlert, driftAlert, closingAlert, mayFix, onGoToProfile, onFixed }: TaxSummaryStepsProps) {
   const [recalculating, setRecalculating] = useState(false)
   const [error, setError] = useState('')
 
@@ -110,6 +123,9 @@ export function TaxSummarySteps({ car, steps, recurringAlert, driftAlert, mayFix
   }
 
   const fix = (step: TaxStep) => {
+    if (step === 'closing') {
+      return closingAlert ? <ClosingOdometerAlerts alerts={[closingAlert]} /> : null
+    }
     if (!mayFix) {
       return <p className="text-sm text-muted-foreground">Please ask the account owner to do this step.</p>
     }

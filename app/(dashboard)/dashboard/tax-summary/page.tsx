@@ -1236,7 +1236,8 @@ export default function TaxSummaryPage() {
     distanceSource: "Combined",
   } : null;
 
-  // OPEN-ITEMS 90(a): no figures while a step is open. Only for the running tax year, and not for a Tracking Only car (no tax claim).
+  // OPEN-ITEMS 90(a): no figures while a step is open, and not for a Tracking Only car (no tax claim). In a tax year that is over
+  // only the closing odometer can still be a step.
   const isRunningTaxYear = selectedTaxYear === taxYears[0];
   const selectedCar = {
     vehicleId: selectedVehicleId,
@@ -1245,9 +1246,11 @@ export default function TaxSummaryPage() {
     hasTaxProfile: vehicleTaxProfile != null,
   };
   const selectedCarChecked = profileCheckedFor === selectedVehicleId && taxSummary?.vehicleId === selectedVehicleId;
-  const stepsApplyToSelectedCar = isRunningTaxYear && !(selectedCarChecked && vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY');
-  const openSteps = stepsApplyToSelectedCar && selectedCarChecked && taxSteps.checked ? taxSteps.stepsOf(selectedCar) : [];
-  const carsToFix = isRunningTaxYear && taxSteps.checked && !loading
+  const stepsApplyToSelectedCar = !(selectedCarChecked && vehicleTaxProfile?.taxpayerType === 'TRACKING_ONLY');
+  const openSteps = stepsApplyToSelectedCar && selectedCarChecked && taxSteps.checked
+    ? taxSteps.stepsOf(selectedCar, selectedTaxYear, isRunningTaxYear)
+    : [];
+  const carsToFix = taxSteps.checked && !loading
     ? allTaxSummaries
         .filter((s) => vehicleTaxpayerTypes[s.vehicleId] !== 'TRACKING_ONLY')
         .map((s) => {
@@ -1257,13 +1260,15 @@ export default function TaxSummaryPage() {
             hasOpeningReading: s.openingOdometer != null,
             hasTaxProfile: vehicleTaxpayerTypes[s.vehicleId] !== undefined,
           };
-          return { car, steps: taxSteps.stepsOf(car) };
+          return { car, steps: taxSteps.stepsOf(car, selectedTaxYear, isRunningTaxYear) };
         })
         .filter((entry) => entry.steps.length > 0)
     : [];
-  const showFigures = !isRunningTaxYear || (viewMode === 'individual'
-    ? !stepsApplyToSelectedCar || (selectedCarChecked && taxSteps.checked && openSteps.length === 0)
-    : taxSteps.checked && !loading && carsToFix.length === 0);
+  const showFigures = !isRunningTaxYear
+    ? (viewMode === 'individual' ? openSteps.length === 0 : carsToFix.length === 0)
+    : (viewMode === 'individual'
+      ? !stepsApplyToSelectedCar || (selectedCarChecked && taxSteps.checked && openSteps.length === 0)
+      : taxSteps.checked && !loading && carsToFix.length === 0);
   const recalculateEverything = async () => {
     await taxSteps.refresh();
     if (!taxSummary) return; // nothing was calculated for this car yet
@@ -1361,6 +1366,7 @@ export default function TaxSummaryPage() {
           steps={openSteps}
           recurringAlert={taxSteps.recurringOf(selectedVehicleId)}
           driftAlert={taxSteps.driftOf(selectedVehicleId)}
+          closingAlert={taxSteps.closingOf(selectedVehicleId, selectedTaxYear)}
           mayFix={!isLowAssistant}
           onGoToProfile={() => document.getElementById('tax-profile')?.scrollIntoView({ behavior: 'smooth' })}
           onFixed={afterStepFixed}
