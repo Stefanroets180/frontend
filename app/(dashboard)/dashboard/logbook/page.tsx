@@ -52,6 +52,7 @@ type TripRow = Trip & {
   vehicle: { registration: string; make: string; model: string };
   lockedByUserId?: string;
   driverName?: string;
+  recurringTemplateId?: string;
 };
 
 // Generated recurring trips are saved as UNCLASSIFIED until the user confirms them (OPEN-ITEMS 36)
@@ -264,7 +265,8 @@ export default function LogbookPage() {
   }
 
   const canChangeTrip = (trip: TripRow, key: 'EDIT_ALL_ENTRIES' | 'DELETE_ALL_ENTRIES') =>
-    !isFleetMode || trip.userId === user?.id || mayChangeAllTrips(key)
+    !isFleetMode || trip.userId === user?.id || mayChangeAllTrips(key) ||
+    (currentUserRole === 'MANAGER' && !!trip.recurringTemplateId) // a manager corrects the recurring trips of the drivers (Stefan 30 Dec)
 
   // Fleet only: a driver / rental customer only locks his own trips and does not open a lock of someone else
   const canLockTrip = (trip: TripRow) => {
@@ -377,6 +379,7 @@ export default function LogbookPage() {
           vehicleId: String(t.vehicleId),
           userId: String(t.userId ?? ""),
           driverName: t.driverName ? String(t.driverName) : undefined,
+          recurringTemplateId: t.recurringTemplateId ? String(t.recurringTemplateId) : undefined,
           tripDate: new Date(String(t.tripDate)),
           startTime: t.startTime ? String(t.startTime).slice(0, 5) : undefined,
           endTime: t.endTime ? String(t.endTime).slice(0, 5) : undefined,

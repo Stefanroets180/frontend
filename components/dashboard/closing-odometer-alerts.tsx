@@ -12,6 +12,7 @@ import { Gauge } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
+import { useMyPermissions } from '@/hooks/usePermissions'
 import { useOdometerChanged } from '@/lib/hooks/use-odometer-changed'
 
 export interface ClosingOdometerAlert {
@@ -53,9 +54,12 @@ interface ClosingOdometerAlertsProps {
 
 export function ClosingOdometerAlerts({ alerts, withButton = true, onOpen }: ClosingOdometerAlertsProps) {
   const { user } = useAuth()
-  // Only the account owner unlocks a closing odometer; the Low assistant only looks
+  const { may } = useMyPermissions()
+  // Only the account owner unlocks a closing odometer; the Low assistant only looks. Fleet: the wrong closing has to be deleted
+  // first, so a manager without that switch asks the owner
   const mustAskOwner = (alert: ClosingOdometerAlert) =>
-    user?.role === 'ASSISTANT' && (alert.locked || user?.assistantRole !== 'ASSISTANT_HIGH')
+    !may('TAX_AUDIT', 'DELETE_READINGS') ||
+    (user?.role === 'ASSISTANT' && (alert.locked || user?.assistantRole !== 'ASSISTANT_HIGH'))
 
   return (
     <>

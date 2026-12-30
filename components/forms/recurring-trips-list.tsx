@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { getRecurringTripsByVehicle, deleteRecurringTrip } from '@/lib/api/client';
+import { useAuth } from '@/lib/contexts/auth-context';
 import type { RecurringTrip } from '@/lib/types/database';
 
 interface RecurringTripsListProps {
@@ -10,6 +11,9 @@ interface RecurringTripsListProps {
 }
 
 export default function RecurringTripsList({ vehicleId, canDelete = true }: RecurringTripsListProps) {
+  const { user, isFleetMode } = useAuth();
+  // Fleet (Stefan 30 Dec): a driver only deletes the recurring trips he made himself
+  const mayDelete = (trip: RecurringTrip) => canDelete && (user?.role !== 'DRIVER' || trip.userId === user?.id);
   const [trips, setTrips] = useState<RecurringTrip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,7 +41,12 @@ export default function RecurringTripsList({ vehicleId, canDelete = true }: Recu
 
   const handleDelete = async (id: string) => {
     if (confirm('Delete this recurring trip?')) {
-      await deleteRecurringTrip(id);
+      try {
+        await deleteRecurringTrip(id);
+      } catch (err) {
+        const reason = err instanceof Error ? err.message.match(/^HTTP 4\d\d: (.+)$/)?.[1] : undefined;
+        alert(reason || 'The recurring trip could not be deleted. Please try again.');
+      }
       fetchTrips();
     }
   };
@@ -57,8 +66,13 @@ export default function RecurringTripsList({ vehicleId, canDelete = true }: Recu
               <p className="text-sm text-muted-foreground">
                 Days: {trip.recurrenceDays} | Purpose: {trip.purpose}
               </p>
+              {isFleetMode && trip.userName && (
+                <p className="text-xs text-muted-foreground">
+                  {trip.userId === user?.id ? 'Made by you' : `Made by ${trip.userName}`}
+                </p>
+              )}
             </div>
-            {canDelete && (
+            {mayDelete(trip) && (
               <button 
                 onClick={() => handleDelete(trip.id)}
                 className="text-red-600 text-sm dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"

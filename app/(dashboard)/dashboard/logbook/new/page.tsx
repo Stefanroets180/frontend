@@ -78,9 +78,11 @@ function NewTripContent() {
     DELETE_OWN_ENTRIES: ['DRIVER', 'MANAGER', 'ADMIN', 'ASSISTANT_HIGH']
   };
 
-  // Permission checks for assistants
+  // Permission checks for assistants, and on the fleet side for a driver (the same switches as the server)
+  const hasSwitches = currentUserRole === 'ASSISTANT' || currentUserRole === 'DRIVER';
+  const isRentalCustomer = currentUserRole === 'RENTAL_CUSTOMER'; // no recurring trips
   const canEditOwn = () => {
-    if (currentUserRole !== 'ASSISTANT') return true;
+    if (!hasSwitches) return true;
     if (!permissions || !currentUserRole) return true; // Non-assistants can edit
     const editOverride = permissions.find(
       (p: any) => p.permissionType === 'LOGBOOK' &&
@@ -93,7 +95,7 @@ function NewTripContent() {
   };
 
   const canDeleteOwn = () => {
-    if (currentUserRole !== 'ASSISTANT') return true;
+    if (!hasSwitches) return true;
     if (!permissions || !currentUserRole) return true; // Non-assistants can delete
     const deleteOverride = permissions.find(
       (p: any) => p.permissionType === 'LOGBOOK' &&
@@ -467,12 +469,12 @@ function NewTripContent() {
         </div>
 
         {/* Existing Recurring Trips List */}
-        {formData.vehicleId && (
+        {formData.vehicleId && !isRentalCustomer && (
           <RecurringTripsList vehicleId={formData.vehicleId} canDelete={canDeleteOwn()} />
         )}
 
         {/* Save as Recurring Toggle using modular component */}
-        {canEditOwn() && (
+        {canEditOwn() && !isRentalCustomer && (
           <RecurringTripToggle onRecurringChange={handleRecurringChange} />
         )}
 

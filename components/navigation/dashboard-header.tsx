@@ -52,6 +52,7 @@ import { useOdometerDriftAlerts, OdometerDriftAlert } from "@/lib/hooks/use-odom
 import { ClosingOdometerAlerts, useClosingOdometerAlerts } from "@/components/dashboard/closing-odometer-alerts";
 import { RecurringOdometerAlerts, useRecurringOdometerAlerts } from "@/components/dashboard/recurring-odometer-alerts";
 import { BusinessKmAlerts, useBusinessKmAlerts } from "@/components/dashboard/business-km-alerts";
+import { DriverTripsPopup, DriverTripsToCheck, useDriverTripsToCheck } from "@/components/dashboard/driver-trips-to-check";
 import {
   TyreRotationWarning,
   getTyreRotationStatusColor,
@@ -426,6 +427,8 @@ export function DashboardHeader({
   const { alerts: loadedClosingOdometerAlerts } = useClosingOdometerAlerts();
   // OPEN-ITEMS 2.6: business km more than total km - no tax result until fixed
   const { alerts: businessKmAlerts } = useBusinessKmAlerts();
+  // Fleet (Stefan 30 Dec): recurring trips a driver confirmed, for the owner and the managers to check
+  const { trips: driverTripsToCheck, loaded: driverTripsLoaded, refresh: refreshDriverTripsToCheck } = useDriverTripsToCheck();
 
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
@@ -488,13 +491,15 @@ export function DashboardHeader({
     expiryCounts.upcomingCount +
     (tyreWarningCount - tyreCriticalCount);
   const totalMissingReceipts = missingReceipts.length;
-  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length + closingOdometerAlerts.length;
+  const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length + closingOdometerAlerts.length + driverTripsToCheck.length;
   const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts;
 
   // Check for critical items
   const hasExpiryExpired = expiryCounts.expiredCount > 0 || tyreCriticalCount > 0;
 
   return (
+    <>
+    <DriverTripsPopup trips={driverTripsToCheck} loaded={driverTripsLoaded} onChanged={refreshDriverTripsToCheck} />
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
       <div className="flex h-14 items-center justify-between px-4">
         {/* Left — logo + mode badge */}
@@ -908,6 +913,22 @@ export function DashboardHeader({
                 <TabsContent value="odometer" className="m-0 h-full">
                   {/* Separate parts: business km more than total km (OPEN-ITEMS 2.6), recurring-trip logbook (OPEN-ITEMS 40) and expense odometer drift */}
                   <div className="flex flex-col h-full max-h-[460px] overflow-y-auto">
+                    {driverTripsToCheck.length > 0 && (
+                      <>
+                        <div className="flex items-center justify-between px-2 py-1 border-b border-border">
+                          <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                            Trips to check ({driverTripsToCheck.length})
+                          </p>
+                        </div>
+                        <div className="p-2">
+                          <DriverTripsToCheck
+                            trips={driverTripsToCheck}
+                            onChanged={refreshDriverTripsToCheck}
+                            onOpen={() => setNotificationsOpen(false)}
+                          />
+                        </div>
+                      </>
+                    )}
                     {businessKmAlerts.length > 0 && (
                       <>
                         <div className="flex items-center justify-between px-2 py-1 border-b border-border">
@@ -1168,5 +1189,6 @@ export function DashboardHeader({
         </div>
       </div>
     </header>
+    </>
   );
 }
