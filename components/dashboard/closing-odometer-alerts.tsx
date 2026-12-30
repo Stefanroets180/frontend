@@ -65,7 +65,7 @@ export function ClosingOdometerAlerts({ alerts, withButton = true, onOpen }: Clo
           className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-card p-3"
         >
           <div className="flex items-start gap-2">
-            <div className="rounded-full bg-amber-500/20 p-1.5">
+            <div className="shrink-0 rounded-full bg-amber-500/20 p-1.5">
               <Gauge className="h-4 w-4 text-amber-600" />
             </div>
             <div className="min-w-0">

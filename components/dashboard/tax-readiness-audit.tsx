@@ -374,7 +374,10 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
     }
   });
 
-  const displayVehicles = Object.entries(vehicleVerifications);
+  // Always in the same order: the list of the server changes order after a save, and then you click the wrong car
+  const displayVehicles = Object.entries(vehicleVerifications).sort(([, a], [, b]) =>
+    a.vehicleReg.localeCompare(b.vehicleReg),
+  );
 
   const handleDeleteVerification = async (verificationId: string) => {
     try {
@@ -478,6 +481,16 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
+        {closingAlerts.some((a) => a.taxYear === selectedYear) && (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Closing odometer must be corrected</p>
+            <ClosingOdometerAlerts
+              alerts={closingAlerts.filter((a) => a.taxYear === selectedYear)}
+              withButton={false}
+            />
+          </div>
+        )}
+
         {/* what to fill in and lock: not for the Low assistant, who only looks */}
         {!isLowAssistant && (
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
@@ -498,16 +511,6 @@ export function TaxReadinessAudit({ className }: TaxReadinessAuditProps) {
         )}
 
         <LogbookGapBanner />
-
-        {closingAlerts.some((a) => a.taxYear === selectedYear) && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Closing odometer must be corrected</p>
-            <ClosingOdometerAlerts
-              alerts={closingAlerts.filter((a) => a.taxYear === selectedYear)}
-              withButton={false}
-            />
-          </div>
-        )}
 
         {/* Current Window Status */}
         {(isOpeningWindow || isClosingWindow) && (
@@ -639,7 +642,7 @@ function VehicleVerificationCard({
 
       {/* Readings Grid */}
       <div className="flex flex-col md:flex-row w-full overflow-hidden" style={{ maxWidth: '100%', overflow: 'hidden' }}>
-        <div className="w-full md:w-1/2 min-w-0 overflow-hidden border-r-0 md:border-r border-border" style={{ maxWidth: '50%', width: '50%', flex: '0 0 auto', overflow: 'hidden', isolation: 'isolate' }}>
+        <div className="w-full md:w-1/2 min-w-0 shrink-0 overflow-hidden isolate border-b md:border-b-0 md:border-r border-border">
           <div className="w-full overflow-hidden" style={{ maxWidth: '100%', overflow: 'hidden' }}>
             <ReadingCard
               type="OPENING"
@@ -657,7 +660,7 @@ function VehicleVerificationCard({
             />
           </div>
         </div>
-        <div className="w-full md:w-1/2 min-w-0 overflow-hidden" style={{ maxWidth: '50%', width: '50%', flex: '0 0 auto', overflow: 'hidden', isolation: 'isolate' }}>
+        <div className="w-full md:w-1/2 min-w-0 shrink-0 overflow-hidden isolate">
           <div className="w-full overflow-hidden" style={{ maxWidth: '100%', overflow: 'hidden' }}>
             <ReadingCard
               type="CLOSING"
