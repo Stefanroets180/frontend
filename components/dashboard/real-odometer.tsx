@@ -131,14 +131,18 @@ export function RealOdometerReadings({ vehicleId }: { vehicleId: string }) {
       setMessage('Enter the odometer reading shown in the car (km)')
       return
     }
-    const last = readings[0]
-    if (!replaceEarlier && last && reading - last.km > BIG_JUMP_KM && !window.confirm(
-      `${reading.toLocaleString()} km is ${(reading - last.km).toLocaleString()} km more than the last reading you entered (${last.km.toLocaleString()} km). Are you sure this is right?`
-    )) return
     setBusy(true)
     setMessage('')
     setSaved('')
     try {
+      // Compared with the km of the car itself: that also works when no reading was typed yet, or when a fuel purchase is newer
+      if (!replaceEarlier) {
+        const { data: car } = await api.getOptional(`/vehicles/${vehicleId}`)
+        const carKm = Number(car?.currentOdometer ?? readings[0]?.km ?? reading)
+        if (reading - carKm > BIG_JUMP_KM && !window.confirm(
+          `${reading.toLocaleString()} km is ${(reading - carKm).toLocaleString()} km more than your car has now (${carKm.toLocaleString()} km). Are you sure this is right?`
+        )) return
+      }
       const result = await saveRealOdometer(vehicleId, reading, replaceEarlier)
       setValue('')
       setSaved(realOdometerSavedText(reading, result))
