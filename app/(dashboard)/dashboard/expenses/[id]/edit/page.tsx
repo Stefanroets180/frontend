@@ -19,7 +19,8 @@ import { PersonalLicenseForm } from "@/components/forms/personal-license-form-si
 import { OtherExpenseForm } from "@/components/forms/other-expense-form";
 import { FinanceLeaseForm } from "@/components/forms/finance-lease-form";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
-import { ExpenseCategory, Vehicle } from "@/lib/types/database";
+import { TaxChoiceSwitch, hasTaxChoice, taxChoiceValue, useMayChooseTax } from "@/components/forms/tax-choice-switch";
+import { ExpenseCategory, TaxExpenseClassification, Vehicle } from "@/lib/types/database";
 import type { EntryImage } from "@/lib/types/database";
 import { processExpenseImage } from "@/lib/utils/image-converter";
 import { useAuth } from "@/lib/contexts/auth-context";
@@ -49,6 +50,11 @@ export default function EditExpensePage({
   const [initialData, setInitialData] = useState<any>(null);
   const [receiptImages, setReceiptImages] = useState<EntryImage[]>([]);
   const [id, setId] = useState<string | null>(null);
+  // OPEN-ITEMS 90(c): null = the switch "Qualifying for tax" is not touched, then the expense keeps what it has
+  const mayChooseTax = useMayChooseTax();
+  const [taxChoice, setTaxChoice] = useState<boolean | null>(null);
+  const withTaxChoice = <T extends object>(data: T) =>
+    taxChoice === null ? data : { ...data, taxExpenseClassification: taxChoiceValue(taxChoice) };
 
   const refreshReceiptImages = useCallback(async () => {
     if (!id) return;
@@ -314,7 +320,8 @@ export default function EditExpensePage({
               notes: data.tyrePurchase?.notes,
               enableRotationTracking:
                 data.tyrePurchase?.enableRotationTracking || false,
-              drivetrainType: data.tyrePurchase?.drivetrainType || "",
+              // empty text is not a drivetrain: tyres without rotation tracking could then not be saved, without any message
+              drivetrainType: data.tyrePurchase?.drivetrainType || undefined,
             });
             break;
 
@@ -610,7 +617,7 @@ export default function EditExpensePage({
               }
 
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/fuel/${id}`, formData);
             }}
@@ -649,7 +656,7 @@ export default function EditExpensePage({
               };
 
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/carwash/${id}`, formData);
             }}
@@ -688,7 +695,7 @@ export default function EditExpensePage({
                 supplierName: expenseData.workshopName as string,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (invoiceImage) formData.append("receipt", invoiceImage);
               await saveMultipartChange(`/expenses/mechanic/${id}`, formData);
             }}
@@ -730,7 +737,7 @@ export default function EditExpensePage({
                 supplierName: expenseData.shopName as string,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/maintenance/${id}`, formData);
             }}
@@ -772,7 +779,7 @@ export default function EditExpensePage({
                 drivetrainType: expenseData.drivetrainType as string,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/tyres/${id}`, formData);
             }}
@@ -831,7 +838,7 @@ export default function EditExpensePage({
                 coverDetails: expenseData.coverDetails,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               if (odometerImage) formData.append("odometerPhoto", odometerImage);
               await saveMultipartChange(`/expenses/insurance/${id}`, formData);
@@ -899,7 +906,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               if (odometerImage) formData.append("odometerPhoto", odometerImage);
               await saveMultipartChange(`/expenses/tracking/${id}`, formData);
@@ -958,7 +965,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/etoll/${id}`, formData);
             }}
@@ -1016,7 +1023,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/license/${id}`, formData);
             }}
@@ -1076,7 +1083,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/roadworthy/${id}`, formData);
             }}
@@ -1124,7 +1131,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/personal-license/${id}`, formData);
             }}
@@ -1180,7 +1187,7 @@ export default function EditExpensePage({
                 notes: expenseData.notes,
               };
               const formData = new FormData();
-              formData.append("data", JSON.stringify({ ...dataToSend, id }));
+              formData.append("data", JSON.stringify(withTaxChoice({ ...dataToSend, id })));
               if (receiptImage) formData.append("receipt", receiptImage);
               await saveMultipartChange(`/expenses/other-fixed/${id}`, formData);
             }}
@@ -1198,14 +1205,14 @@ export default function EditExpensePage({
             onSubmit={async (data) => {
               const expenseData = data as Record<string, unknown>;
               try {
-                await api.put(`/expenses/${id}`, {
+                await api.put(`/expenses/${id}`, withTaxChoice({
                   category: expense.category,
                   amountZar: expenseData.amountZar,
                   expenseDate: expenseData.date,
                   supplierName: expenseData.providerName,
                   description: expenseData.description,
                   invoiceNumber: expenseData.referenceNumber,
-                });
+                }));
                 router.push('/dashboard/expenses');
               } catch (err) {
                 const reason = err instanceof Error ? err.message.replace(/^HTTP \d+: /, "") : "Please try again.";
@@ -1254,6 +1261,15 @@ export default function EditExpensePage({
 
       {/* Content */}
       <div className="p-4 pb-24">
+        {mayChooseTax && hasTaxChoice(expense.category) && (
+          <div className="mb-4 rounded-lg border border-border bg-card p-4">
+            <TaxChoiceSwitch
+              qualifying={taxChoice ?? expense.taxExpenseClassification === TaxExpenseClassification.QUALIFYING_CURRENT_EXPENSE}
+              onChange={setTaxChoice}
+              note={taxChoice === null ? undefined : "Changed. Save the form below to keep it."}
+            />
+          </div>
+        )}
         {renderForm()}
       </div>
     </div>

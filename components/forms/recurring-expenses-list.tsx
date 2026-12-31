@@ -12,6 +12,7 @@ interface RecurringExpense {
   recurrenceDaysOfMonth?: string;
   recurrenceStartDate?: string;
   recurrenceEndDate?: string;
+  taxExpenseClassification?: string | null;
 }
 
 interface RecurringExpensesListProps {
@@ -87,6 +88,11 @@ export default function RecurringExpensesList({ vehicleId }: RecurringExpensesLi
               <p className="text-sm text-muted-foreground">
                 Amount: R{expense.amountZar.toFixed(2)} | Days: {expense.recurrenceDays || 'N/A'}
               </p>
+              {expense.taxExpenseClassification && (
+                <p className="text-sm text-muted-foreground">
+                  Qualifying for tax: {expense.taxExpenseClassification === 'QUALIFYING_CURRENT_EXPENSE' ? 'yes' : 'no'}
+                </p>
+              )}
             </div>
             <button
               onClick={() => handleDelete(expense.id)}

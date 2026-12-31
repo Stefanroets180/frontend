@@ -438,6 +438,7 @@ export const createRecurringExpense = async (data: {
   supplierName?: string;
   invoiceNumber?: string;
   isTaxDeductible?: boolean;
+  taxExpenseClassification?: string; // the switch "Qualifying for tax"; empty = the app decides
   odometerReading?: number;
   isRecurring: boolean;
   recurrenceDays?: string;

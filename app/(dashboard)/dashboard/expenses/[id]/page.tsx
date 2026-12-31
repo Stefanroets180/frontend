@@ -29,13 +29,7 @@ import { useAuth } from "@/lib/contexts/auth-context";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { TaxChoiceSwitch, hasTaxChoice, taxChoiceValue } from "@/components/forms/tax-choice-switch";
 
 interface Expense {
   id: string;
@@ -89,7 +83,6 @@ export default function ExpenseDetailPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | null>(null);
   const [savedImages, setSavedImages] = useState<EntryImage[]>([]);
-  const [editingClassification, setEditingClassification] = useState(false);
   const [classificationSaving, setClassificationSaving] = useState(false);
   const [vatSaving, setVatSaving] = useState(false);
   const [allowedCategories, setAllowedCategories] = useState<ExpenseCategory[]>([]);
@@ -281,10 +274,10 @@ export default function ExpenseDetailPage() {
           ? { ...prev, taxExpenseClassification: newClassification }
           : prev
       );
-      setEditingClassification(false);
     } catch (err) {
       console.error("Failed to update classification:", err);
-      alert("Failed to update tax classification.");
+      const reason = err instanceof Error ? err.message.replace(/^(HTTP \d+|LOCKED_ERROR): /, "") : "Please try again.";
+      alert(`The change was NOT saved. ${reason}`);
     } finally {
       setClassificationSaving(false);
     }
@@ -329,6 +322,10 @@ export default function ExpenseDetailPage() {
       </div>
     );
   }
+
+  // OPEN-ITEMS 90(c): everything that is not "qualifying" does not count; the two "review" values mean nobody has chosen yet
+  const isQualifying = expense.taxExpenseClassification === TaxExpenseClassification.QUALIFYING_CURRENT_EXPENSE;
+  const isNotChosen = !isQualifying && expense.taxExpenseClassification !== TaxExpenseClassification.PERSONAL_OR_NON_QUALIFYING;
 
   return (
     <div className="min-h-screen">
@@ -380,48 +377,35 @@ export default function ExpenseDetailPage() {
               <span className="text-muted-foreground">Category</span>
               <span>{EXPENSE_CATEGORY_LABELS[expense.category]}</span>
             </div>
-            <div className="flex items-center justify-between py-2 border-b">
-              <span className="text-muted-foreground">Tax Classification</span>
-              {!editingClassification ? (
-                <div className="flex items-center gap-2">
-                  <span className={expense.taxExpenseClassification === TaxExpenseClassification.UNCATEGORIZED ? "text-orange-600 font-medium" : ""}>
-                    {expense.taxExpenseClassification || "Uncategorized"}
-                  </span>
-                  {!onlyLooks && (
-                  <Button variant="ghost" size="sm" onClick={() => setEditingClassification(true)} className="h-8">
-                    Edit
-                  </Button>
-                  )}
+            <div className="py-2 border-b">
+              {!hasTaxChoice(expense.category) ? (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Qualifying for tax</span>
+                  <span className="text-right">No, it is not linked to a car</span>
+                </div>
+              ) : onlyLooks ? (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Qualifying for tax</span>
+                  <span>{isQualifying ? "Yes" : isNotChosen ? "Not chosen yet" : "No"}</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2">
-                  <Select
-                    value={expense.taxExpenseClassification || ""}
-                    onValueChange={(value) => handleClassificationUpdate(value as TaxExpenseClassification)}
-                    disabled={classificationSaving}
-                  >
-                    <SelectTrigger className="w-48 h-8">
-                      <SelectValue placeholder="Select classification" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={TaxExpenseClassification.QUALIFYING_CURRENT_EXPENSE}>
-                        Qualifying Current Expense
-                      </SelectItem>
-                      <SelectItem value={TaxExpenseClassification.CAPITAL_OR_ALLOWANCE_REVIEW}>
-                        Capital/Allowance Review
-                      </SelectItem>
-                      <SelectItem value={TaxExpenseClassification.PERSONAL_OR_NON_QUALIFYING}>
-                        Personal/Non-Qualifying
-                      </SelectItem>
-                      <SelectItem value={TaxExpenseClassification.UNCATEGORIZED}>
-                        Uncategorized
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button variant="ghost" size="sm" onClick={() => setEditingClassification(false)} disabled={classificationSaving} className="h-8">
-                    Cancel
-                  </Button>
-                </div>
+                <TaxChoiceSwitch
+                  qualifying={isQualifying}
+                  onChange={(value) => handleClassificationUpdate(taxChoiceValue(value))}
+                  disabled={classificationSaving}
+                  note={isNotChosen ? "Nobody has chosen this yet." : undefined}
+                />
+              )}
+              {!onlyLooks && isNotChosen && hasTaxChoice(expense.category) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  disabled={classificationSaving}
+                  onClick={() => handleClassificationUpdate(taxChoiceValue(false))}
+                >
+                  Not a business cost, leave it off
+                </Button>
               )}
             </div>
             {VAT_BEARING_CATEGORIES.includes(expense.category) && (

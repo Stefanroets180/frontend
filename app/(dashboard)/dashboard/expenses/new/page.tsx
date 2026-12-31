@@ -29,6 +29,7 @@ import { PersonalLicenseForm } from '@/components/forms/personal-license-form-si
 import { OtherExpenseForm } from '@/components/forms/other-expense-form'
 import { FinanceLeaseForm } from '@/components/forms/finance-lease-form'
 import RecurringExpensesList from '@/components/forms/recurring-expenses-list'
+import { TaxChoiceSwitch, hasTaxChoice, taxChoiceStartsOn, taxChoiceValue, useMayChooseTax } from '@/components/forms/tax-choice-switch'
 import { ExpenseCategory, Vehicle } from '@/lib/types/database'
 import { api, apiPostMultipart, createRecurringExpense } from '@/lib/api/client'
 import { useExpiryAlerts } from '@/lib/hooks/use-expiry-alerts'
@@ -63,6 +64,14 @@ function NewExpenseContent() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // OPEN-ITEMS 90(c): the switch "Qualifying for tax". Another type of expense starts again with its own starting position.
+  const mayChooseTax = useMayChooseTax()
+  const [taxChoice, setTaxChoice] = useState<{ category: ExpenseCategory; qualifying: boolean } | null>(null)
+  const showTaxChoice = mayChooseTax && hasTaxChoice(selectedCategory)
+  const qualifying = !!selectedCategory && (taxChoice?.category === selectedCategory ? taxChoice.qualifying : taxChoiceStartsOn(selectedCategory))
+  const withTaxChoice = <T extends object>(data: T) =>
+    showTaxChoice ? { ...data, taxExpenseClassification: taxChoiceValue(qualifying) } : data
 
   // Fetch vehicles from API
   useEffect(() => {
@@ -136,7 +145,7 @@ function NewExpenseContent() {
       }
       
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/fuel', formData)
@@ -179,7 +188,7 @@ function NewExpenseContent() {
       }
       
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (invoiceImage) formData.append('receipt', invoiceImage)
 
       const response = await apiPostMultipart('/expenses/mechanic', formData)
@@ -222,7 +231,7 @@ function NewExpenseContent() {
       }
       
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/maintenance', formData)
@@ -268,7 +277,7 @@ function NewExpenseContent() {
       }
       
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/tyres', formData)
@@ -326,7 +335,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart(`/expenses/${endpoint}`, formData)
@@ -393,7 +402,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
       if (odometerImage) formData.append('odometerPhoto', odometerImage)
 
@@ -486,7 +495,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       formData.append('receipt', receiptImage)
       if (odometerImage) formData.append('odometerPhoto', odometerImage)
 
@@ -552,7 +561,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/etoll', formData)
@@ -609,7 +618,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/license', formData)
@@ -669,7 +678,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/roadworthy', formData)
@@ -719,7 +728,7 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/personal-license', formData)
@@ -760,8 +769,9 @@ function NewExpenseContent() {
         const recurringData = {
           vehicleId: expenseData.vehicleId as string,
           userId: localStorage.getItem('user_id') || '',
-          category: expenseData.categoryLabel as string || 'OTHER_FIXED',
-          description: expenseData.expenseDescription as string,
+          // the label is free text ("Parking"), not one of the fixed types: sent as the type, the backend refused the expense
+          category: 'OTHER_FIXED',
+          description: [expenseData.categoryLabel, expenseData.expenseDescription].filter(Boolean).join(': '),
           amountZar: (expenseData.amountZar as number) || 0,
           supplierName: expenseData.providerName as string,
           invoiceNumber: expenseData.referenceNumber as string,
@@ -776,7 +786,7 @@ function NewExpenseContent() {
           recurrenceEndDate: periodEnd,
         }
 
-        await createRecurringExpense(recurringData)
+        await createRecurringExpense(withTaxChoice(recurringData))
         router.push('/dashboard/expenses')
         return
       }
@@ -804,12 +814,11 @@ function NewExpenseContent() {
       }
 
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
-      // Use parking endpoint if categoryLabel is "Parking", otherwise use other-fixed
-      const endpoint = expenseData.categoryLabel === 'Parking' ? '/expenses/parking' : '/expenses/other-fixed'
-      const response = await apiPostMultipart(endpoint, formData)
+      // Also for the label "Parking": the backend has no address of its own to add parking, so that was never saved
+      const response = await apiPostMultipart('/expenses/other-fixed', formData)
 
       if (!response.ok) {
         const errorText = await response.text()
@@ -858,7 +867,7 @@ function NewExpenseContent() {
           recurrenceEndDate: expenseData.endDate as string || undefined,
         }
 
-        await createRecurringExpense(recurringData)
+        await createRecurringExpense(withTaxChoice(recurringData))
         router.push('/dashboard/expenses')
         return
       }
@@ -874,7 +883,7 @@ function NewExpenseContent() {
         invoiceNumber: expenseData.referenceNumber,
       }
 
-      await api.post('/expenses', dataToSend)
+      await api.post('/expenses', withTaxChoice(dataToSend))
 
       router.push('/dashboard/expenses')
     } catch (error) {
@@ -907,7 +916,7 @@ function NewExpenseContent() {
       }
       
       const formData = new FormData()
-      formData.append('data', JSON.stringify(dataToSend))
+      formData.append('data', JSON.stringify(withTaxChoice(dataToSend)))
       if (receiptImage) formData.append('receipt', receiptImage)
 
       const response = await apiPostMultipart('/expenses/carwash', formData)
@@ -1090,6 +1099,14 @@ function NewExpenseContent() {
 
       {/* Content */}
       <div className="p-4 pb-24">
+        {showTaxChoice && selectedCategory && (
+          <div className="mb-4 rounded-lg border border-border bg-card p-4">
+            <TaxChoiceSwitch
+              qualifying={qualifying}
+              onChange={(value) => setTaxChoice({ category: selectedCategory, qualifying: value })}
+            />
+          </div>
+        )}
         {renderForm()}
       </div>
     </div>

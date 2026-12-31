@@ -208,7 +208,9 @@ export function LicenseRenewalForm({
 
     // Validate odometer reading against current vehicle odometer
     const selectedVehicle = vehicles.find(v => v.id === data.vehicleId);
-    if (selectedVehicle && selectedVehicle.currentOdometer !== undefined) {
+    // An old renewal keeps its own reading: only a new or changed reading is checked, otherwise it could never be edited again
+    const sameReading = mode === "edit" && data.odometerReading === initialData?.odometerReading;
+    if (!sameReading && selectedVehicle && selectedVehicle.currentOdometer !== undefined) {
       if (data.odometerReading < selectedVehicle.currentOdometer) {
         alert(`Odometer reading (${data.odometerReading} km) cannot be lower than current vehicle odometer (${selectedVehicle.currentOdometer} km). Please enter a value equal to or higher than the current odometer.`);
         return;
