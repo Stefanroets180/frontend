@@ -38,6 +38,7 @@ import { useAssistants } from '@/hooks/useAssistants'
 import { usePermissions, useMyPermissions } from '@/hooks/usePermissions'
 import { AddAssistantDialog } from '@/components/settings/AddAssistantDialog'
 import { AssistantAccessDialog } from '@/components/settings/assistant-access-dialog'
+import { RemoveAssistantDialog } from '@/components/settings/remove-assistant-dialog'
 import { accessDay, isAccessOver } from '@/components/settings/access-until-field'
 
 interface TeamMember {
@@ -102,9 +103,10 @@ export default function OrganizationPage() {
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   // Assistant state (for individual account owners only)
-  const { assistants, isLoading: isLoadingAssistants, removeAssistant, reactivateAssistant, isReactivating } = useAssistants({ enabled: isSoloMode })
+  const { assistants, isLoading: isLoadingAssistants, reactivateAssistant, isReactivating } = useAssistants({ enabled: isSoloMode })
   const [showAddAssistant, setShowAddAssistant] = useState(false)
-  const [accessAssistant, setAccessAssistant] = useState<any>(null) // whose last day of access is being changed
+  const [accessAssistant, setAccessAssistant] = useState<any>(null) // whose last day of access or car is being changed
+  const [assistantToRemove, setAssistantToRemove] = useState<any>(null) // asks first, then removes
 
   // Permissions state
   const { data: permissions } = usePermissions(organization?.id || '')
@@ -686,9 +688,9 @@ export default function OrganizationPage() {
                                 <Badge variant="outline" className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400">
                                   {assistant.assistantRole || 'ASSISTANT'}
                                 </Badge>
-                                {assistant.assignedVehicleRegistration && (
+                                {assistant.assistantRole === 'ASSISTANT_LOW' && (
                                   <Badge variant="secondary" className="text-xs">
-                                    {assistant.assignedVehicleRegistration}
+                                    {assistant.assignedVehicleId ? `Only ${assistant.assignedVehicleRegistration || 'one vehicle'}` : 'All vehicles'}
                                   </Badge>
                                 )}
                                 {assistant.accessUntil && (
@@ -704,7 +706,7 @@ export default function OrganizationPage() {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8"
-                              title="Change the last day of access"
+                              title={assistant.assistantRole === 'ASSISTANT_LOW' ? 'Change the vehicles or the last day of access' : 'Change the last day of access'}
                               onClick={() => setAccessAssistant(assistant)}
                             >
                               <Clock className="h-4 w-4" />
@@ -714,7 +716,7 @@ export default function OrganizationPage() {
                               size="icon"
                               className="h-8 w-8 text-destructive hover:text-destructive"
                               title="Remove"
-                              onClick={() => removeAssistant(assistant.assistantId)}
+                              onClick={() => setAssistantToRemove(assistant)}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -1351,6 +1353,9 @@ export default function OrganizationPage() {
       )}
       {isSoloMode && (
         <AssistantAccessDialog assistant={accessAssistant} onClose={() => setAccessAssistant(null)} />
+      )}
+      {isSoloMode && (
+        <RemoveAssistantDialog assistant={assistantToRemove} onClose={() => setAssistantToRemove(null)} />
       )}
     </div>
   )

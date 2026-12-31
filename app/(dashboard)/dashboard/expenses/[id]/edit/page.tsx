@@ -22,6 +22,7 @@ import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { TaxChoiceSwitch, hasTaxChoice, taxChoiceValue, useMayChooseTax } from "@/components/forms/tax-choice-switch";
 import { ExpenseCategory, TaxExpenseClassification, Vehicle } from "@/lib/types/database";
 import type { EntryImage } from "@/lib/types/database";
+import { cleanOtherLabel, otherExpenseTypeOf } from "@/lib/other-expense-type";
 import { processExpenseImage } from "@/lib/utils/image-converter";
 import { useAuth } from "@/lib/contexts/auth-context";
 
@@ -513,8 +514,8 @@ export default function EditExpensePage({
                 data.otherFixedExpense?.expenseDescription ||
                 data.description ||
                 "",
-              otherExpenseType: data.otherFixedExpense?.otherExpenseType || undefined,
-              categoryLabel: data.otherFixedExpense?.categoryLabel || undefined,
+              otherExpenseType: otherExpenseTypeOf(data.otherFixedExpense?.categoryLabel),
+              categoryLabel: cleanOtherLabel(data.otherFixedExpense?.categoryLabel),
               providerName: data.otherFixedExpense?.providerName || data.supplierName,
               referenceNumber: data.otherFixedExpense?.referenceNumber,
               amountZar: data.amountZar || 0,

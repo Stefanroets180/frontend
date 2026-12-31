@@ -1026,7 +1026,7 @@ function SettingsContent() {
                     </Button>
                     {templates.find(t => t.slot === 1) ? (
                       <span className="text-xs text-muted-foreground">
-                        Saved {new Date(templates.find(t => t.slot === 1)!.updatedAt).toLocaleDateString('en-ZA')}
+                        Saved {new Date(templates.find(t => t.slot === 1)!.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">Not saved yet</span>
@@ -1044,7 +1044,7 @@ function SettingsContent() {
                     </Button>
                     {templates.find(t => t.slot === 2) ? (
                       <span className="text-xs text-muted-foreground">
-                        Saved {new Date(templates.find(t => t.slot === 2)!.updatedAt).toLocaleDateString('en-ZA')}
+                        Saved {new Date(templates.find(t => t.slot === 2)!.updatedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">Not saved yet</span>

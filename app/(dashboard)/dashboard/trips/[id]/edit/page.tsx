@@ -198,7 +198,7 @@ export default function EditTripPage() {
           <div>
             <h1 className="font-semibold text-sm">Edit Trip</h1>
             <p className="text-xs text-muted-foreground">
-              {formData.tripDate && new Date(formData.tripDate).toLocaleDateString('en-ZA')}
+              {formData.tripDate && new Date(formData.tripDate).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}
             </p>
           </div>
         </div>

@@ -771,7 +771,7 @@ function NewExpenseContent() {
           userId: localStorage.getItem('user_id') || '',
           // the label is free text ("Parking"), not one of the fixed types: sent as the type, the backend refused the expense
           category: 'OTHER_FIXED',
-          description: [expenseData.categoryLabel, expenseData.expenseDescription].filter(Boolean).join(': '),
+          description: [expenseData.categoryLabel === 'Other' ? undefined : expenseData.categoryLabel, expenseData.expenseDescription].filter(Boolean).join(': '),
           amountZar: (expenseData.amountZar as number) || 0,
           supplierName: expenseData.providerName as string,
           invoiceNumber: expenseData.referenceNumber as string,
@@ -782,8 +782,8 @@ function NewExpenseContent() {
           recurrenceDaysOfMonth: Array.isArray(expenseData.recurrenceDaysOfMonth)
             ? (expenseData.recurrenceDaysOfMonth as number[]).join(',')
             : undefined,
-          recurrenceStartDate: periodStart,
-          recurrenceEndDate: periodEnd,
+          recurrenceStartDate: expenseData.periodStartDate instanceof Date ? toLocalDateString(expenseData.periodStartDate) : expenseDate,
+          recurrenceEndDate: expenseData.periodEndDate instanceof Date ? toLocalDateString(expenseData.periodEndDate) : undefined,
         }
 
         await createRecurringExpense(withTaxChoice(recurringData))

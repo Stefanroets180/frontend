@@ -39,7 +39,8 @@ export interface UpdateAssistantRequest {
   accessForever?: boolean; // true = take the end date away
   dateRangeStart?: string;
   dateRangeEnd?: string;
-  assignedVehicleId?: string;
+  assignedVehicleId?: string; // another car, empty = no change
+  allVehicles?: boolean; // true = take the limit to one car away
 }
 
 export function useAssistants(options?: { enabled?: boolean }) {

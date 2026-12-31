@@ -92,6 +92,7 @@ interface TaxYearSummary {
   distanceSource: string;
   openingOdometer?: number;
   closingOdometer?: number;
+  closingOdometerSource?: string | null; // ODOMETER_VERIFICATION = the real closing, TEMPORARY_CLOSING, CAR_CURRENT_KM
   temporaryClosingOdometer?: number;
   travelAllowanceCents?: number | null;
   reimbursementRateCentsPerKm?: number | null; // OPEN-ITEMS 58B: rate per km the employer paid
@@ -124,6 +125,21 @@ interface TaxComparisonResponse {
   results: Record<string, TaxCalculationResult>;
   dataQualityWarnings?: string[];
 }
+
+/** What the box "Temporary Closing Odometer" does now: the real closing wins, then the higher of the typed value and the km of the car */
+const temporaryClosingText = (summary: TaxYearSummary | null) => {
+  const km = summary?.closingOdometer != null ? ` (${summary.closingOdometer.toLocaleString()} km)` : '';
+  switch (summary?.closingOdometerSource) {
+    case 'ODOMETER_VERIFICATION':
+      return `Not used: your real closing odometer${km} from Tax Readiness counts.`;
+    case 'TEMPORARY_CLOSING':
+      return `Used now for your tax estimate${km}. As soon as your car shows more km, the app uses the km of the car.`;
+    case 'CAR_CURRENT_KM':
+      return `You can leave this empty: the app uses the current km of your car${km}. To see an estimate for later you can type up to 2,000 km more.`;
+    default:
+      return 'Only for your tax estimate, until you enter the real closing odometer at the end of the tax year.';
+  }
+};
 
 // F6 (OPEN-ITEMS 75): a Company is handled like a Sole Proprietor - Actual Costs, VAT registered, Acquisition Facts
 const isOwnBusinessType = (type?: string) => type === 'SOLE_PROPRIETOR' || type === 'COMPANY';
@@ -1479,13 +1495,8 @@ export default function TaxSummaryPage() {
                   )}
                 </div>
                 <p className="text-xs text-gray-500 mt-1 dark:text-gray-400">
-                  Used for your current tax estimate only. Check your vehicle's current odometer for the most accurate calculation.
+                  {temporaryClosingText(taxSummary)}
                 </p>
-                {temporaryClosingOdometer !== null && (
-                  <p className="text-xs text-amber-600 mt-1 dark:text-amber-400">
-                    This temporary odometer reading may be outdated. Check your vehicle's current odometer and update it for the most accurate estimate.
-                  </p>
-                )}
               </div>
             )}
             {viewMode === 'individual' && (

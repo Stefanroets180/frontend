@@ -39,6 +39,7 @@ import { ImageCropModal } from "@/components/ui/image-crop-modal";
 import RecurringExpensesList from "./recurring-expenses-list";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { getExpenseCategoryLabels } from "@/lib/api/client";
+import { otherLabelWithType } from "@/lib/other-expense-type";
 
 const otherExpenseSchema = z.object({
   vehicleId: z.string().optional(),
@@ -238,6 +239,9 @@ export function OtherExpenseForm({
       // Include selected days in the submission data
       const dataWithDays = {
         ...data,
+        categoryLabel: otherLabelWithType(data.otherExpenseType, data.categoryLabel),
+        // No start typed: a repeating expense starts on the date of the form
+        periodStartDate: data.periodStartDate ?? (data.isRecurring ? data.date : undefined),
         recurrenceDaysOfWeek: selectedDaysOfWeek,
         recurrenceDaysOfMonth: selectedDaysOfMonth,
       };
@@ -580,7 +584,7 @@ export function OtherExpenseForm({
                   inputMode="numeric"
                   pattern="\d{4}-\d{2}-\d{2}"
                   placeholder="YYYY-MM-DD"
-                  value={periodStartInput || (watchPeriodStart ? format(watchPeriodStart, "yyyy-MM-dd") : "")}
+                  value={periodStartInput || (watchPeriodStart || watchDate ? format(watchPeriodStart || watchDate, "yyyy-MM-dd") : "")}
                   onChange={(e) => {
                   let value = e.target.value;
                   value = value.replace(/[^\d-]/g, '');
@@ -625,7 +629,7 @@ export function OtherExpenseForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="periodEndDate">Period End</Label>
+                <Label htmlFor="periodEndDate">Period End (Optional)</Label>
                 <Input
                   id="periodEndDate"
                   name="periodEndDate"

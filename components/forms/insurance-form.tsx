@@ -664,7 +664,7 @@ export function InsuranceForm({
                 </div>
                 {odometerCaptureTime && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Captured: {odometerCaptureTime.toLocaleString()}
+                    Captured: {odometerCaptureTime.toLocaleString('en-ZA')}
                   </p>
                 )}
               </div>

@@ -828,7 +828,7 @@ export function TrackingForm({
                 </div>
                 {odometerCaptureTime && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Captured: {odometerCaptureTime.toLocaleString()}
+                    Captured: {odometerCaptureTime.toLocaleString('en-ZA')}
                   </p>
                 )}
               </div>
@@ -962,7 +962,7 @@ export function TrackingForm({
                   </div>
                   {receiptCaptureTime && (
                     <p className="text-xs text-muted-foreground mt-1">
-                      Captured: {receiptCaptureTime.toLocaleString()}
+                      Captured: {receiptCaptureTime.toLocaleString('en-ZA')}
                     </p>
                   )}
                 </div>
