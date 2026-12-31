@@ -1252,7 +1252,7 @@ export default function DashboardPage() {
 
       {/* ── Vehicle Context Selector ───────────────────────────────────────── */}
       {vehicleCount > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center">
           <Car className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="text-sm font-medium text-muted-foreground whitespace-nowrap shrink-0">
             Viewing:

@@ -1413,8 +1413,8 @@ export default function TaxSummaryPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 items-end">
-            <div className="flex-1 w-full">
+          <div className="flex flex-col md:flex-row md:flex-wrap gap-4 items-start">
+            <div className="w-full md:flex-1 md:min-w-[18rem]">
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">View Mode</legend>
                 <div className="flex gap-2" role="radiogroup" aria-label="View Mode">
@@ -1440,7 +1440,7 @@ export default function TaxSummaryPage() {
               </fieldset>
             </div>
             {viewMode === 'individual' && (
-              <div className="flex-1 w-full">
+              <div className="w-full md:flex-1 md:min-w-[18rem]">
                 <label htmlFor="vehicle-select" className="text-sm font-medium mb-2 block">Vehicle</label>
                 <Select value={selectedVehicleId} onValueChange={handleVehicleChange} name="vehicle">
                   <SelectTrigger id="vehicle-select" name="vehicle-select">
@@ -1705,7 +1705,7 @@ export default function TaxSummaryPage() {
                     value={editingProfile.recipientUserId || ''}
                     onValueChange={(value) => setEditingProfile({ ...editingProfile, recipientUserId: value })}
                   >
-                    <SelectTrigger id="recipient-user" name="recipient-user" className="dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                    <SelectTrigger id="recipient-user" name="recipient-user" className="max-w-full dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                       <SelectValue placeholder="Select recipient" />
                     </SelectTrigger>
                     <SelectContent>
