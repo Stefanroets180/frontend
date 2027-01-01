@@ -22,6 +22,7 @@ import { MissingPhotoNote } from "@/components/forms/missing-photo-note";
 import { DeductionSteps, type DeductionStep } from "@/components/dashboard/deduction-steps";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
+import { GuideHint } from "@/components/navigation/guide-hint";
 
 interface Vehicle {
   id: string;
@@ -1612,6 +1613,7 @@ export default function TaxSummaryPage() {
               <Car className="h-5 w-5" />
               Vehicle Tax Profile Configuration
             </CardTitle>
+            {!isLowAssistant && <GuideHint topic="tax" item="tax-profile" about="Tax profile" />}
           </CardHeader>
           <CardContent>
             {!vehicleTaxProfile && (
@@ -2033,6 +2035,7 @@ export default function TaxSummaryPage() {
         <Card className="border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950">
           <CardHeader>
             <CardTitle className="text-green-900 dark:text-green-100">Acquisition Facts</CardTitle>
+            {!isLowAssistant && <GuideHint topic="tax" item="acquisition" about="Acquisition Facts" />}
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

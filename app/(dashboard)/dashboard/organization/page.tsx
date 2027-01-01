@@ -35,6 +35,7 @@ import { toast } from 'sonner'
 import { useAuth, useRequireRole } from '@/lib/contexts/auth-context'
 import { OrganizationMode, UserRole, VehicleStatus } from '@/lib/types/database'
 import { cleanEmail, cn } from '@/lib/utils'
+import { GuideHint } from '@/components/navigation/guide-hint'
 import { useAssistants } from '@/hooks/useAssistants'
 import { usePermissions, useMyPermissions } from '@/hooks/usePermissions'
 import { AddAssistantDialog } from '@/components/settings/AddAssistantDialog'
@@ -661,6 +662,7 @@ export default function OrganizationPage() {
                   <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                     Add assistants like secretaries, financial advisors, or tax preparers to help manage your expenses and logbook entries.
                   </p>
+                  <GuideHint topic="people" item="people" about="Assistants" />
                 </div>
                 <Button
                   onClick={() => setShowAddAssistant(true)}
@@ -797,6 +799,7 @@ export default function OrganizationPage() {
                   <CardDescription>
                     Manage your organization&apos;s users
                   </CardDescription>
+                  <GuideHint topic="people" item="people" about="Team Members" />
                 </div>
                 <Dialog open={inviteDialogOpen} onOpenChange={(open) => {
                   setInviteDialogOpen(open)

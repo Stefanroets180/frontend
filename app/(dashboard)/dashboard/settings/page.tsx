@@ -26,6 +26,7 @@ import {
 } from "@/components/navigation/app-usage-guide-dialog";
 import { DashboardCollapsiblePanel } from "@/components/dashboard/dashboard-collapsible-panel";
 import { PermissionSection } from "@/components/settings/PermissionSection";
+import { GuideHint } from "@/components/navigation/guide-hint";
 import { Permission } from "@/hooks/usePermissions";
 import {
   User,
@@ -935,6 +936,7 @@ function SettingsContent() {
                 <Shield className="h-5 w-5" />
                 Feature Visibility
               </CardTitle>
+              <GuideHint topic="settings" item="visibility" about="Feature Visibility" />
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between gap-3">
@@ -1004,6 +1006,7 @@ function SettingsContent() {
                   <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
                     Manage what each role can access and do in your organization.
                   </p>
+                  <GuideHint topic="settings" item="permissions" about="Permissions" />
                 </div>
               </div>
             </CardHeader>

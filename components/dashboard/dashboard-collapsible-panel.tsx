@@ -8,6 +8,17 @@ import { useAuth } from "@/lib/contexts/auth-context";
 import { UserRole } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { GuideHint } from "@/components/navigation/guide-hint";
+import { OPEN_PANEL, takeWaitingPanel } from "@/lib/guide/go-to";
+import type { GuideTopicId } from "@/lib/guide/guide-content";
+
+/** Panels with "How does this work?": panelId -> the question in the app guide */
+const PANEL_GUIDE: Record<string, { topic: GuideTopicId; item: string }> = {
+  "vehicles-list": { topic: "cars", item: "vehicles" },
+  "fleet-odometer-status": { topic: "cars", item: "fleet-status" },
+  "settings-tax-readiness": { topic: "tax", item: "readings" },
+  "logbook-work-private-km": { topic: "trips", item: "private-km" },
+};
 
 export type DashboardPanelTone =
   | "neutral"
@@ -200,6 +211,19 @@ export function DashboardCollapsiblePanel({
     return () => clearTimeout(timer);
   }, [openFor, storageKey]);
 
+  // The app guide brings the reader here (phone: the panel may be closed). Also after the saved open/closed state above.
+  useEffect(() => {
+    if (!storageKey) return;
+    if (takeWaitingPanel(panelId)) setIsOpen(true);
+    const onAsked = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== panelId) return;
+      takeWaitingPanel(panelId);
+      setIsOpen(true);
+    };
+    window.addEventListener(OPEN_PANEL, onAsked);
+    return () => window.removeEventListener(OPEN_PANEL, onAsked);
+  }, [panelId, storageKey]);
+
   const handleToggle = () => {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
@@ -239,6 +263,7 @@ export function DashboardCollapsiblePanel({
           <p className={cn("text-sm", DASHBOARD_PANEL_SUBTITLE_STYLES[tone])}>
             {description}
           </p>
+          {PANEL_GUIDE[panelId] && <GuideHint {...PANEL_GUIDE[panelId]} about={title} />}
         </div>
 
         {(headerActions || shouldShowToggle) && (

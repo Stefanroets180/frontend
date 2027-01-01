@@ -45,6 +45,7 @@ import { useAuth } from "@/lib/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { formatZAR } from "@/lib/utils/currency";
 import { AppUsageGuideDialog } from "@/components/navigation/app-usage-guide-dialog";
+import { OPEN_BELL } from "@/lib/guide/go-to";
 import { useTyreRotationWarnings } from "@/lib/hooks/use-tyre-rotation-warnings";
 import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
 import { useMissingReceipts } from "@/lib/hooks/use-missing-receipts";
@@ -379,6 +380,22 @@ export function DashboardHeader({
   const [activeTab, setActiveTab] = useState<"expired" | "warning" | "receipts" | "odometer">("expired");
   const [isCheckingOdometer, setIsCheckingOdometer] = useState(false);
 
+  // "Open the bell" in the app guide
+  useEffect(() => {
+    const onAsked = (event: Event) => {
+      const tab = (event as CustomEvent<typeof activeTab | undefined>).detail;
+      if (tab) setActiveTab(tab);
+      // The guide has to be gone first, otherwise its closing also closes the bell
+      const openWhenFree = (tries: number) => {
+        if (tries > 0 && document.querySelector("[role=dialog]")) return void setTimeout(() => openWhenFree(tries - 1), 50);
+        setTimeout(() => setNotificationsOpen(true), 100);
+      };
+      setTimeout(() => openWhenFree(60), 50);
+    };
+    window.addEventListener(OPEN_BELL, onAsked);
+    return () => window.removeEventListener(OPEN_BELL, onAsked);
+  }, []);
+
   // Real user data — use auth context user as source of truth
   const profile: StoredProfile = user ? {
     firstName: user.firstName,
@@ -537,6 +554,7 @@ export function DashboardHeader({
         {/* Right — notifications + help + user menu */}
         <div className="flex items-center gap-2">
           <AppUsageGuideDialog
+            opensFromPage
             organizationMode={profile.organizationMode}
             role={profile.role}
             organizationName={profile.organizationName}
