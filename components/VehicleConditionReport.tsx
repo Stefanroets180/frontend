@@ -1067,7 +1067,7 @@ export function VehicleConditionReport({ assignmentId, vehicleId, vehicleName, o
       {selectedImage && (
         <ImageCropModal
           imageFile={selectedImage}
-          mode="receipt"
+          mode="photo"
           onConfirm={handleCropConfirm}
           onCancel={() => {
             setShowCropModal(false)

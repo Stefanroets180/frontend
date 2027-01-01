@@ -9,7 +9,7 @@ import { Loader2 } from 'lucide-react'
 
 interface ImageCropModalProps {
   imageFile: File
-  mode: 'receipt' | 'odometer' | 'logo' | 'profile'
+  mode: 'receipt' | 'odometer' | 'logo' | 'profile' | 'photo'
   onConfirm: (croppedFile: File, originalFile: File) => void
   onCancel: () => void
   isOpen: boolean
@@ -170,7 +170,7 @@ export function ImageCropModal({
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">
-          {mode === 'receipt' ? 'Crop Receipt Image' : mode === 'odometer' ? 'Crop Odometer Image' : mode === 'logo' ? 'Crop Logo Image' : 'Crop Profile Image'}
+          {mode === 'receipt' ? 'Crop Receipt Image' : mode === 'odometer' ? 'Crop Odometer Image' : mode === 'logo' ? 'Crop Logo Image' : mode === 'photo' ? 'Crop Photo' : 'Crop Profile Image'}
         </DialogTitle>
         <DialogDescription className="sr-only">
           Adjust the crop area to select the portion of the image to use
@@ -179,7 +179,7 @@ export function ImageCropModal({
           {/* Header */}
           <div className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
             <h2 className="text-white text-lg font-semibold">
-              {mode === 'receipt' ? 'Crop RECEIPT' : mode === 'odometer' ? 'Crop ODOMETER' : mode === 'logo' ? 'Crop LOGO' : 'Crop PROFILE'}
+              {mode === 'receipt' ? 'Crop RECEIPT' : mode === 'odometer' ? 'Crop ODOMETER' : mode === 'logo' ? 'Crop LOGO' : mode === 'photo' ? 'Crop PHOTO' : 'Crop PROFILE'}
             </h2>
           </div>
 

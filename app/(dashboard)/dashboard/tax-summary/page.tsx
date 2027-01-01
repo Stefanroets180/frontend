@@ -18,6 +18,7 @@ import { useAuth } from "@/lib/contexts/auth-context";
 import { TaxSummaryCarsToFix, TaxSummarySteps, useTaxSummarySteps } from "@/components/dashboard/tax-summary-steps";
 import { useOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 import { useMyPermissions } from "@/hooks/usePermissions";
+import { MissingPhotoNote } from "@/components/forms/missing-photo-note";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
 
@@ -153,8 +154,9 @@ const reasonOf = (err: unknown, general: string) =>
   (err instanceof Error && err.message.match(/^(?:HTTP 4\d\d|LOCKED_ERROR|CONFLICT_ERROR): (.+)$/)?.[1]) || general;
 
 // What the empty form shows is also what is filled in: a new profile starts as Employee + travel allowance + Actual Costs
-const newProfileForm = (datePlacedInBusinessUse: string, taxpayerType = 'EMPLOYEE'): Partial<VehicleTaxProfile> => ({
-  datePlacedInBusinessUse,
+// An employee fills in the day he bought the car; the first business trip says nothing about that (OPEN-ITEMS 96.13)
+const newProfileForm = (firstBusinessTrip: string, taxpayerType = 'EMPLOYEE'): Partial<VehicleTaxProfile> => ({
+  datePlacedInBusinessUse: taxpayerType === 'EMPLOYEE' ? '' : firstBusinessTrip,
   taxpayerType,
   ...(taxpayerType === 'EMPLOYEE' && {
     compensationType: 'TRAVEL_ALLOWANCE',
@@ -174,6 +176,9 @@ export default function TaxSummaryPage() {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>("");
   // UI stores the tax-year start year: 2026 means 2026/27.
   const [selectedTaxYear, setSelectedTaxYear] = useState<number>(() => selectableTaxYears()[0]);
+  // A new profile counts from the first day of the tax year. It was today: the SARS Cost Scale then counted only the days from today (96.7)
+  const taxYearStart = `${selectedTaxYear}-03-01`;
+  const firstBusinessTripDate = useRef("");
   const [taxSummary, setTaxSummary] = useState<TaxYearSummary | null>(null);
   const [allTaxSummaries, setAllTaxSummaries] = useState<TaxYearSummary[]>([]);
   const [viewMode, setViewMode] = useState<'individual' | 'combined'>('individual');
@@ -570,6 +575,7 @@ export default function TaxSummaryPage() {
         console.error("Error fetching trips for auto-population:", tripsError);
       }
 
+      firstBusinessTripDate.current = firstBusinessDate;
       const url = `/vehicles/${selectedVehicleId}/tax-profiles/active`;
       console.log("Tax Profile request URL:", url);
       const response = await apiFetch(url);
@@ -589,7 +595,7 @@ export default function TaxSummaryPage() {
         // Preserve existing stored date, only use business trip suggestion if empty
         const profileWithDate = {
           ...data,
-          datePlacedInBusinessUse: data.datePlacedInBusinessUse || firstBusinessDate
+          datePlacedInBusinessUse: data.datePlacedInBusinessUse || (data.taxpayerType === 'EMPLOYEE' ? '' : firstBusinessDate)
         };
         console.log("Vehicle", selectedVehicleId, "- Setting editing profile with date:", profileWithDate.datePlacedInBusinessUse);
         setEditingProfile(profileWithDate);
@@ -672,7 +678,7 @@ export default function TaxSummaryPage() {
         fuelBorneBy: isOwnBusiness ? 'SELF' : editingProfile.fuelBorneBy,
         maintenanceBorneBy: isOwnBusiness ? 'SELF' : editingProfile.maintenanceBorneBy,
         coveredByMaintenancePlan: editingProfile.coveredByMaintenancePlan || false,
-        effectiveFrom: editingProfile.effectiveFrom || toLocalDateString(),
+        effectiveFrom: editingProfile.effectiveFrom || taxYearStart,
         effectiveTo: editingProfile.effectiveTo || null,
         defaultCalculationMethod: editingProfile.defaultCalculationMethod || 'ACTUAL_COSTS',
         isCompanyProvidedVehicle: isOwnBusiness ? false : (editingProfile.isCompanyProvidedVehicle || false),
@@ -1680,6 +1686,12 @@ export default function TaxSummaryPage() {
                         newProfile.defaultCalculationMethod = 'ACTUAL_COSTS';
                       }
                     }
+                    // Not saved yet: the first business trip is only filled in for an own business
+                    if (!vehicleTaxProfile?.id) {
+                      const first = firstBusinessTripDate.current;
+                      if (isOwnBusinessType(value) && !newProfile.datePlacedInBusinessUse) newProfile.datePlacedInBusinessUse = first;
+                      if (value === 'EMPLOYEE' && newProfile.datePlacedInBusinessUse === first) newProfile.datePlacedInBusinessUse = '';
+                    }
                     setEditingProfile(newProfile);
                   }}
                 >
@@ -1881,11 +1893,17 @@ export default function TaxSummaryPage() {
                   type="date"
                   id="profile-effective-from"
                   name="profile-effective-from"
-                  value={editingProfile.effectiveFrom || toLocalDateString()}
+                  value={editingProfile.effectiveFrom || taxYearStart}
                   onChange={(e) => setEditingProfile({ ...editingProfile, effectiveFrom: e.target.value })}
                   className="w-full px-3 py-2 border rounded-md dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
                 />
-                <p className="text-xs text-gray-500 dark:text-gray-400">From this date the tax profile counts for the vehicle.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">From this date the tax profile counts for the vehicle. Normally 1 March, the first day of the tax year.</p>
+                {editingProfile.taxpayerType === 'EMPLOYEE' && (editingProfile.effectiveFrom || taxYearStart) > taxYearStart && (
+                  <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+                    This is later than {taxYearStart}. The SARS Cost Scale then counts only the days from this date, so the amount is lower.
+                    Choose {taxYearStart}, unless this profile really starts later.
+                  </p>
+                )}
               </div>
               {editingProfile.taxpayerType === 'EMPLOYEE' && (
                 <div className="space-y-2">
@@ -1908,6 +1926,15 @@ export default function TaxSummaryPage() {
                 </div>
               )}
             </div>
+            {!isLowAssistant && editingProfile.taxpayerType !== 'TRACKING_ONLY' && (
+              <MissingPhotoNote
+                className="mt-4"
+                missing={[
+                  !editingProfile.vehicleCostCents && 'the vehicle cost',
+                  !editingProfile.datePlacedInBusinessUse && (editingProfile.taxpayerType === 'EMPLOYEE' ? 'the original acquisition date' : 'the date placed in business use'),
+                ].filter(Boolean).join(' and ')}
+              />
+            )}
             <div className={isLowAssistant ? "hidden" : "mt-4 flex gap-2"}>
               <Button
                 onClick={saveTaxProfile}
@@ -2309,7 +2336,7 @@ export default function TaxSummaryPage() {
                               setConfirmExistingAcquisitionCost(false);
                               setEditingAcquisitionFacts({ ...editingAcquisitionFacts, section11eBaseValueCents: null, section11eBaseBasis: null, section11eBaseConfirmedAt: null });
                             }}
-                            className="mt-2"
+                            className={isLowAssistant ? "hidden" : "mt-2"}
                           >
                             Remove Verification
                           </Button>
@@ -2320,6 +2347,15 @@ export default function TaxSummaryPage() {
                 </div>
               )}
 
+              {!isLowAssistant && editingAcquisitionFacts.vehicleArrangementType === 'OWNED' && (
+                <MissingPhotoNote
+                  className="mt-4"
+                  missing={[
+                    !editingAcquisitionFacts.recipientAcquisitionDate && 'the acquisition date',
+                    !((editingAcquisitionFacts.recipientAcquisitionCostCents ?? 0) > 0) && 'the acquisition cost',
+                  ].filter(Boolean).join(' and ')}
+                />
+              )}
               <div className={isLowAssistant ? "hidden" : "mt-4 flex gap-2"}>
                 <Button
                   onClick={saveAcquisitionFacts}

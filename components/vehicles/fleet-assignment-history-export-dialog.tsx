@@ -145,12 +145,12 @@ async function downloadAssignmentHistory(
       vehicle.currentOdometer?.toString() || "",
       vehicle.currentDriver?.driverName || "",
       vehicle.currentDriver?.driverEmail || "",
-      vehicle.currentDriver?.assignedAt || "",
+      saTime(vehicle.currentDriver?.assignedAt),
       vehicle.currentDriver?.assignedByName || "",
       vehicle.currentDriver?.odometerAtAssignment?.toString() || "",
       vehicle.previousDriver?.driverName || "",
       vehicle.previousDriver?.driverEmail || "",
-      vehicle.previousDriver?.assignedAt || "",
+      saTime(vehicle.previousDriver?.assignedAt),
       vehicle.previousDriver?.assignedByName || "",
       vehicle.previousDriver?.odometerAtAssignment?.toString() || "",
       ...(includeConditionReports
@@ -207,12 +207,12 @@ async function downloadAssignmentHistory(
       vehicle.currentOdometer?.toString() || "",
       vehicle.currentDriver?.driverName || "",
       vehicle.currentDriver?.driverEmail || "",
-      vehicle.currentDriver?.assignedAt || "",
+      saTime(vehicle.currentDriver?.assignedAt),
       vehicle.currentDriver?.assignedByName || "",
       vehicle.currentDriver?.odometerAtAssignment?.toString() || "",
       vehicle.previousDriver?.driverName || "",
       vehicle.previousDriver?.driverEmail || "",
-      vehicle.previousDriver?.assignedAt || "",
+      saTime(vehicle.previousDriver?.assignedAt),
       vehicle.previousDriver?.assignedByName || "",
       vehicle.previousDriver?.odometerAtAssignment?.toString() || "",
     ]);
@@ -389,6 +389,10 @@ async function downloadAssignmentHistory(
     }
   }
 }
+
+/** "1 Jan 2027, 15:45" in South African time; the server sends the UTC time with 6 decimals */
+const saTime = (time?: string | null) =>
+  time ? new Date(time).toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" }) : "";
 
 export function FleetAssignmentHistoryExportDialog({
   disabled = false,

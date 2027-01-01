@@ -30,10 +30,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ImageCropModal } from '@/components/ui/image-crop-modal'
+import { MissingPhotoNote } from '@/components/forms/missing-photo-note'
 import { toast } from 'sonner'
 import { useAuth, useRequireRole } from '@/lib/contexts/auth-context'
 import { OrganizationMode, UserRole, VehicleStatus } from '@/lib/types/database'
-import { cn } from '@/lib/utils'
+import { cleanEmail, cn } from '@/lib/utils'
 import { useAssistants } from '@/hooks/useAssistants'
 import { usePermissions, useMyPermissions } from '@/hooks/usePermissions'
 import { AddAssistantDialog } from '@/components/settings/AddAssistantDialog'
@@ -74,6 +75,8 @@ export default function OrganizationPage() {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteFirstName, setInviteFirstName] = useState('')
+  const [inviteLastName, setInviteLastName] = useState('')
   const [invitePassword, setInvitePassword] = useState('')
   const [inviteRole, setInviteRole] = useState<UserRole>(UserRole.DRIVER)
   const [isInviting, setIsInviting] = useState(false)
@@ -181,11 +184,14 @@ export default function OrganizationPage() {
   }, [])
 
   const handleInviteUser = async () => {
-    if (!inviteEmail || !invitePassword) return
+    const email = cleanEmail(inviteEmail)
+    const firstName = inviteFirstName.trim()
+    const lastName = inviteLastName.trim()
+    if (!email || !invitePassword || !firstName || !lastName) return
 
     // Check if email already exists in team members
     const emailExists = teamMembers.some(
-      (member) => member.email.toLowerCase() === inviteEmail.toLowerCase()
+      (member) => member.email.toLowerCase() === email.toLowerCase()
     )
 
     if (emailExists) {
@@ -198,10 +204,10 @@ export default function OrganizationPage() {
     try {
       const inviterName = user ? `${user.firstName} ${user.lastName}` : 'Administrator'
       const { data } = await api.post('/organization/users', {
-        email: inviteEmail,
+        email,
         password: invitePassword,
-        firstName: inviteEmail.split('@')[0],
-        lastName: 'User',
+        firstName,
+        lastName,
         role: inviteRole,
         inviterName: inviterName,
       })
@@ -219,12 +225,13 @@ export default function OrganizationPage() {
       ])
 
       setInviteEmail('')
+      setInviteFirstName('')
+      setInviteLastName('')
       setInvitePassword('')
       setInviteDialogOpen(false)
     } catch (error: any) {
       console.error('Failed to invite user:', error)
-      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to invite user. Please try again.'
-      setInviteError(errorMessage)
+      setInviteError(handoffErrorText(error))
     } finally {
       setIsInviting(false)
     }
@@ -814,6 +821,30 @@ export default function OrganizationPage() {
                           {inviteError}
                         </div>
                       )}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label htmlFor="invite-first-name">First Name</Label>
+                          <Input
+                            id="invite-first-name"
+                            name="invite-first-name"
+                            value={inviteFirstName}
+                            onChange={(e) => setInviteFirstName(e.target.value)}
+                            className="h-12"
+                            autoComplete="off"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="invite-last-name">Last Name</Label>
+                          <Input
+                            id="invite-last-name"
+                            name="invite-last-name"
+                            value={inviteLastName}
+                            onChange={(e) => setInviteLastName(e.target.value)}
+                            className="h-12"
+                            autoComplete="off"
+                          />
+                        </div>
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor="invite-email">Email Address</Label>
                         <Input
@@ -890,9 +921,17 @@ export default function OrganizationPage() {
                           </SelectContent>
                         </Select>
                       </div>
+                      <MissingPhotoNote
+                        missing={[
+                          !inviteFirstName.trim() && 'the first name',
+                          !inviteLastName.trim() && 'the last name',
+                          !inviteEmail.trim() && 'the email address',
+                          !invitePassword && 'a temporary password',
+                        ].filter(Boolean).join(', ')}
+                      />
                       <Button
                         onClick={handleInviteUser}
-                        disabled={!inviteEmail || !invitePassword || isInviting}
+                        disabled={!inviteFirstName.trim() || !inviteLastName.trim() || !inviteEmail.trim() || !invitePassword || isInviting}
                         className="w-full h-12"
                       >
                         {isInviting ? 'Sending Invitation...' : 'Send Invitation'}

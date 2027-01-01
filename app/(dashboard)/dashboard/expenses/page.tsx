@@ -772,10 +772,6 @@ export default function ExpensesPage() {
                       onDelete={() => handleDeleteExpense(expense.id)}
                       onLock={(reason) => handleLockExpense(expense.id, reason)}
                       onUnlock={() => handleUnlockExpense(expense.id)}
-                      disabled={
-                        selectedVehicle === "ALL" &&
-                        expense.category !== ExpenseCategory.PERSONAL_LICENSE
-                      }
                       variant="icons"
                       canDelete={!isFleetDriver && !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}
                       canEdit={isFleetDriver ? isDriver && expense.category === ExpenseCategory.FUEL_LOG : !isLowAssistant && (!isAssistant || availableCategories.includes(expense.category))}

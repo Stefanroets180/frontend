@@ -34,8 +34,10 @@ interface HandoffDialogProps {
 
 /** Start a car handover: choose who gets the car. */
 export function HandoffDialog({
-  open, onOpenChange, vehicleId, vehicleName, currentDriverId, currentDriverName, mayAssignToDriver, mayAssignToManager, onStarted,
+  open, onOpenChange, vehicleId, vehicleName, currentDriverId, currentDriverName: nameFromServer, mayAssignToDriver, mayAssignToManager, onStarted,
 }: HandoffDialogProps) {
+  // A car without a driver comes with the name "Unassigned": that is not a person who gives the car back
+  const currentDriverName = currentDriverId ? nameFromServer : undefined;
   const [members, setMembers] = useState<Member[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [newDriverId, setNewDriverId] = useState('');

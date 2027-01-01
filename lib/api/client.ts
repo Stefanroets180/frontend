@@ -76,7 +76,8 @@ async function handleAuthError(res: Response, url: string): Promise<never> {
       `[API] 404 for ${url}. Backend endpoint may not exist or backend needs restart.`
     );
   }
-  if (res.status === 401) {
+  // No token any more = the user signed out himself while this request was still running: that is not "session expired"
+  if (res.status === 401 && localStorage.getItem('jwt_token')) {
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('role');
     localStorage.removeItem('org_mode');

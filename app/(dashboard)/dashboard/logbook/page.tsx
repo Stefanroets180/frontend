@@ -28,7 +28,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
-import { cn, getSarsTaxYear, toLocalDateString } from "@/lib/utils";
+import { cn, getSarsTaxYear, onlyCarId, toLocalDateString } from "@/lib/utils";
 import { EntryActions } from "@/components/entries";
 import { VehicleExportDialog } from "@/components/dashboard/vehicle-export-dialog";
 import { TripExportDialog } from "@/components/dashboard/trip-export-dialog";
@@ -478,6 +478,7 @@ export default function LogbookPage() {
       .then(({ data }) => {
         if (Array.isArray(data)) {
           setVehicles(data);
+          setSelectedVehicle((chosen) => chosen || onlyCarId(data)); // one car: show its trips at once
         }
       })
       .catch(console.error);

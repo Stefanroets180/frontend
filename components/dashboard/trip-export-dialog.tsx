@@ -146,7 +146,7 @@ export function TripExportDialog({
           <DialogTitle>Export trip records only</DialogTitle>
           <DialogDescription>
             This export is only for the trip logbook records for{" "}
-            <span className="font-medium text-foreground">{vehicleLabel}</span>
+            <span className="font-medium text-foreground">{vehicleLabel}</span>{" "}
             for the selected tax year. It does not include expenses, fuel logs
             or the full dashboard export.
           </DialogDescription>

@@ -34,6 +34,9 @@ export function getSarsTaxYear() {
   };
 }
 
+/** An email address as it is sent: no spaces around it and no dot or comma behind it (a copied address often ends with one). */
+export const cleanEmail = (typed: string): string => typed.trim().replace(/[.,;\s]+$/, '')
+
 /** The car to choose by itself in a form: the only one. With more cars the user chooses. */
 export const onlyCarId = (cars: { id: string }[]): string => (cars.length === 1 ? cars[0].id : '')
 

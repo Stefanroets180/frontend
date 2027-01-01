@@ -24,6 +24,7 @@ import {
 import { Truck, Eye, EyeOff, AlertCircle, User, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authService } from "@/components/auth/auth-service";
+import { cleanEmail } from "@/lib/utils";
 
 export const dynamic = 'force-dynamic';
 
@@ -94,14 +95,14 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await authService.register({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: cleanEmail(formData.email),
         password: formData.password,
         organizationName:
           accountType === "business"
-            ? formData.organizationName
-            : `${formData.firstName} ${formData.lastName}`,
+            ? formData.organizationName.trim()
+            : `${formData.firstName.trim()} ${formData.lastName.trim()}`,
         organizationMode: accountType === "business" ? businessMode : "SOLO",
       });
 
@@ -153,7 +154,7 @@ export default function RegisterPage() {
               </div>
               <div className="space-y-2">
                 <p className="text-sm">
-                  We've sent a confirmation email to <strong>{formData.email}</strong>
+                  We've sent a confirmation email to <strong>{cleanEmail(formData.email)}</strong>
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Click the link in the email to verify your account and get started.

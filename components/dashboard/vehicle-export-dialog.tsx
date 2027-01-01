@@ -88,7 +88,8 @@ async function downloadExport(
     );
   }
   if (!res.ok) {
-    throw new Error(`Export failed (${res.status})`);
+    const reason = await res.json().catch(() => ({}));
+    throw new Error((reason as { error?: string }).error ?? `Export failed (${res.status})`);
   }
   const blob = await res.blob();
   const disposition = res.headers.get("Content-Disposition");
@@ -133,6 +134,8 @@ export function VehicleExportDialog({
   const canExportSARSLogbook = () => {
     // F6 (OPEN-ITEMS 75), fleet: the Permissions screen decides
     if (isFleetMode) return may('EXPORT', 'EXPORT_SARS_LOGBOOK')
+    // Solo assistant: the server decides (he was looked up here as "ASSISTANT", but the switches are kept as Low / High)
+    if (role === 'ASSISTANT') return true
 
     // SUPER_ADMIN bypasses everything
     if (role === 'SUPER_ADMIN') return true
@@ -159,6 +162,7 @@ export function VehicleExportDialog({
   const canExportEmail = () => {
     // F6 (OPEN-ITEMS 75), fleet: the Permissions screen decides
     if (isFleetMode) return may('EXPORT', 'EXPORT_EMAIL')
+    if (role === 'ASSISTANT') return true // solo: the server decides
 
     // SUPER_ADMIN bypasses everything
     if (role === 'SUPER_ADMIN') return true
@@ -255,7 +259,7 @@ export function VehicleExportDialog({
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(
-          (err as { message?: string }).message ?? "Email failed",
+          (err as { error?: string }).error ?? (err as { message?: string }).message ?? "Email failed",
         );
       }
       toast.success(`Export sent to ${recipient}`);
