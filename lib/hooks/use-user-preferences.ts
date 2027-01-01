@@ -2,12 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export interface NotificationPreferences {
-  serviceReminders: boolean;
-  fuelEfficiency: boolean;
-  taxDeadlines: boolean;
-}
-
 export interface RegionalPreferences {
   currency: "ZAR";
   distanceUnit: "km";
@@ -15,7 +9,6 @@ export interface RegionalPreferences {
 }
 
 export interface UserPreferences {
-  notifications: NotificationPreferences;
   regional: RegionalPreferences;
 }
 
@@ -23,11 +16,6 @@ const STORAGE_KEY = "user_preferences";
 const PREFERENCES_CHANGE_EVENT = "preferences-change";
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-  notifications: {
-    serviceReminders: true,
-    fuelEfficiency: true,
-    taxDeadlines: true,
-  },
   regional: {
     currency: "ZAR",
     distanceUnit: "km",
@@ -42,10 +30,6 @@ function loadPreferences(): UserPreferences {
     if (!raw) return DEFAULT_PREFERENCES;
     const parsed = JSON.parse(raw) as Partial<UserPreferences>;
     return {
-      notifications: {
-        ...DEFAULT_PREFERENCES.notifications,
-        ...parsed.notifications,
-      },
       regional: {
         ...DEFAULT_PREFERENCES.regional,
         ...parsed.regional,
@@ -91,17 +75,6 @@ export function useUserPreferences() {
     window.dispatchEvent(new CustomEvent(PREFERENCES_CHANGE_EVENT));
   }, []);
 
-  const setNotifications = useCallback(
-    (patch: Partial<NotificationPreferences>) => {
-      const next = {
-        ...preferences,
-        notifications: { ...preferences.notifications, ...patch },
-      };
-      save(next);
-    },
-    [preferences, save]
-  );
-
   const setRegional = useCallback(
     (patch: Partial<RegionalPreferences>) => {
       const next = {
@@ -116,7 +89,6 @@ export function useUserPreferences() {
   return {
     preferences,
     loaded,
-    setNotifications,
     setRegional,
   };
 }

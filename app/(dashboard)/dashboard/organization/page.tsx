@@ -1212,12 +1212,9 @@ export default function OrganizationPage() {
                 <User className="h-6 w-6 text-muted-foreground" />
               </div>
               <h3 className="font-medium mb-1">Individual Account</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+              <p className="text-sm text-muted-foreground">
                 You&apos;re using a solo account for personal vehicle management.
               </p>
-              <Button variant="outline" size="sm">
-                Upgrade to Fleet Plan
-              </Button>
             </CardContent>
           </Card>
         )}

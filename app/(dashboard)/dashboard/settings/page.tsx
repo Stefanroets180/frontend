@@ -32,7 +32,6 @@ import {
   User,
   Users,
   Building2,
-  Bell,
   Moon,
   Sun,
   LogOut,
@@ -86,7 +85,6 @@ function SettingsContent() {
   const {
     preferences,
     loaded: prefsLoaded,
-    setNotifications,
     setRegional,
   } = useUserPreferences();
 
@@ -880,54 +878,6 @@ function SettingsContent() {
           </CardContent>
         </Card>
 
-        {/* Notifications — persisted locally */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Bell className="h-5 w-5" />
-              Notifications
-            </CardTitle>
-          </CardHeader>
-            <CardContent className="space-y-4">
-              {prefsLoaded && (
-                <>
-                  <NotificationToggle
-                    id="service-reminders"
-                    label="Service Reminders"
-                    description="Get notified before service is due"
-                    checked={preferences.notifications.serviceReminders}
-                    onCheckedChange={(v) => {
-                      setNotifications({ serviceReminders: v });
-                      toast.success("Preference saved");
-                    }}
-                  />
-                  <Separator />
-                  <NotificationToggle
-                    id="fuel-efficiency"
-                    label="Fuel Efficiency Alerts"
-                    description="Alert when km/L drops significantly"
-                    checked={preferences.notifications.fuelEfficiency}
-                    onCheckedChange={(v) => {
-                      setNotifications({ fuelEfficiency: v });
-                      toast.success("Preference saved");
-                    }}
-                  />
-                  <Separator />
-                  <NotificationToggle
-                    id="tax-deadlines"
-                    label="SARS Tax Deadlines"
-                    description="Reminders for tax submission dates"
-                    checked={preferences.notifications.taxDeadlines}
-                    onCheckedChange={(v) => {
-                      setNotifications({ taxDeadlines: v });
-                      toast.success("Preference saved");
-                    }}
-                  />
-                </>
-              )}
-            </CardContent>
-          </Card>
-
         {/* Feature Visibility — SUPER_ADMIN and ADMIN only */}
         {(user?.role === "SUPER_ADMIN" || user?.role === "ADMIN") && (
           <Card>
@@ -1439,32 +1389,6 @@ function SettingsContent() {
         </DashboardCollapsiblePanel>
       )}
 
-    </div>
-  );
-}
-
-function NotificationToggle({
-  id,
-  label,
-  description,
-  checked,
-  onCheckedChange,
-}: {
-  id: string;
-  label: string;
-  description: string;
-  checked: boolean;
-  onCheckedChange: (v: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <div>
-        <Label htmlFor={id} className="font-medium">
-          {label}
-        </Label>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
   );
 }

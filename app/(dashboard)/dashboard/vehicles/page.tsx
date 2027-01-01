@@ -449,11 +449,13 @@ export default function VehiclesPage() {
               Past handovers
             </Button>
           )}
-          {/* Export All - Fleet Assignment History */}
-          <FleetAssignmentHistoryExportDialog
-            triggerLabel="Export All"
-            triggerVariant="outline"
-          />
+          {/* Export All - Fleet Assignment History, only for a fleet */}
+          {isFleetMode && (
+            <FleetAssignmentHistoryExportDialog
+              triggerLabel="Export All"
+              triggerVariant="outline"
+            />
+          )}
           {!isDriver && !isRentalCustomer && !isLowAssistant && (
             <Button asChild>
               <Link href="/onboarding/add-vehicle">
