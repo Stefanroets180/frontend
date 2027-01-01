@@ -32,6 +32,8 @@ import {
   formatFileSize,
 } from "@/lib/utils/image-converter";
 import { ReceiptSupportProps } from "./form-types";
+import { MissingPhotoNote } from "./missing-photo-note";
+import { onlyCarId } from "@/lib/utils";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
 
@@ -105,7 +107,7 @@ export function RoadworthyForm({
   } = useForm<RoadworthyInput>({
     resolver: zodResolver(roadworthySchema),
     defaultValues: initialData || {
-      vehicleId: "",
+      vehicleId: onlyCarId(vehicles),
       date: new Date(),
       testDate: new Date(),
       testResult: "PASS",
@@ -657,6 +659,7 @@ export function RoadworthyForm({
           )}
 
           {/* Submit */}
+          <MissingPhotoNote missing={mode === "create" && !receiptImage && "the photo of the receipt"} />
           <Button
             type="submit"
             className="w-full"

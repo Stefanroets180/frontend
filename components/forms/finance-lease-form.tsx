@@ -18,6 +18,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { ExpenseCategory } from "@/lib/types/database";
+import { onlyCarId } from "@/lib/utils";
 
 const financeLeaseSchema = z.object({
   vehicleId: z.string().min(1, "Select a vehicle"),
@@ -76,7 +77,7 @@ export function FinanceLeaseForm({
   } = useForm<FinanceLeaseInput>({
     resolver: zodResolver(financeLeaseSchema),
     defaultValues: {
-      vehicleId: initialData?.vehicleId || "",
+      vehicleId: initialData?.vehicleId || onlyCarId(vehicles),
       date: initialData?.date || new Date().toISOString().split("T")[0],
       amountZar: initialData?.amountZar || 0,
       providerName: initialData?.providerName || "",

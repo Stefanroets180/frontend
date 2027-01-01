@@ -33,6 +33,7 @@ import { TaxChoiceSwitch, hasTaxChoice, taxChoiceStartsOn, taxChoiceValue, useMa
 import { ExpenseCategory, Vehicle } from '@/lib/types/database'
 import { api, apiPostMultipart, createRecurringExpense } from '@/lib/api/client'
 import { useExpiryAlerts } from '@/lib/hooks/use-expiry-alerts'
+import { handoffErrorText } from '@/lib/api/handoff'
 import { toLocalDateString } from '@/lib/utils' // expense date = the local (SA) day, not the UTC day (ROADMAP block 3)
 
 const categoryMap: Record<string, ExpenseCategory> = {
@@ -413,23 +414,7 @@ function NewExpenseContent() {
         throw new Error(`Failed to save insurance: ${errorText}`)
       }
 
-      const result = await response.json()
-
-      // Upload odometer photo as separate entry image with type ODOMETER
-      if (odometerImage && result.id) {
-        try {
-          await api.post(`/entry-images`, {
-            entryType: 'EXPENSE',
-            entryId: result.id,
-            imageType: 'ODOMETER',
-            description: 'Odometer reading proof',
-          })
-          // Note: The actual image upload would need to be handled by a separate endpoint
-          // For now, we'll assume the backend handles the odometerPhoto field
-        } catch (error) {
-          console.warn('Failed to upload odometer photo metadata:', error)
-        }
-      }
+      await response.json()
 
       // Refresh expiry alerts
       await refreshAlerts()
@@ -776,6 +761,7 @@ function NewExpenseContent() {
           supplierName: expenseData.providerName as string,
           invoiceNumber: expenseData.referenceNumber as string,
           isRecurring: true,
+          recurrenceFrequency: expenseData.recurrenceFrequency as string | undefined,
           recurrenceDays: Array.isArray(expenseData.recurrenceDaysOfWeek)
             ? (expenseData.recurrenceDaysOfWeek as string[]).join(',')
             : undefined,

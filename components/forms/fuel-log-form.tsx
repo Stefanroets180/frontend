@@ -193,7 +193,7 @@ export function FuelLogForm({ vehicles, onSubmit, initialData, mode = 'create', 
       setValue('vehicleId', vehicleId)
       // Get available fuel types for this vehicle and set to first one
       const available = getAvailableFuelTypes(vehicle.fuelType)
-      setValue('fuelType', available[0] || vehicle.fuelType)
+      setValue('fuelType', available.includes(vehicle.fuelType) ? vehicle.fuelType : available[0] || vehicle.fuelType, { shouldValidate: true })
       // Only set odometer to vehicle's current odometer in create mode
       if (mode === 'create') {
         setValue('odometerReading', vehicle.currentOdometer || 0)
@@ -414,7 +414,8 @@ export function FuelLogForm({ vehicles, onSubmit, initialData, mode = 'create', 
             <Label htmlFor="fuelType">Fuel Type</Label>
             <Select
               value={watch('fuelType')}
-              onValueChange={(value) => setValue('fuelType', value as FuelType)}
+              // another car = another list: the field then reports an empty choice by itself, that must not clear the fuel type
+              onValueChange={(value) => value && setValue('fuelType', value as FuelType, { shouldValidate: true })}
               name="fuelType"
             >
               <SelectTrigger id="fuelType" className="h-12 touch-target">
@@ -428,6 +429,9 @@ export function FuelLogForm({ vehicles, onSubmit, initialData, mode = 'create', 
                 ))}
               </SelectContent>
             </Select>
+            {errors.fuelType && (
+              <p className="text-sm text-destructive">Choose the fuel type</p>
+            )}
           </div>
 
           {/* Liters and Price - Side by side */}

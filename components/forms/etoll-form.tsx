@@ -32,6 +32,8 @@ import {
   formatFileSize,
 } from "@/lib/utils/image-converter";
 import { ReceiptSupportProps } from "./form-types";
+import { MissingPhotoNote } from "./missing-photo-note";
+import { onlyCarId } from "@/lib/utils";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
 
@@ -108,7 +110,7 @@ export function ETollForm({
   } = useForm<ETollInput>({
     resolver: zodResolver(etollSchema),
     defaultValues: initialData || {
-      vehicleId: "",
+      vehicleId: onlyCarId(vehicles),
       date: new Date(),
       paymentMethod: "ETAG",
     },
@@ -140,6 +142,10 @@ export function ETollForm({
 
   // Auto-fill vehicle registration when vehicle is selected
   const selectedVehicle = vehicles.find((v) => v.id === watchVehicleId);
+  const selectedRegistration = selectedVehicle?.registrationNumber;
+  useEffect(() => {
+    if (mode === "create" && selectedRegistration) setValue("vehicleRegistration", selectedRegistration, { shouldValidate: true });
+  }, [mode, selectedRegistration, setValue]);
 
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -638,6 +644,7 @@ export function ETollForm({
           )}
 
           {/* Submit */}
+          <MissingPhotoNote missing={mode === "create" && !receiptImage && "the photo of the receipt"} />
           <Button
             type="submit"
             className="w-full"

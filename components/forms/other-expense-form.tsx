@@ -33,6 +33,7 @@ import {
   formatFileSize,
 } from "@/lib/utils/image-converter";
 import { ReceiptSupportProps } from "./form-types";
+import { onlyCarId } from "@/lib/utils";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { API_URL } from "@/lib/api/client";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
@@ -119,7 +120,7 @@ export function OtherExpenseForm({
   } = useForm<OtherExpenseInput>({
     resolver: zodResolver(otherExpenseSchema),
     defaultValues: {
-      vehicleId: initialData?.vehicleId || "",
+      vehicleId: initialData?.vehicleId || (mode === "create" ? onlyCarId(vehicles) : ""),
       date: initialData?.date || new Date(),
       isRecurring: initialData?.isRecurring ?? false,
       recurrenceFrequency: initialData?.recurrenceFrequency || "ONCE_OFF",
@@ -184,6 +185,13 @@ export function OtherExpenseForm({
   const watchIsRecurring = watch("isRecurring");
   const watchRecurrenceFrequency = watch("recurrenceFrequency");
 
+  // A repeating expense comes every week, month, 3 months or year; "Once-off" is only for an expense that does not repeat
+  const isWeekly = watchRecurrenceFrequency === "WEEKLY";
+  const repeatStart = watchPeriodStart || watchDate;
+  const startDayOfWeek = repeatStart ? ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][repeatStart.getDay()] : "";
+  const startDayOfMonth = repeatStart?.getDate();
+  const startMonth = repeatStart ? format(repeatStart, "MMMM") : "";
+
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -242,8 +250,9 @@ export function OtherExpenseForm({
         categoryLabel: otherLabelWithType(data.otherExpenseType, data.categoryLabel),
         // No start typed: a repeating expense starts on the date of the form
         periodStartDate: data.periodStartDate ?? (data.isRecurring ? data.date : undefined),
-        recurrenceDaysOfWeek: selectedDaysOfWeek,
-        recurrenceDaysOfMonth: selectedDaysOfMonth,
+        // only the days that belong to the frequency; none chosen = the day of the start date
+        recurrenceDaysOfWeek: data.recurrenceFrequency === "WEEKLY" ? selectedDaysOfWeek : [],
+        recurrenceDaysOfMonth: data.recurrenceFrequency === "WEEKLY" ? [] : selectedDaysOfMonth,
       };
       await onSubmit(dataWithDays, mode === "create" ? receiptImage : null);
     } finally {
@@ -478,7 +487,12 @@ export function OtherExpenseForm({
             <Switch
               id="isRecurring"
               checked={watchIsRecurring}
-              onCheckedChange={(checked) => setValue("isRecurring", checked)}
+              onCheckedChange={(checked) => {
+                setValue("isRecurring", checked);
+                if (checked && (!watchRecurrenceFrequency || watchRecurrenceFrequency === "ONCE_OFF")) {
+                  setValue("recurrenceFrequency", "MONTHLY");
+                }
+              }}
             />
             <Label htmlFor="isRecurring">This is a recurring expense</Label>
           </div>
@@ -490,7 +504,7 @@ export function OtherExpenseForm({
               <Select
                 value={watchRecurrenceFrequency}
                 onValueChange={(val) =>
-                  setValue("recurrenceFrequency", val as any)
+                  val && setValue("recurrenceFrequency", val as any)
                 }
                 name="recurrenceFrequency"
               >
@@ -498,7 +512,7 @@ export function OtherExpenseForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(RECURRENCE_FREQUENCY_LABELS).map(
+                  {Object.entries(RECURRENCE_FREQUENCY_LABELS).filter(([value]) => value !== "ONCE_OFF").map(
                     ([value, label]) => (
                       <SelectItem key={value} value={value}>
                         {label}
@@ -510,8 +524,8 @@ export function OtherExpenseForm({
             </div>
           )}
 
-          {/* Days of Week (if recurring) */}
-          {watchIsRecurring && (
+          {/* Days of Week (weekly) */}
+          {watchIsRecurring && isWeekly && (
             <div className="space-y-2">
               <p className="text-sm font-medium">Repeat on Days of Week</p>
               <div className="flex flex-wrap gap-2">
@@ -536,13 +550,13 @@ export function OtherExpenseForm({
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Select days of the week for recurring expense (optional)
+                Choose one or more days. No day chosen: every {startDayOfWeek}, the day of the start date.
               </p>
             </div>
           )}
 
-          {/* Days of Month (if recurring) */}
-          {watchIsRecurring && (
+          {/* Days of Month (monthly, quarterly, annual) */}
+          {watchIsRecurring && !isWeekly && (
             <div className="space-y-2">
               <p className="text-sm font-medium">Repeat on Days of Month</p>
               <div className="flex flex-wrap gap-2">
@@ -567,7 +581,13 @@ export function OtherExpenseForm({
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Select specific days of the month for recurring expense (optional)
+                {watchRecurrenceFrequency === "ANNUAL"
+                  ? `Once a year, in ${startMonth}, the month of the start date. `
+                  : watchRecurrenceFrequency === "QUARTERLY"
+                    ? `Every 3 months, counted from ${startMonth}, the month of the start date. `
+                    : "Every month. "}
+                Choose one or more days. No day chosen: day {startDayOfMonth}, the day of the start date. Day 29, 30 or 31 in a
+                shorter month: the last day of that month.
               </p>
             </div>
           )}

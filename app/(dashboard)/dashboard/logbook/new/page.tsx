@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Briefcase, Palmtree, MapPin, CalendarDays } from "lucide-react";
-import { cn, toLocalDateString } from "@/lib/utils";
+import { cn, onlyCarId, toLocalDateString } from "@/lib/utils";
 import { api, createRecurringTrip } from "@/lib/api/client";
+import { handoffErrorText } from "@/lib/api/handoff";
 import { useOdometerMemory } from "@/lib/hooks/useOdometerMemory";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -131,6 +132,7 @@ function NewTripContent() {
           nickname: v.nickname,
         }))
       );
+      setFormData(prev => prev.vehicleId ? prev : { ...prev, vehicleId: onlyCarId(list) });
     }).catch(console.error);
 
     // Get user ID from localStorage
@@ -178,13 +180,19 @@ function NewTripContent() {
     !Number.isFinite(endOdometerValue) ||
     endOdometerValue <= startOdometerValue;
 
+  // A plan that starts later: nothing is driven yet, so only the plan is saved and the app makes the first trip on the day itself
+  const today = toLocalDateString();
+  const planStart = recurringData.startDate || formData.tripDate;
+  const onlyPlan = recurringData.isRecurring && planStart > today;
+  const dateStillToCome = !onlyPlan && formData.tripDate > today;
+
   const handleRecurringChange = (isRecurring: boolean, days: string[], daysOfMonth: number[], startDate?: string, endDate?: string, startTime?: string, endTime?: string) => {
     setRecurringData({ isRecurring, days, daysOfMonth, startDate, endDate, startTime, endTime });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.vehicleId || !userId) return;
+    if (!formData.vehicleId || !userId || dateStillToCome) return;
 
     // Validate presence and numeric validity of odometer values
     if (!formData.startOdometer || !formData.endOdometer) {
@@ -218,8 +226,8 @@ function NewTripContent() {
 
     setIsSubmitting(true);
     try {
-      // Create the trip
-      await api.post("/trips", {
+      // Create the trip (not for a plan that starts later)
+      if (!onlyPlan) await api.post("/trips", {
         vehicleId: formData.vehicleId,
         tripDate: formData.tripDate,
         startTime: formData.startTime || undefined,
@@ -250,7 +258,8 @@ function NewTripContent() {
           isRecurring: true,
           recurrenceDays: recurringData.days.join(","),
           recurrenceDaysOfMonth: recurringData.daysOfMonth.length > 0 ? recurringData.daysOfMonth.join(",") : undefined,
-          recurrenceStartDate: recurringData.startDate || formData.tripDate,
+          recurrenceStartDate: planStart,
+          estimatedDistanceKm: onlyPlan ? end - start : undefined,
           recurrenceEndDate: recurringData.endDate,
           startTime: recurringData.startTime,
           endTime: recurringData.endTime,
@@ -262,8 +271,7 @@ function NewTripContent() {
       router.push("/dashboard/logbook");
     } catch (err: any) {
       console.error("Failed to create trip:", err);
-      const errorMessage = err?.message || "Unknown error";
-      alert(`Failed to create trip: ${errorMessage}`);
+      alert(handoffErrorText(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -436,6 +444,11 @@ function NewTripContent() {
             className="h-14 text-base"
             required
           />
+          {dateStillToCome && (
+            <p role="alert" className="text-sm text-destructive">
+              This date is still to come. Add the trip on the day you drive it.
+            </p>
+          )}
         </div>
 
         {/* Trip Time */}
@@ -574,6 +587,13 @@ function NewTripContent() {
           />
         </div>
 
+        {onlyPlan && (
+          <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+            This recurring trip starts on {planStart}. Only the plan is saved now. The app makes the first trip on that day, with the km
+            you typed, and you only have to confirm it. Did you also drive it today? Then add that as a normal trip.
+          </p>
+        )}
+
         {/* Submit Button */}
         <div className="flex gap-3 pt-4">
           <Button
@@ -590,10 +610,10 @@ function NewTripContent() {
             type="submit"
             id="submit-trip"
             name="submit"
-            disabled={isSubmitting || !formData.vehicleId || odometerSubmitInvalid}
+            disabled={isSubmitting || !formData.vehicleId || odometerSubmitInvalid || dateStillToCome}
             className="flex-1 h-14 text-base font-semibold"
           >
-            {isSubmitting ? "Saving..." : "Log Trip"}
+            {isSubmitting ? "Saving..." : onlyPlan ? "Save the plan" : "Log Trip"}
           </Button>
         </div>
       </form>

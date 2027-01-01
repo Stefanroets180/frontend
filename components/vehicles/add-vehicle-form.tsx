@@ -155,7 +155,7 @@ export function AddVehicleForm() {
           body: JSON.stringify(editRequestBody),
         })
       } else {
-        // Phase 1: CREATE payload - may include operationalBaselineOdometer
+        // Phase 1: CREATE payload - the starting odometer is the current odometer of the new car
         const createRequestBody = {
           nickname: form.nickname || null,
           registrationNumber: form.registrationNumber,
@@ -165,7 +165,7 @@ export function AddVehicleForm() {
           fuelType: fuelType,
           color: form.color || null,
           vin: form.vin || null,
-          operationalBaselineOdometer: form.operationalBaselineOdometer ? parseInt(form.operationalBaselineOdometer) : null,
+          currentOdometer: form.operationalBaselineOdometer ? parseInt(form.operationalBaselineOdometer) : null,
           tankCapacityLiters: form.tankCapacityLiters ? parseFloat(form.tankCapacityLiters) : null,
           licenseExpiry: form.licenseExpiry || null,
           insurancePolicyNumber: form.insurancePolicyNumber || null,
@@ -191,7 +191,7 @@ export function AddVehicleForm() {
         let errorMessage = isEditMode ? "Failed to update vehicle" : "Failed to add vehicle"
         try {
           const errorData = JSON.parse(errorText)
-          errorMessage = errorData.message || errorMessage
+          errorMessage = errorData.message || errorData.error || errorMessage
         } catch {
           // If JSON parsing fails, use the raw text or status
           errorMessage = errorText || `HTTP ${response.status}: ${response.statusText}`
@@ -228,7 +228,7 @@ export function AddVehicleForm() {
         <CardDescription>
           {isEditMode
             ? "Update your vehicle details. After saving, you can resubmit for approval."
-            : "You need at least one vehicle to use Vehicle Expense Tracker. You can add optional details later by editing the vehicle at /dashboard/vehicles."
+            : "You need at least one vehicle to use Vehicle Expense Tracker. You can add optional details later with Edit on the Vehicles page."
           }
         </CardDescription>
       </CardHeader>
@@ -406,7 +406,7 @@ export function AddVehicleForm() {
                   className="h-12"
                 />
                 <p className="text-xs text-muted-foreground">
-                  The vehicle's odometer reading when operational tracking begins in this app. This is separate from tax-year opening odometer.
+                  What the odometer shows when you start using this app. The opening odometer for the tax year is asked separately.
                 </p>
               </div>
             )}

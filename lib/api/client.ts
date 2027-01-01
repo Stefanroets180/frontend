@@ -397,6 +397,7 @@ export const createRecurringTrip = async (data: {
   recurrenceEndDate?: string;
   startTime?: string;
   endTime?: string;
+  estimatedDistanceKm?: number; // the typed km, for a plan that starts later
   defaultTollCostsZar: number;
   defaultParkingCostsZar: number;
 }) => {
@@ -441,6 +442,7 @@ export const createRecurringExpense = async (data: {
   taxExpenseClassification?: string; // the switch "Qualifying for tax"; empty = the app decides
   odometerReading?: number;
   isRecurring: boolean;
+  recurrenceFrequency?: string; // WEEKLY, MONTHLY, QUARTERLY, ANNUAL
   recurrenceDays?: string;
   recurrenceDaysOfMonth?: string;
   recurrenceStartDate?: string;

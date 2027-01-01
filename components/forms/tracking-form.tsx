@@ -34,6 +34,8 @@ import {
   formatFileSize,
 } from "@/lib/utils/image-converter";
 import { ReceiptSupportProps } from "./form-types";
+import { MissingPhotoNote } from "./missing-photo-note";
+import { onlyCarId } from "@/lib/utils";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { API_URL } from "@/lib/api/client";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
@@ -126,7 +128,7 @@ export function TrackingForm({
   } = useForm<TrackingInput>({
     resolver: zodResolver(trackingSchema),
     defaultValues: initialData || {
-      vehicleId: "",
+      vehicleId: onlyCarId(vehicles),
       date: new Date(),
     },
   });
@@ -971,6 +973,7 @@ export function TrackingForm({
           )}
 
           {/* Submit */}
+          <MissingPhotoNote missing={mode === "create" && !receiptImage && "the photo of the receipt"} />
           <Button
             type="submit"
             className="w-full"

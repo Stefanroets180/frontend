@@ -33,6 +33,8 @@ import {
   formatFileSize,
 } from "@/lib/utils/image-converter";
 import { ReceiptSupportProps } from "./form-types";
+import { MissingPhotoNote } from "./missing-photo-note";
+import { onlyCarId } from "@/lib/utils";
 import { EntryImageManager } from "@/components/entries/entry-image-manager";
 import { ImageCropModal } from "@/components/ui/image-crop-modal";
 
@@ -119,7 +121,7 @@ export function InsuranceForm({
   } = useForm<InsuranceInput>({
     resolver: zodResolver(insuranceSchema),
     defaultValues: initialData || {
-      vehicleId: "",
+      vehicleId: onlyCarId(vehicles),
       date: new Date(),
       policyType: "COMPREHENSIVE",
     },
@@ -800,6 +802,9 @@ export function InsuranceForm({
           )}
 
           {/* Submit */}
+          <MissingPhotoNote missing={mode === "create" && (!receiptImage && !odometerImage
+            ? "the photo of the receipt and the photo of the odometer"
+            : !receiptImage ? "the photo of the receipt" : !odometerImage && "the photo of the odometer")} />
           <Button
             type="submit"
             className="w-full"

@@ -10,6 +10,7 @@ interface RecurringExpense {
   amountZar: number;
   recurrenceDays?: string;
   recurrenceDaysOfMonth?: string;
+  recurrenceFrequency?: string | null;
   recurrenceStartDate?: string;
   recurrenceEndDate?: string;
   taxExpenseClassification?: string | null;
@@ -36,6 +37,18 @@ const CATEGORY_LABELS: Record<string, string> = {
   LEASE_PAYMENT: 'Lease Payment',
   PARKING: 'Parking',
 };
+
+const FREQUENCY_LABELS: Record<string, string> = { WEEKLY: 'Weekly', MONTHLY: 'Monthly', QUARTERLY: 'Every 3 months', ANNUAL: 'Once a year' };
+
+/** "Every 3 months, day 5": the days alone did not say when it comes */
+const repeats = (expense: RecurringExpense) =>
+  [
+    expense.recurrenceFrequency ? FREQUENCY_LABELS[expense.recurrenceFrequency] : null,
+    expense.recurrenceDays ? expense.recurrenceDays.split(',').join(', ') : null,
+    expense.recurrenceDaysOfMonth ? `day ${expense.recurrenceDaysOfMonth.split(',').join(', ')}` : null,
+    expense.recurrenceStartDate ? `from ${expense.recurrenceStartDate}` : null,
+    expense.recurrenceEndDate ? `until ${expense.recurrenceEndDate}` : null,
+  ].filter(Boolean).join(', ');
 
 export default function RecurringExpensesList({ vehicleId }: RecurringExpensesListProps) {
   const [expenses, setExpenses] = useState<RecurringExpense[]>([]);
@@ -86,7 +99,7 @@ export default function RecurringExpensesList({ vehicleId }: RecurringExpensesLi
             <div>
               <p className="font-medium">{getCategoryLabel(expense.category)} - {expense.description}</p>
               <p className="text-sm text-muted-foreground">
-                Amount: R{expense.amountZar.toFixed(2)} | Days: {expense.recurrenceDays || 'N/A'}
+                Amount: R{expense.amountZar.toFixed(2)} | {repeats(expense)}
               </p>
               {expense.taxExpenseClassification && (
                 <p className="text-sm text-muted-foreground">

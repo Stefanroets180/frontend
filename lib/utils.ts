@@ -34,6 +34,9 @@ export function getSarsTaxYear() {
   };
 }
 
+/** The car to choose by itself in a form: the only one. With more cars the user chooses. */
+export const onlyCarId = (cars: { id: string }[]): string => (cars.length === 1 ? cars[0].id : '')
+
 /** The first SARS tax year the app has data for (START year: 2026 = 2026/27). */
 export const FIRST_TAX_YEAR = 2026
 
