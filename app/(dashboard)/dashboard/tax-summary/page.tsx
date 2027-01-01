@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Car, Calculator, Download, AlertTriangle, CheckCircle } from "lucide-react";
+import { Car, Calculator, Download, AlertTriangle, CheckCircle, ChevronDown } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { useAuth } from "@/lib/contexts/auth-context";
 import { TaxSummaryCarsToFix, TaxSummarySteps, useTaxSummarySteps } from "@/components/dashboard/tax-summary-steps";
 import { useOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 import { useMyPermissions } from "@/hooks/usePermissions";
 import { MissingPhotoNote } from "@/components/forms/missing-photo-note";
+import { DeductionSteps, type DeductionStep } from "@/components/dashboard/deduction-steps";
 import { OrganizationMode } from "@/lib/types/database";
 import { selectableTaxYears, toLocalDateString } from "@/lib/utils";
 
@@ -120,6 +121,7 @@ interface TaxCalculationResult {
   daysInTaxYear: number | null;
   bracketDescription: string;
   breakdown: Record<string, any>;
+  calculationLines?: DeductionStep[] | null; // OPEN-ITEMS 98: how we got to this amount
 }
 
 interface TaxComparisonResponse {
@@ -147,6 +149,32 @@ const isOwnBusinessType = (type?: string) => type === 'SOLE_PROPRIETOR' || type 
 
 // apiFetch throws on every error answer; "HTTP 404" here means: this car has no tax profile (OPEN-ITEMS 76)
 const isNotFoundError = (err: unknown) => err instanceof Error && err.message.startsWith("HTTP 404");
+
+/** All Vehicles: one line per car; with steps it opens to show how that amount was worked out (OPEN-ITEMS 98) */
+function CarAmountRow({ registration, steps, children }: { registration: string; steps?: DeductionStep[] | null; children: ReactNode }) {
+  if (!steps?.length) {
+    return (
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-blue-800">{registration}</span>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <details className="group text-sm">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-1 text-blue-800 underline decoration-dotted underline-offset-4">
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          {registration}
+        </span>
+        {children}
+      </summary>
+      <div className="mb-3 mt-1">
+        <DeductionSteps steps={steps} />
+      </div>
+    </details>
+  );
+}
 
 // The reason the server gives when it refuses something (for example an open odometer drift), without the technical "HTTP 400: ".
 // A fault of the server itself has no reason for the user: then the general text is shown.
@@ -2445,8 +2473,11 @@ export default function TaxSummaryPage() {
                 const selectedResult = results.find(r => r.method === selectedMethod);
                 const isTrackingOnly = vehicleTaxpayerTypes[summary.vehicleId] === 'TRACKING_ONLY';
                 return (
-                  <div key={summary.vehicleId} className="flex items-center justify-between text-sm">
-                    <span className="text-blue-800">{vehicle?.registrationNumber || 'Unknown Vehicle'}</span>
+                  <CarAmountRow
+                    key={summary.vehicleId}
+                    registration={vehicle?.registrationNumber || 'Unknown Vehicle'}
+                    steps={isTrackingOnly ? undefined : selectedResult?.calculationLines}
+                  >
                     {isTrackingOnly ? (
                       <span className="font-semibold text-blue-700">No tax claim</span>
                     ) : vehicleComparisonResults[summary.vehicleId] === undefined ? (
@@ -2458,7 +2489,7 @@ export default function TaxSummaryPage() {
                     ) : (
                       <span className="font-semibold text-gray-900">{formatZAR((selectedResult?.totalDeductionCents || 0) / 100)}</span>
                     )}
-                  </div>
+                  </CarAmountRow>
                 );
               })}
             </div>
@@ -2868,6 +2899,9 @@ export default function TaxSummaryPage() {
                         </>
                       );
                     })()}
+                    <div className="mt-4">
+                      <DeductionSteps steps={comparisonResults.find(r => r.method === selectedMethod && r.eligible)?.calculationLines} />
+                    </div>
                   </>
                 )}
               </CardContent>
