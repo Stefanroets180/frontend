@@ -274,7 +274,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
           : "Km that are driven but are in no trip count as private. So every business trip that you forget costs you money.",
       ],
       note: "Does the bell say that the odometer doesn't fit? Look at the Odometer tab there. It tells you what is wrong and has the button to fix it.",
-      buttons: [...only(!isDriver, toLogbook("Type the real odometer", "Real odometer…", "Trip History")), bell("Open the bell", "odometer")],
+      buttons: [...only(!isDriver, toLogbook("Type the real odometer", "Real odometer…", ...only(Boolean(onlyCarId), "Trip History"))), bell("Open the bell", "odometer")],
     }),
     ...only<GuideItem>(seesLogbook && exportsTrips, {
       title: "Download the logbook",
@@ -802,7 +802,8 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
   const openEditCar = `Open ${vehicles} and tap the pencil of the car. ${
     isHigh ? "Is the car Confirmed? Then ask the owner to open it first." : "Is the car Confirmed? Then first open it with the lock button."
   }`;
-  const realOdometer = toLogbook("Type the real odometer", "Real odometer…", "Trip History");
+  // With more than one car the page stays at the top: the car comes first, and then the box Real odometer is there
+  const realOdometer = toLogbook("Type the real odometer", "Real odometer…", ...only(Boolean(onlyCarId), "Trip History"));
   const costsPage = (label: string): GuideButton => ({ label, href: "/dashboard/expenses", panel: "expenses-filters", find: ["Search and filters"] });
 
   // ------------------------------------------------------------------ recurring trips

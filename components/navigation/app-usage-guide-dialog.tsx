@@ -255,6 +255,7 @@ export function AppUsageGuideDialog({
   const [open, setOpen] = useState(false);
   const [topicId, setTopicId] = useState<GuideTopicId>("start");
   const [askedItem, setAskedItem] = useState<string>();
+  const [partsOpen, setPartsOpen] = useState(false); // only on a phone
   const [carId, setCarId] = useState("");
   const textRef = useRef<HTMLDivElement>(null);
 
@@ -274,6 +275,7 @@ export function AppUsageGuideDialog({
 
   const guide = buildGuide({ person, isBusinessFleet, may: maySee, onlyCarId: carId || undefined });
   const topic = guide.topics.find((t) => t.id === topicId) ?? guide.topics[0];
+  const ChosenIcon = TOPIC_ICONS[topic.id];
 
   const hasIdentity = Boolean(userEmail || role);
   const guideSeenKey = useMemo(
@@ -307,6 +309,7 @@ export function AppUsageGuideDialog({
       const { topic: askedTopic, item } = (event as CustomEvent<{ topic: GuideTopicId; item?: string }>).detail;
       setTopicId(askedTopic);
       setAskedItem(item);
+      setPartsOpen(false);
       setOpen(true);
     };
     window.addEventListener(OPEN_GUIDE, onAsked);
@@ -326,6 +329,7 @@ export function AppUsageGuideDialog({
     setOpen(nextOpen);
 
     setAskedItem(undefined);
+    setPartsOpen(false);
     if (!nextOpen) return;
     setTopicId(topicOfPage(pathname ?? ""));
 
@@ -339,6 +343,7 @@ export function AppUsageGuideDialog({
   const showTopic = (id: GuideTopicId) => {
     setTopicId(id);
     setAskedItem(undefined);
+    setPartsOpen(false);
     textRef.current?.scrollTo({ top: 0 });
   };
 
@@ -368,27 +373,45 @@ export function AppUsageGuideDialog({
           <DialogDescription className={cn("text-sm leading-6", topic.id !== "start" && "max-sm:sr-only")}>{guide.intro}</DialogDescription>
         </DialogHeader>
 
-        <nav aria-label="Parts of the guide" className="flex shrink-0 gap-2 overflow-x-auto border-b px-4 py-3 sm:flex-wrap sm:px-6">
-          {guide.topics.map(({ id, title }) => {
-            const Icon = TOPIC_ICONS[id];
-            const isChosen = id === topic.id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-current={isChosen ? "true" : undefined}
-                ref={isChosen ? (chip) => chip?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
-                onClick={() => showTopic(id)}
-                className={cn(
-                  "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isChosen ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent hover:text-accent-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {title}
-              </button>
-            );
-          })}
+        <nav aria-label="Parts of the guide" className="max-h-[65dvh] shrink-0 overflow-y-auto border-b px-4 py-3 sm:max-h-none sm:px-6">
+          {/* Phone: one button that shows all the parts at once. A wider screen always shows them all. */}
+          <button
+            type="button"
+            aria-expanded={partsOpen}
+            aria-controls="guide-parts"
+            onClick={() => setPartsOpen((isOpen) => !isOpen)}
+            className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-primary bg-primary/10 px-4 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <ChosenIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {topic.title}
+            </span>
+            <span className="flex shrink-0 items-center gap-1 font-medium text-primary">
+              {partsOpen ? "Close" : `All ${guide.topics.length} parts`}
+              <ChevronDown className={cn("h-4 w-4 transition-transform", partsOpen && "rotate-180")} aria-hidden="true" />
+            </span>
+          </button>
+          <div id="guide-parts" className={cn("grid-cols-2 gap-2 sm:flex sm:flex-wrap", partsOpen ? "mt-3 grid sm:mt-0" : "hidden")}>
+            {guide.topics.map(({ id, title }) => {
+              const Icon = TOPIC_ICONS[id];
+              const isChosen = id === topic.id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={isChosen ? "true" : undefined}
+                  onClick={() => showTopic(id)}
+                  className={cn(
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:rounded-full",
+                    isChosen ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {title}
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
         <div ref={textRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
