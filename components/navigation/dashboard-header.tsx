@@ -52,6 +52,7 @@ import { useOdometerDriftAlerts, OdometerDriftAlert } from "@/lib/hooks/use-odom
 import { ClosingOdometerAlerts, useClosingOdometerAlerts } from "@/components/dashboard/closing-odometer-alerts";
 import { RecurringOdometerAlerts, useRecurringOdometerAlerts } from "@/components/dashboard/recurring-odometer-alerts";
 import { BusinessKmAlerts, useBusinessKmAlerts } from "@/components/dashboard/business-km-alerts";
+import { WaitingForYou, useWaitingForYou } from "@/components/dashboard/waiting-for-you";
 import { DriverTripsPopup, DriverTripsToCheck, useDriverTripsToCheck } from "@/components/dashboard/driver-trips-to-check";
 import {
   TyreRotationWarning,
@@ -430,6 +431,9 @@ export function DashboardHeader({
   // Fleet (Stefan 30 Dec): recurring trips a driver confirmed, for the owner and the managers to check
   const { trips: driverTripsToCheck, loaded: driverTripsLoaded, refresh: refreshDriverTripsToCheck } = useDriverTripsToCheck();
 
+  // Fleet: a handover or a car of a manager that waits for this person (OPEN-ITEMS 96.15)
+  const waitingForYou = useWaitingForYou();
+
   const isFleet = profile.organizationMode === "FLEET" || profile.organizationMode === "BUSINESS_FLEET" || profile.organizationMode === "COMPANY";
   const isRentalCustomer = profile.role === UserRole.RENTAL_CUSTOMER;
   const [recalculatingVehicleId, setRecalculatingVehicleId] = useState<string | null>(null);
@@ -492,7 +496,7 @@ export function DashboardHeader({
     (tyreWarningCount - tyreCriticalCount);
   const totalMissingReceipts = missingReceipts.length;
   const totalOdometerDriftAlerts = odometerDriftAlerts.length + recurringOdometerAlerts.length + businessKmAlerts.length + closingOdometerAlerts.length + driverTripsToCheck.length;
-  const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts;
+  const totalNotifications = totalExpiredAlerts + totalWarningAlerts + totalMissingReceipts + totalOdometerDriftAlerts + waitingForYou.length;
 
   // Check for critical items
   const hasExpiryExpired = expiryCounts.expiredCount > 0 || tyreCriticalCount > 0;
@@ -590,6 +594,12 @@ export function DashboardHeader({
                   </Badge>
                 )}
               </div>
+
+              {waitingForYou.length > 0 && (
+                <div className="p-2">
+                  <WaitingForYou items={waitingForYou} onOpen={() => setNotificationsOpen(false)} />
+                </div>
+              )}
 
               <Tabs
                 value={activeTab}

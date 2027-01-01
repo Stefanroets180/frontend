@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { VehicleLogo } from "@/components/vehicles/vehicle-logo";
 import { StatsCard } from "@/components/dashboard/stats-card";
+import { WaitingForYou, useWaitingForYou } from "@/components/dashboard/waiting-for-you";
 import { ExpenseCategoryCard } from "@/components/dashboard/expense-category-card";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { TaxAlertBanner } from "@/components/dashboard/tax-alert-banner";
@@ -422,6 +423,8 @@ function getDashboardPanelStorageKey({
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isFleetMode } = useAuth();
+  const waitingForYou = useWaitingForYou(); // fleet: a handover or a car of a manager that waits for this person
+  const carWaits = waitingForYou.some((item) => item.kind === "take");
   const { may } = useMyPermissions();
   const role = user?.role ?? UserRole.DRIVER;
   const currentUserRole = user?.role;
@@ -1233,7 +1236,7 @@ export default function DashboardPage() {
         <p className="text-muted-foreground">
           {vehicleCount === 0
             ? isDriver
-              ? "No vehicles assigned yet"
+              ? carWaits ? "A car is waiting for you" : "No vehicles assigned yet"
               : "No vehicles yet"
             : vehicleCount === 1
               ? isDriver
@@ -1243,12 +1246,14 @@ export default function DashboardPage() {
                 ? "Your vehicle"
                 : `Managing ${vehicleCount} vehicles`}
         </p>
-        {vehicleCount === 0 && isDriver && (
+        {vehicleCount === 0 && isDriver && !carWaits && (
           <p className="text-sm text-muted-foreground mt-1">
             Contact your admin or manager to assign a vehicle to you
           </p>
         )}
       </div>
+
+      <WaitingForYou items={waitingForYou} />
 
       {/* ── Vehicle Context Selector ───────────────────────────────────────── */}
       {vehicleCount > 0 && (

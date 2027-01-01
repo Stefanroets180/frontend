@@ -26,6 +26,7 @@ import { OdometerConfirmationForm } from "@/components/OdometerConfirmationForm"
 import { HandoffDialog } from "@/components/vehicles/handoff-dialog";
 import { HandoffStatusCard } from "@/components/vehicles/handoff-status-card";
 import { handoffApi } from "@/lib/api/handoff";
+import { announceWaitingChanged } from "@/components/dashboard/waiting-for-you";
 import type { VehicleHandoffDTO } from "@/lib/types/handoff";
 import { FleetOdometerStatusTable } from "@/components/vehicles/fleet-odometer-status-table";
 import { VehicleExportDialog } from "@/components/dashboard/vehicle-export-dialog";
@@ -300,6 +301,7 @@ export default function VehiclesPage() {
   const handleApproveVehicle = async (vehicleId: string) => {
     try {
       await api.post(`/vehicles/${vehicleId}/approve-creation`, {});
+      announceWaitingChanged();
       setVehicles(
         vehicles.map((v) =>
           v.id === vehicleId
@@ -326,6 +328,7 @@ export default function VehiclesPage() {
   const handleApproveDeletion = async (vehicleId: string) => {
     try {
       await api.post(`/vehicles/${vehicleId}/approve-deletion`, {});
+      announceWaitingChanged();
       setVehicles(vehicles.filter((v) => v.id !== vehicleId));
     } catch (err) {
       console.error("Failed to approve deletion:", err);
@@ -349,6 +352,7 @@ export default function VehiclesPage() {
         : `/vehicles/${rejectingVehicleId}/reject-deletion?rejectionReason=${encodeURIComponent(rejectionReason)}`;
 
       await api.post(url, null);
+      announceWaitingChanged();
 
       if (rejectType === 'creation') {
         setVehicles(vehicles.filter((v) => v.id !== rejectingVehicleId));
@@ -429,6 +433,7 @@ export default function VehiclesPage() {
   // After a step of a handover: show the new state, and after the last step the car has its new driver
   const handleHandoffChanged = (changed: VehicleHandoffDTO) => {
     fetchHandoffs();
+    announceWaitingChanged();
     if (changed.completedAt) {
       fetchVehicles();
     }
@@ -1095,7 +1100,10 @@ export default function VehiclesPage() {
         currentDriverName={selectedVehicleForHandoff?.assignedDriverName}
         mayAssignToDriver={mayAssignToDriver}
         mayAssignToManager={mayAssignToManager}
-        onStarted={fetchHandoffs}
+        onStarted={() => {
+          fetchHandoffs();
+          announceWaitingChanged();
+        }}
       />
 
       {/* Fleet: finished and cancelled handovers, with both readings and the forms */}
