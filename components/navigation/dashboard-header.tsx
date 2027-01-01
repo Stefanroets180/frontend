@@ -45,6 +45,7 @@ import { useAuth } from "@/lib/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { formatZAR } from "@/lib/utils/currency";
 import { AppUsageGuideDialog } from "@/components/navigation/app-usage-guide-dialog";
+import { GuideHint } from "@/components/navigation/guide-hint";
 import { OPEN_BELL } from "@/lib/guide/go-to";
 import { useTyreRotationWarnings } from "@/lib/hooks/use-tyre-rotation-warnings";
 import { useExpiryAlerts } from "@/lib/hooks/use-expiry-alerts";
@@ -619,6 +620,10 @@ export function DashboardHeader({
                 </div>
               )}
 
+              <div className="px-4 pb-1">
+                <GuideHint topic="reminders" item="alerts" about="Alerts & Reminders" />
+              </div>
+
               <Tabs
                 value={activeTab}
                 onValueChange={(v) => setActiveTab(v as "expired" | "warning" | "receipts" | "odometer")}
@@ -986,6 +991,9 @@ export function DashboardHeader({
                         Recurring Trips - real odometer needed ({recurringOdometerAlerts.length})
                       </p>
                     </div>
+                    <div className="px-3">
+                      <GuideHint topic="recurring" item={recurringOdometerAlerts.length > 0 ? "recurring-odometer" : "recurring"} about="Recurring Trips" />
+                    </div>
                     <div className="p-2">
                       {recurringOdometerAlerts.length === 0 ? (
                         <p className="text-xs text-muted-foreground px-1 py-2">
@@ -1033,6 +1041,9 @@ export function DashboardHeader({
                           {isCheckingOdometer ? 'Checking...' : 'Check All'}
                         </Button>
                       )}
+                    </div>
+                    <div className="px-3">
+                      <GuideHint topic="drift" item="drift" about="Odometer Drift" />
                     </div>
                     <div className="p-2">
                       {odometerDriftAlerts.length === 0 ? (

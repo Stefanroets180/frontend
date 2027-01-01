@@ -16,13 +16,16 @@ export type GuidePerson =
   | "driver"
   | "rental";
 
-export type GuideTopicId = "start" | "home" | "trips" | "costs" | "tax" | "cars" | "people" | "reminders" | "files" | "settings";
+export type GuideTopicId = "start" | "home" | "trips" | "costs" | "tax" | "cars" | "people" | "reminders" | "files" | "settings"
+  | "recurring" | "drift" | "service" | "tyres";
 
 export interface GuideButton extends GuideTarget {
   label: string;
   href?: string;
   /** Opens the bell on this tab, instead of a page */
   bell?: "expired" | "warning" | "receipts" | "odometer";
+  /** Goes to another part of this guide, instead of a page */
+  topic?: GuideTopicId;
 }
 
 /** A step, if needed with a short list under it */
@@ -161,6 +164,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     ],
     buttons: [{ label: "Change my password", href: "/dashboard/profile", find: ["Change Password"] }],
   };
+  const readAbout = (name: string, topic: GuideTopicId): GuideButton => ({ label: `Read about ${name}`, topic });
   const only = <T,>(wanted: boolean, ...items: T[]): T[] => (wanted ? items : []);
 
   // ------------------------------------------------------------------ cars changing hands (driver, customer)
@@ -191,7 +195,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
   // ------------------------------------------------------------------ trips
 
   const trips: GuideItem[] = [
-    ...only(logsTrips, {
+    ...only<GuideItem>(logsTrips, {
       title: "I finished a trip",
       steps: [
         "Press Log a trip and choose Business or Private.",
@@ -214,35 +218,10 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     }, {
       title: "I drive the same trip again and again",
       steps: [
-        "Press Log a trip and fill in the trip as usual, with the km.",
-        "Switch on \"This is a recurring work trip\".",
-        "Choose the days of the week, the start date and the times, and save.",
-        "From then on the app makes the trip by itself on those days. Its km are a guess, from the trip you typed.",
-        "So every trip that the app makes waits for you as NEEDS CONFIRMATION, until you say Business or Private.",
+        "Make a recurring trip once. The app then makes the trip by itself on the days that you choose.",
+        "How to make, confirm, correct and stop it has its own part in this guide.",
       ],
-      note: deletesTrips
-        ? "To stop it: open Log a trip and choose the car. Your recurring trips are in a list there. Delete the one you no longer drive. The trips that were already made stay."
-        : undefined,
-      buttons: [{ label: "Make a recurring trip", href: "/dashboard/logbook/new", find: ["Recurring Trip"] }],
-    }, {
-      id: "trip-confirm",
-      title: "A trip says NEEDS CONFIRMATION",
-      steps: [
-        ...chooseCar.map(() => `Open ${logbook} and choose the car.`),
-        isDriver
-          ? "Does the page ask for the real odometer? Read it in the car, type it and press Save reading. The guessed trips are then made to fit, so that they end exactly at your reading."
-          : "First read the odometer in the car. Tap Real odometer, type it and press Save reading. The guessed trips are then made to fit, so that they end exactly at your reading.",
-        "Show only the trips that need confirmation.",
-        "Tap the pencil of a trip, choose Business or Private, and save.",
-        ...(deletesTrips ? ["Did you not drive that day? Delete the trip with the bin."] : []),
-      ],
-      note: isDriver
-        ? "The office checks what you chose. After that the trip is locked and you cannot change it any more."
-        : "Trips that are not confirmed do not count as business, so your tax deduction is too low until you do this.",
-      buttons: [
-        ...only(!isDriver, toLogbook("Type the real odometer", "Real odometer…", "Trip History")),
-        { label: "Show the trips to confirm", href: toConfirmHref, find: ["Trip History"] },
-      ],
+      buttons: [readAbout("Recurring Trips", "recurring")],
     }, {
       title: "I made a mistake in a trip",
       steps: [
@@ -267,22 +246,12 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [{ label: "Open the filters", href: logbookHref, panel: "logbook-summary", find: ["Logbook summary and filters"] }],
     }),
-    ...only(isLow && seesLogbook, {
+    ...only<GuideItem>(isLow && seesLogbook, {
       title: "Look at the trips",
       steps: [`Open ${logbook} and choose the car.`, "You can show only business trips, only private trips, or one month.", "A lock means that the trip is confirmed."],
       buttons: [toLogbook("Go to the trips", "Trip History")],
     }),
-    ...only(isOffice, {
-      title: "Check the recurring trips of the drivers",
-      steps: [
-        "A driver says himself if a recurring trip was Business or Private. The app then asks you if that is right.",
-        "Open the bell and choose Odometer. They are under Trips to check.",
-        "Is it right? Confirm it. The trip is then locked and the driver cannot change it any more.",
-        "Is it wrong? Press Correct it.",
-      ],
-      buttons: [bell("Open the bell", "odometer")],
-    }),
-    ...only(isOffice && may("LOGBOOK", "VIEW_ALL_LOGBOOKS"), {
+    ...only<GuideItem>(isOffice && may("LOGBOOK", "VIEW_ALL_LOGBOOKS"), {
       id: "private-km",
       title: "How much does each driver drive for work, and how much privately?",
       steps: [
@@ -293,7 +262,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "A trip counts for the person who logged it. Km in no trip were driven between two trips, but nobody wrote them down.",
       buttons: [{ label: "Open the overview", href: "/dashboard/logbook", panel: "logbook-work-private-km", find: ["Work and private km per driver"] }],
     }),
-    ...only(seesLogbook && !isLow, {
+    ...only<GuideItem>(seesLogbook && !isLow, {
       title: "Why is the odometer so important?",
       steps: [
         isDriver
@@ -307,7 +276,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "Does the bell say that the odometer doesn't fit? Look at the Odometer tab there. It tells you what is wrong and has the button to fix it.",
       buttons: [...only(!isDriver, toLogbook("Type the real odometer", "Real odometer…", "Trip History")), bell("Open the bell", "odometer")],
     }),
-    ...only(seesLogbook && exportsTrips, {
+    ...only<GuideItem>(seesLogbook && exportsTrips, {
       title: "Download the logbook",
       steps: [
         `Open ${logbook}${onlyCarId ? "" : ", choose the car"} and press Export trip logs.`,
@@ -322,7 +291,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
 
   const allNames = listOf(costs.map(([, name]) => name));
   const costItems: GuideItem[] = [
-    ...only(pays("FUEL_LOG"), {
+    ...only<GuideItem>(pays("FUEL_LOG"), {
       title: "I bought fuel",
       steps: [
         "Choose the car and the fuel type.",
@@ -333,17 +302,17 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "The app works out the average use from one full tank to the next. So the first full tank shows no average yet.",
       buttons: [costPage("Add fuel", "fuel")],
     }),
-    ...only(pays("MECHANIC_SERVICE"), {
+    ...only<GuideItem>(pays("MECHANIC_SERVICE"), {
       title: "The car had a service or a repair",
       steps: [
         "Choose the car and the type of service.",
         "Type the workshop, the total and the odometer.",
         "Take a photo of the invoice. You cannot save without it.",
       ],
-      note: "From this odometer the app counts the km to the next service and reminds you. Each type has its own reminder: minor service, major service and brakes.",
-      buttons: [costPage("Add a service", "service")],
+      note: "From this odometer and date the app counts to the next service, if the service intervals of the car are filled in.",
+      buttons: [costPage("Add a service", "service"), readAbout("Service Intervals", "service")],
     }),
-    ...only(pays("TIRES"), {
+    ...only<GuideItem>(pays("TIRES"), {
       title: "I bought tyres",
       steps: [
         "Choose the car, the brand and the number of tyres.",
@@ -351,10 +320,10 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
         "Switch on the rotation reminders and choose the drivetrain of the car.",
         "Take a photo of the receipt. You cannot save without it.",
       ],
-      note: "When it is time to rotate, it is in the bell. After rotating you press Mark Rotated there, and the app counts again.",
-      buttons: [costPage("Add tyres", "tyres")],
+      note: "When it is time to rotate, it is in the bell.",
+      buttons: [costPage("Add tyres", "tyres"), readAbout("Tyre Rotation", "tyres")],
     }),
-    ...only(costs.length > 0, {
+    ...only<GuideItem>(costs.length > 0, {
       title: costs.length > 4 ? "I paid another cost" : "Which costs can I save?",
       steps: [
         `You can save: ${allNames}.`,
@@ -364,7 +333,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: isDriver || isRental ? "Did you pay something that is not in the list? Give the slip to the office. They can also switch on more kinds for you." : undefined,
       buttons: [costPage("Add a cost")],
     }),
-    ...only(pays("OTHER_FIXED") && !isDriver && !isRental, {
+    ...only<GuideItem>(pays("OTHER_FIXED") && !isDriver && !isRental, {
       title: "A cost that comes back, like parking or a subscription",
       steps: [
         "Choose Other and fill in the cost.",
@@ -375,7 +344,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "Your recurring costs are in a list at the bottom of the form Other, after you choose the car. Delete one there when it stops.",
       buttons: [costPage("Make a recurring cost", "other")],
     }),
-    ...only(costs.length > 0 && !isDriver && !isRental, {
+    ...only<GuideItem>(costs.length > 0 && !isDriver && !isRental, {
       title: "Does this cost count for my tax?",
       steps: [
         "Every cost has the switch \"Qualifying for tax\". The app already puts it in the right position.",
@@ -386,7 +355,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "A recurring cost remembers your choice.",
       buttons: [{ label: "Look at the costs", href: "/dashboard/expenses" }],
     }),
-    ...only(costs.length > 0, {
+    ...only<GuideItem>(costs.length > 0, {
       title: "I made a mistake in a cost",
       steps: isDriver
         ? [`Open ${expenses} and find the cost.`, "Fuel: tap the pencil, correct it and save.", "Something else: ask the office. They can correct it or delete it."]
@@ -395,7 +364,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
           : [`Open ${expenses} and find the cost.`, "Tap the pencil to correct it, or the bin to delete it.", "Is there a lock on it? Then it is confirmed. Open it again with the lock button first."],
       buttons: [{ label: "Go to the costs", href: "/dashboard/expenses" }],
     }),
-    ...only(!isLow, {
+    ...only<GuideItem>(!isLow, {
       title: "I'm looking for a cost",
       steps: [
         `Open ${expenses}. Type a word in the search box, or choose ${onlyCarId ? "the kind of cost" : "the car and the kind of cost"}.`,
@@ -404,12 +373,12 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [{ label: "Go to the costs", href: "/dashboard/expenses", panel: "expenses-filters", find: ["Search and filters"] }],
     }),
-    ...only(isLow, {
+    ...only<GuideItem>(isLow, {
       title: "Look at the costs",
       steps: [`Open ${expenses}. You can search, or choose a car and a kind of cost.`, "Tap a cost to see everything about it, with the photo of the slip."],
       buttons: [{ label: "Go to the costs", href: "/dashboard/expenses" }],
     }),
-    ...only(!isRental && !isLow, {
+    ...only<GuideItem>(!isRental && !isLow, {
       title: "A slip is missing",
       steps: ["Open the bell and choose Receipts. There you see every cost without a photo.", "Press Add Receipt Image and add the photo."],
       buttons: [bell("Open the bell", "receipts")],
@@ -434,7 +403,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     : "Is this the first time for this car? Then press Calculate Tax Summary, at the bottom of the page.";
 
   const tax: GuideItem[] = [
-    ...only(seesTax, {
+    ...only<GuideItem>(seesTax, {
       title: "What does the Tax Summary do?",
       steps: [
         "It is a calculator. It reads the km and the costs of the car, and works out what may come off the taxable income.",
@@ -444,7 +413,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxPage("Open the Tax Summary")],
     }),
-    ...only(addsOpening, {
+    ...only<GuideItem>(addsOpening, {
       id: "readings",
       title: "In March: the opening odometer",
       steps: [
@@ -455,7 +424,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxReadiness],
     }),
-    ...only(changesTax, {
+    ...only<GuideItem>(changesTax, {
       id: "tax-profile",
       title: "Fill in the tax profile of a car",
       steps: [
@@ -506,7 +475,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxPage("Open the Tax Summary")],
     }),
-    ...only(seesTax, {
+    ...only<GuideItem>(seesTax, {
       title: "How do I read the answer?",
       steps: [
         "TOTAL TAX DEDUCTIBLE is the amount that comes off the taxable income. It is not money that SARS pays back.",
@@ -517,7 +486,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxPage("Show me the steps", "How we got to this amount", "Tax Year Summary", "No Tax Summary Available")],
     }),
-    ...only(changesTax, {
+    ...only<GuideItem>(changesTax, {
       title: "What is the Temporary Closing Odometer?",
       steps: [
         "During the year the app uses the km that the car has now. So you can leave this empty.",
@@ -526,7 +495,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxPage("Go there", "Temporary Closing Odometer")],
     }),
-    ...only(addsClosing, {
+    ...only<GuideItem>(addsClosing, {
       title: "At the end of February: the closing odometer",
       steps: [
         "First save all trips and costs of the tax year.",
@@ -539,7 +508,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
         : "Does a trip or a cost come in later that is above this reading? It is kept, and the bell tells you. Ask the owner or an admin to correct the closing reading.",
       buttons: [taxReadiness],
     }),
-    ...only(changesReadings, {
+    ...only<GuideItem>(changesReadings, {
       title: "An opening or closing reading is wrong",
       steps: [
         "Open Tax Readiness and find the car.",
@@ -550,7 +519,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "What the page says: Missing = there is no reading yet. Needs confirmation = it is there, but you still have to lock it. Confirmed = it is locked and ready.",
       buttons: [taxReadiness],
     }),
-    ...only(seesTax && exportsTax, {
+    ...only<GuideItem>(seesTax && exportsTax, {
       title: "The papers for SARS",
       steps: [
         "SARS eFiling Export: the amounts in the order in which SARS asks for them.",
@@ -596,7 +565,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [carsPage("Go to the cars", "Vehicle list")],
     },
-    ...only(!isLow && !isDriver && !isRental, addCar, {
+    ...only<GuideItem>(!isLow && !isDriver && !isRental, addCar, {
       title: "Change the details of a car",
       steps: [
         `Open ${vehicles} and tap the pencil of the car.`,
@@ -611,14 +580,10 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       buttons: [carsPage("Go to the cars", "Vehicle list")],
     }, {
       title: "Get a reminder before the next service",
-      steps: [
-        `Open ${vehicles} and tap the pencil of the car.`,
-        "Under Service Intervals you fill in after how many km, and after how many months, the car needs a minor service, a major service and its brakes. You find it in the service book of the car.",
-        "Save it. The bell then reminds you, counted from the last service that you saved as a cost.",
-      ],
-      buttons: [carsPage("Go to the cars", "Vehicle list")],
+      steps: ["You fill in the service intervals once per car. It has its own part in this guide."],
+      buttons: [readAbout("Service Intervals", "service")],
     }),
-    ...only(!isLow && !isHigh && !isDriver && !isRental, {
+    ...only<GuideItem>(!isLow && !isHigh && !isDriver && !isRental, {
       title: "Confirm a car, so that nobody changes it by accident",
       steps: [
         `Open ${vehicles} and check the details of the car.`,
@@ -628,7 +593,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [carsPage("Go to the cars", "Vehicle list")],
     }),
-    ...only(!isDriver && !isRental, {
+    ...only<GuideItem>(!isDriver && !isRental, {
       title: isOffice ? "Look at the condition report of a car" : "Keep a report of the state of the car",
       steps: isOffice
         ? [
@@ -646,7 +611,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: isOffice || isLow ? noButton : `Useful for the insurance, or when you sell the car. ${noButton}`,
       buttons: [carsPage("Go to the cars", "Vehicle list")],
     }),
-    ...only(handsOver, {
+    ...only<GuideItem>(handsOver, {
       title: "Give a car to somebody",
       steps: [
         `Open ${vehicles} and press Hand over car.`,
@@ -667,7 +632,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "Finished and cancelled handovers are under Past handovers.",
       buttons: [carsPage("Go to the handovers", "My Vehicles")],
     }),
-    ...only(isOffice && may("VEHICLE_ASSIGNMENT", "RECLAIM_VEHICLE"), {
+    ...only<GuideItem>(isOffice && may("VEHICLE_ASSIGNMENT", "RECLAIM_VEHICLE"), {
       title: "Take a car back without giving it to somebody else",
       steps: [
         "Open Organization. Under Vehicles you tap the pencil of the car.",
@@ -676,7 +641,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "This happens at once, without a report of how the car comes back. Do you want that report? Then hand the car over to somebody else, for example a manager.",
       buttons: [{ label: "Go to Organization", href: "/dashboard/organization", find: ["Vehicles"] }],
     }),
-    ...only(approvesCars, {
+    ...only<GuideItem>(approvesCars, {
       title: "Approve the car of a manager",
       steps: [
         "A manager can add or delete a car, but it only happens when you approve it. You see it on Home and in the bell.",
@@ -686,7 +651,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [carsPage("Go to the cars", "Pending Approval", "Vehicle list")],
     }),
-    ...only(seesFleetStatus, {
+    ...only<GuideItem>(seesFleetStatus, {
       id: "fleet-status",
       title: "Who has which car?",
       steps: [`Open ${vehicles}. Under Fleet Odometer Status you see every car with its driver, since when he has it, and the last odometer.`, "With Export CSV you download the list."],
@@ -760,7 +725,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     },
   ];
   const people: GuideItem[] = [
-    ...only(person === "solo-owner", {
+    ...only<GuideItem>(person === "solo-owner", {
       id: "people",
       title: "Let somebody help you",
       steps: [
@@ -787,7 +752,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [{ label: "Go to my assistants", href: "/dashboard/organization", find: ["Active Assistants", "Assistants"] }],
     }),
-    ...only(isOffice, {
+    ...only<GuideItem>(isOffice, {
       title: "What is on the Organization page?",
       steps: [
         "At the top: the name and the logo of your business. Tap the picture next to the name to choose a logo.",
@@ -831,32 +796,387 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
 
   // ------------------------------------------------------------------ reminders, files, settings
 
-  const reminders: GuideItem[] = only(!isRental, {
-    title: "What is in the bell?",
+  const ownerOrOffice = isSolo ? "the owner of the account" : "the office";
+  const editCar = (label: string, ...find: string[]): GuideButton =>
+    onlyCarId ? { label, href: `/dashboard/vehicles/${onlyCarId}/edit`, find } : carsPage(label, "Vehicle list");
+  const openEditCar = `Open ${vehicles} and tap the pencil of the car. ${
+    isHigh ? "Is the car Confirmed? Then ask the owner to open it first." : "Is the car Confirmed? Then first open it with the lock button."
+  }`;
+  const realOdometer = toLogbook("Type the real odometer", "Real odometer…", "Trip History");
+  const costsPage = (label: string): GuideButton => ({ label, href: "/dashboard/expenses", panel: "expenses-filters", find: ["Search and filters"] });
+
+  // ------------------------------------------------------------------ recurring trips
+
+  const recurring: GuideItem[] = [
+    ...only<GuideItem>(logsTrips || (isLow && seesLogbook), {
+      id: "recurring",
+      title: "How do recurring trips work?",
+      steps: [
+        "A recurring trip is a plan: the same trip, on fixed days of the week. You make the plan once.",
+        "Every night, shortly after 2 o'clock, the app makes the trip of that day by itself.",
+        "The app cannot see the odometer in the car. So the km of that trip are a guess: first the km that you typed, later the average of your earlier trips on this route.",
+        "The trip therefore says NEEDS CONFIRMATION. It does not count as business until somebody says that it was.",
+        "A real odometer reading, for example from a fuel slip, makes the guessed trips fit again.",
+        ...only(!isSolo, "The trip is in the name of the driver who has the car on that day."),
+      ],
+      note: "The app does not know holidays or sick days. A trip that you did not drive has to be deleted.",
+      buttons: [isLow ? toLogbook("Go to the trips", "Trip History") : { label: "Show the trips to confirm", href: toConfirmHref, find: ["Trip History"] }],
+    }),
+    ...only<GuideItem>(logsTrips, {
+      title: "Make a recurring trip",
+      steps: [
+        "Press Log a trip and fill in the trip as usual: the car, the places and the km.",
+        "Switch on \"This is a recurring work trip\".",
+        "Choose the days of the week.",
+        "Days of the month are only for special cases. If you choose them too, both must be right: a Monday that is also the 1st, for example.",
+        "Fill in the start date, the start time and the end time. The end date may stay empty.",
+        "Save it. Does it start on a later day? Then only the plan is saved now, and the first trip comes on that day.",
+      ],
+      note: "The times matter: the app uses them to put the trips of one day in the right order.",
+      buttons: [{ label: "Make a recurring trip", href: "/dashboard/logbook/new", find: ["Recurring Trip"] }],
+    }, {
+      id: "trip-confirm",
+      title: "Confirm the trips that the app made",
+      steps: [
+        ...chooseCar.map(() => `Open ${logbook} and choose the car.`),
+        isDriver
+          ? "Does the page ask for the real odometer? Then do that first. Read it in the car, type it and press Save reading."
+          : "First type the real odometer: tap Real odometer, type what the car shows and press Save reading. The guessed trips then end exactly at your reading.",
+        "Show only the trips that need confirmation.",
+        "Tap the pencil of a trip, choose Business or Private, check the km, and save.",
+        "Do this for every trip in the list.",
+      ],
+      note: isDriver
+        ? "The office checks what you chose. After that the trip is locked and you cannot change it any more."
+        : "Trips that are not confirmed do not count as business, so your tax deduction is too low until you do this.",
+      buttons: [...only(!isDriver, realOdometer), { label: "Show the trips to confirm", href: toConfirmHref, find: ["Trip History"] }],
+    }, {
+      id: "recurring-odometer",
+      title: "The app says: real odometer needed",
+      steps: [
+        "The recurring trips have guessed more than 650 km since the last real reading. That is too much to guess on.",
+        "Read the odometer in the car.",
+        `Type it in the bell, under Odometer, or in the yellow block in ${logbook}. Press Save reading.`,
+        "The app now corrects the km of the guessed trips, so that they end at your reading. Trips that you typed or confirmed yourself don't change.",
+        "After that you confirm the trips.",
+      ],
+      note: "Until you do this, the newest guessed trips cannot be confirmed. A fuel slip with the odometer helps too. So if you save your fuel, the app asks this less often.",
+      buttons: [bell("Open the bell", "odometer"), { label: `Open ${logbook}`, href: logbookHref }],
+    }),
+    ...only<GuideItem>(logsTrips && !isDriver, {
+      title: "I typed a wrong real odometer",
+      steps: [
+        `Open ${logbook}${onlyCarId ? "" : ", choose the car"} and tap Real odometer. You see the readings that were typed.`,
+        "Remove the wrong one, and type the right one.",
+        "Was the wrong one of today? Then just type it again: the last one of a day counts.",
+        "Does the app ask \"Was that one a typing mistake?\" Press \"Yes, replace that one\" if the older reading was wrong, or \"No, I check my new reading\" if the new one is.",
+      ],
+      buttons: [realOdometer],
+    }),
+    ...only<GuideItem>(logsTrips, {
+      title: "The km of a made trip are wrong",
+      steps: [
+        "Tap the pencil of the trip, type the right start and end km, and save it with Business or Private.",
+        "Does it say that there is no room for this trip? Then the car did not drive these km between two real readings. Either the trip did not happen, or its km are wrong.",
+        ...only(deletesTrips, "Delete a trip that did not happen with the bin. The app does not make that day again."),
+      ],
+      buttons: [{ label: "Show the trips to confirm", href: toConfirmHref, find: ["Trip History"] }],
+    }),
+    ...only<GuideItem>(deletesTrips, {
+      title: "Stop or change a recurring trip",
+      steps: [
+        `Press Log a trip${onlyCarId ? "" : " and choose the car"}. The plans of this car are in the list Recurring Work Trips.`,
+        "Press Delete at the one that you no longer drive.",
+        "Is only the time, the route or a day different? Delete the old plan and make a new one.",
+      ],
+      note: isDriver ? "You can only delete the plans that you made yourself. The trips that were already made stay." : "The trips that were already made stay.",
+      buttons: [{ label: "Go to the list", href: "/dashboard/logbook/new", find: ["Recurring Work Trips", "Recurring Trip"] }],
+    }),
+    ...only<GuideItem>(isOffice, {
+      title: "Check the recurring trips of the drivers",
+      steps: [
+        "A driver says himself if a recurring trip was Business or Private. The app then asks you if that is right.",
+        "Open the bell and choose Odometer. They are under Trips to check.",
+        "Is it right? Confirm it. The trip is then locked and the driver cannot change it any more.",
+        "Is it wrong? Press Correct it.",
+      ],
+      buttons: [bell("Open the bell", "odometer")],
+    }),
+  ];
+
+  // ------------------------------------------------------------------ odometer drift
+
+  const drift: GuideItem[] = only<GuideItem>(!isDriver && !isRental, {
+    id: "drift",
+    title: "What is Odometer Drift?",
     steps: [
-      ...(isSolo ? [] : ["At the top: what waits for you, like a car to take over" + (isOffice ? " or a handover to approve." : ".")]),
-      "Expired: what is already too late, like a licence disc or a tyre rotation.",
-      "Warning: what comes up in the next 90 days.",
-      "Receipts: costs without a photo of the slip.",
-      isOffice
-        ? "Odometer: km that don't fit, recurring trips that need a real reading, and trips of drivers to check."
-        : "Odometer: km that don't fit, and recurring trips that need a real reading.",
+      "The app keeps the km of every car. They must be the same as the highest real reading: from fuel, tyres, a service, or a real odometer that somebody typed.",
+      "Is there a difference of 100 km or more? That is called drift.",
+      "The app checks this after every cost with an odometer that you add, change or delete, and also every night.",
+      "Is the real reading higher than the km of the car? Then the app corrects the car by itself and you see nothing.",
+      "Are the km of the car higher than every real reading? Then the app cannot know which one is right, and it asks you.",
     ],
-    note: isLow ? "You can only look at the reminders. Ask the owner of the account to sort them out." : "Dismiss a reminder only when you have really done it.",
+    note: seesTax ? "As long as the drift is there, the Tax Summary shows steps instead of figures, because the total km could be wrong." : undefined,
+    buttons: [bell("Look in the bell", "odometer")],
+  }, {
+    title: "How does drift happen?",
+    steps: [
+      "Somebody typed a km that was too high with a cost, and later corrected or deleted that cost.",
+      "The Current Odometer in the details of the car was typed too high.",
+      "A cost with the newest odometer was deleted.",
+      "The car has driven on, but the fuel slips were not saved yet.",
+    ],
+  }, ...(isLow ? [{
+    title: "How is drift solved?",
+    steps: ["Only the owner of the account or the High assistant can solve it. Tell the owner which car it is. You see it in the bell, under Odometer."],
+    buttons: [bell("Look in the bell", "odometer")],
+  }] : [{
+    title: "Solve the drift, step by step",
+    steps: [
+      "Open the bell, choose Odometer and look under Odometer Drift (expenses).",
+      "Stored is what the app has for the car. Computed is the highest real reading.",
+      "Now look at the odometer in the car itself.",
+      "Is Stored too high, and is Computed right? Press Recalculate. The car gets the km of the highest real reading.",
+      "Is Stored right, because the car really drove that far? Then don't press Recalculate. Type the real odometer in the logbook, or add the fuel slip that is missing.",
+    ],
+    note: "Recalculate changes the km of the car, and makes the guessed recurring trips fit again. Your costs and the trips that you confirmed stay as they are.",
+    buttons: [bell("Open the bell", "odometer"), realOdometer, ...only(pays("FUEL_LOG"), costPage("Add fuel", "fuel"))],
+  }, {
+    title: "Solve it in the details of the car",
+    steps: [
+      openEditCar,
+      "Next to Current Odometer you see a button with a round arrow.",
+      "Press it. It does the same as Recalculate in the bell.",
+    ],
+    buttons: [editCar("Go to the car", "Vehicle Details")],
+  }, {
+    title: "The drift comes back, or it says 0 km",
+    steps: [
+      "Then the km of the car are right, but one of your costs does not fit with the others.",
+      "Your newest fuel slip is more than 1,000 km behind another cost, or a service is more than 2,000 km ahead of your fuel. You also see it when a car has a service but no fuel slip yet.",
+      "Is a fuel slip missing? Add it.",
+      "Is an odometer typed wrong with a fuel, tyre or service cost? Open that cost with the pencil and correct it.",
+      "The warning then goes away by itself.",
+    ],
+    note: "Recalculate and Dismiss do not help here: the app finds it again at the next check. A warning with 0 km does not hold back your tax figures.",
+    buttons: [costsPage("Look at the costs"), ...only(pays("FUEL_LOG"), costPage("Add fuel", "fuel"))],
+  }, {
+    title: isHigh ? "What does Dismiss do?" : "What do Check All and Dismiss do?",
+    steps: [
+      ...only(!isHigh, "Check All checks all cars at once, now. You don't have to wait for the night."),
+      "Dismiss only hides the warning. If the km still don't fit, it comes back at the next check.",
+    ],
+    buttons: [bell("Open the bell", "odometer")],
+  }]), ...only<GuideItem>(seesLogbook, {
+    title: "It says: Logbook far ahead of the expense readings",
+    steps: [
+      `You see this in ${logbook} and under Tax Readiness. The trips go more than 2,000 km further than the last real reading.`,
+      "So there was no fuel slip and no real odometer for a long time, or a trip has too many km.",
+      ...(isLow ? ["Ask the owner to sort it out."] : ["Add the missing fuel slips, or type the real odometer. Is a trip wrong? Correct it with the pencil."]),
+    ],
+    buttons: isLow ? [toLogbook("Go to the trips", "Trip History")] : [realOdometer, ...only(pays("FUEL_LOG"), costPage("Add fuel", "fuel"))],
+  }));
+
+  // ------------------------------------------------------------------ service intervals
+
+  const changesCars = !isLow && !isDriver && !isRental;
+  const servicePays = pays("MECHANIC_SERVICE");
+  const service: GuideItem[] = only<GuideItem>(!isRental, {
+    id: "service",
+    title: "How do the service reminders work?",
+    steps: [
+      "There are three, each on its own: Minor Service, Major Service and Brake Overhaul.",
+      "Each one is counted from the last service of that same kind that was saved as a cost.",
+      "For each one the car has an interval: so many km, and so many months. What comes first, counts.",
+      "The reminder is in the bell, under Warning. It comes 5,000 km or 90 days before, and it gets more urgent from 2,000 km or 30 days.",
+      "Is the service too late? Then it stays under Warning, at the top, as Critical.",
+    ],
+    note: `The km come from the real readings of the car. So save your fuel with the odometer, otherwise the reminder comes too late.${changesCars ? "" : ` Is a reminder there? Tell ${ownerOrOffice}.`}`,
+    buttons: [bell("Look in the bell", "warning")],
+  }, ...only<GuideItem>(changesCars, {
+    title: "Set the service intervals of a car",
+    steps: [
+      openEditCar,
+      "Under Service Intervals you fill in the km and the months for Minor, Major and Brake. You find them in the service book of the car.",
+      "Do you only want km, or only months? Then leave the other one empty.",
+      "Save the car.",
+      "Then save the last service as a cost, with its date and odometer. From there the app starts to count.",
+    ],
+    note: "No service saved yet? Then there is nothing to count from, and no reminder comes.",
+    buttons: [editCar("Go to the intervals", "Service Intervals"), ...only(servicePays, costPage("Add a service", "service"))],
+  }), ...only<GuideItem>(servicePays && !isDriver, {
+    title: "I changed the intervals later",
+    steps: [
+      "The reminder gets its km and date at the moment that you save the service. So it does not follow a new interval by itself.",
+      `Open ${expenses} and find the last service of that kind.`,
+      "Tap the pencil and save it again, without changing anything. Now the reminder uses the new interval.",
+    ],
+    buttons: [costsPage("Find the service")],
+  }, {
+    title: "The service is done",
+    steps: [
+      "Save it as a cost. Choose the right type: Minor Service, Major Service or Brake Overhaul.",
+      "The old reminder of that kind goes away by itself, and the app counts from the new odometer and date.",
+    ],
+    note: "Each kind is on its own. So a major service does not take away the reminder for the minor service. Other repairs, like the gearbox or the windscreen, have no reminder.",
+    buttons: [costPage("Add a service", "service")],
+  }, {
+    title: "There is no reminder, or it is wrong",
+    steps: [
+      "Are the intervals filled in with the car?",
+      "Was the last service saved with the right type, date and odometer? Correct it with the pencil.",
+      "Are the km of the car up to date? Save your fuel, or type the real odometer.",
+      "Did somebody press Dismiss? Then it stays hidden until the next service of that kind is saved.",
+    ],
+    buttons: [editCar("Look at the intervals", "Service Intervals"), costsPage("Look at the service")],
+  }));
+
+  // ------------------------------------------------------------------ tyre rotation
+
+  const tyrePays = pays("TIRES") && !isDriver;
+  const tyres: GuideItem[] = only<GuideItem>(!isRental, {
+    id: "tyres",
+    title: "How does the tyre rotation work?",
+    steps: [
+      "Front and back tyres do not wear the same. If you change them around in time, they last longer.",
+      {
+        text: "How often depends on which wheels drive the car:",
+        points: ["Front Wheel Drive: every 8,000 km", "Rear Wheel Drive: every 10,000 km", "All Wheel Drive and 4x4: every 6,000 km"],
+      },
+      "The app counts from the odometer at which the tyres were fitted, or from the last rotation.",
+      "From 1,000 km before, it is in the bell under Warning. When it is too late, it is under Expired as Overdue Tyre Rotations.",
+    ],
+    note: isLow ? "You can only look at it. Tell the owner when a rotation is due." : "The km come from the real readings of the car, such as your fuel slips.",
+    buttons: [bell("Look in the bell", "warning")],
+  }, ...only<GuideItem>(tyrePays, {
+    title: "Switch on the reminder",
+    steps: [
+      "You do this with the cost of the tyres. New tyres: add them as a cost. Already saved: open that cost with the pencil.",
+      "Under Rotation Tracking you switch on Enable Rotation Reminders.",
+      "Choose the Drivetrain Type. Not sure? Look in the book of the car.",
+      "Save it.",
+    ],
+    buttons: [costPage("Add tyres", "tyres"), costsPage("Find the tyres")],
+  }), ...only<GuideItem>(!isLow, {
+    title: "The tyres are rotated",
+    steps: [
+      isDriver
+        ? "First save your newest fuel slip with the odometer. The app uses the km that it knows at that moment."
+        : "First make sure that the km of the car are up to date: save the newest fuel slip, or type the real odometer. The app uses the km that it knows at that moment.",
+      "Open the bell. The reminder is under Warning, or under Expired if it was too late. Press Mark Rotated.",
+      "The reminder goes away, and the app counts the next 6,000, 8,000 or 10,000 km from here.",
+    ],
+    buttons: [bell("Open the bell", "warning"), ...only(!isDriver, realOdometer), ...only(isDriver && pays("FUEL_LOG"), costPage("Add fuel", "fuel"))],
+  }), ...only<GuideItem>(tyrePays, {
+    title: "I bought new tyres",
+    steps: [
+      "Add the new tyres as a cost, with the reminder switched on.",
+      "The old tyres still have their own reminder. Open the cost of the old tyres with the pencil, switch off Enable Rotation Reminders and save.",
+    ],
+    buttons: [costPage("Add tyres", "tyres"), costsPage("Find the old tyres")],
+  }, {
+    title: "I pressed Dismiss by mistake, or the drivetrain is wrong",
+    steps: [
+      "Dismiss stops the reminder for these tyres. It does not come back by itself, and the app does not think that they were rotated.",
+      "Do you want it back? Open the cost of the tyres with the pencil.",
+      "Check that Enable Rotation Reminders is on and that the Drivetrain Type is right, and save.",
+    ],
+    buttons: [costsPage("Find the tyres")],
+  }));
+
+  // ------------------------------------------------------------------ alerts & reminders (the bell)
+
+  const reminders: GuideItem[] = only<GuideItem>(!isRental, {
+    id: "alerts",
+    title: "How does the bell work?",
+    steps: [
+      "The bell at the top of the page is called Alerts & Reminders. The number is everything that needs attention.",
+      "A red number means that something is already too late.",
+      "Tap the bell. There are four tabs: Expired, Warning, Receipts and Odometer. The number behind a tab says how many there are.",
+      ...only(!isSolo, `Above the tabs is what waits for you, like a car to take over${isOffice ? " or a handover to approve" : ""}.`),
+      "Most reminders go away by themselves when you do what they ask.",
+    ],
+    note: isLow ? "You can only look at the reminders. Ask the owner of the account to sort them out." : undefined,
     buttons: [bell("Open the bell", "expired")],
   }, {
+    title: "The tab Expired",
+    steps: [
+      "Here is what is too late: a licence disc, a driver's licence, an insurance, a tracking contract, a roadworthy test, or a tyre rotation.",
+      ...(isLow || isDriver
+        ? [`Tell ${ownerOrOffice}${isDriver ? ", unless it is your own driver's licence. Renew that one yourself." : "."}`]
+        : [
+            "Renew it first. Then save it in the app as a cost, with the new date.",
+            "The old reminder goes away by itself. The new one comes when the new date gets near.",
+            "A tyre rotation: press Mark Rotated after it is done.",
+          ]),
+    ],
+    buttons: [
+      bell("Open this tab", "expired"),
+      ...only(pays("LICENSE_RENEWAL") && !isDriver, costPage("Licence disc renewed", "license")),
+      ...only(pays("PERSONAL_LICENSE") && !isDriver, costPage("Driver's licence renewed", "personal")),
+      ...only(pays("INSURANCE_PREMIUM") && !isDriver, costPage("Insurance renewed", "insurance")),
+      ...only(pays("ROADWORTHY") && !isDriver, costPage("Roadworthy done", "roadworthy")),
+    ],
+  }, {
+    title: "The tab Warning",
+    steps: [
+      { text: "Here is what comes soon, the most urgent first:", points: ["Critical: within 7 days", "Warning: within 30 days", "Coming Up: within 90 days", "Tyre Rotations: within 1,000 km"] },
+      "The services are here too, with the km and the date on which they are due. A service that is too late stays here, under Critical.",
+      "You don't have to do anything in the app yet. Make the appointment, and save the cost when it is done.",
+    ],
+    buttons: [bell("Open this tab", "warning"), readAbout("Service Intervals", "service"), readAbout("Tyre Rotation", "tyres")],
+  }, {
+    title: "The tab Receipts",
+    steps: isLow
+      ? ["Here are the costs without a photo of the slip. Press View expense to see the cost, and ask the owner for the slip."]
+      : isDriver
+        ? ["Here are the costs without a photo of the slip.", "Is it your fuel? Press Add Receipt Image, add the photo and save.", "For another cost you give the slip to the office."]
+        : ["Here are the costs without a photo of the slip.", "Press Add Receipt Image. The cost opens: add the photo and save.", "The line then goes away."],
+    note: "SARS can ask for the slips up to 5 years later.",
+    buttons: [bell("Open this tab", "receipts")],
+  }, {
+    title: "The tab Odometer",
+    steps: isDriver
+      ? ["Recurring Trips - real odometer needed: the app guessed too many km. Type what the odometer of the car shows, and press Save reading."]
+      : [
+          ...only(isOffice, "Trips to check: a driver chose Business or Private for a recurring trip. Confirm it or correct it."),
+          "Business km more than total km: a business trip has wrong km or is there twice, or the opening or closing odometer is wrong. No tax figures until it is right.",
+          "Closing odometer must be corrected: a trip or cost came in above the closing odometer that you locked. Correct the closing odometer under Tax Readiness.",
+          "Recurring Trips - real odometer needed: the app guessed too many km. Type what the car shows.",
+          "Odometer Drift (expenses): the km of the car don't match the real readings.",
+        ],
+    buttons: [
+      bell("Open this tab", "odometer"),
+      readAbout("Recurring Trips", "recurring"),
+      ...only(!isDriver, readAbout("Odometer Drift", "drift")),
+      ...only(addsClosing && !isDriver, taxReadiness),
+    ],
+  }, ...only<GuideItem>(!isLow, {
+    title: "What does Dismiss do?",
+    steps: isDriver
+      ? ["Dismiss hides a reminder. You can only do that with your own reminders, such as your driver's licence. Reminders of the car are for the office."]
+      : [
+          "Dismiss hides the reminder. It does not change a date or a km.",
+          "Licence, insurance, tracking or roadworthy: hidden until you save a new one.",
+          "Service: hidden until the next service of that kind.",
+          "Tyre rotation: stopped for these tyres. Use Mark Rotated if they were rotated.",
+          "Odometer Drift: it comes back if the km still don't fit.",
+        ],
+    note: "Only dismiss something that is done, or that you don't need any more.",
+    buttons: [bell("Open the bell", "expired")],
+  }), {
     title: "How does the app know the dates?",
     steps: [
       "Licence disc: from the date in the details of the car, or from the cost License Renewal.",
-      "Driver's licence, insurance and roadworthy: from the date that is filled in with that cost.",
+      "Driver's licence, insurance, tracking and roadworthy: from the date that is filled in with that cost.",
       "Services: from the last service, and the service intervals of the car.",
-      "Tyres: from the day they were fitted or last rotated.",
+      "Tyres: from the odometer at which they were fitted or last rotated.",
     ],
-    note: isLow ? undefined : isDriver ? "Is a date wrong? Tell the office." : "Is a date wrong? Correct it in that cost or in the details of the car. The reminder follows by itself.",
+    note: isLow ? undefined : isDriver ? "Is a date wrong? Tell the office." : "Is a date wrong? Correct it in that cost or in the details of the car. The reminder follows.",
   });
 
   const files: GuideItem[] = [
-    ...only(exportsTax && !isRental, {
+    ...only<GuideItem>(exportsTax && !isRental, {
       title: "Download everything of a car",
       steps: [
         "On Home you choose the car and press Export all data.",
@@ -865,12 +1185,12 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       note: "It has the trips, the costs, the fuel and the totals in one file.",
       buttons: [{ label: "Go to Home", href: "/dashboard", find: ["Export all data"] }],
     }),
-    ...only(seesLogbook && exportsTrips, {
+    ...only<GuideItem>(seesLogbook && exportsTrips, {
       title: "Download only the trips",
       steps: [`Open ${logbook}${onlyCarId ? "" : ", choose the car"} and press Export trip logs.`],
       buttons: [toLogbook("Go to the export", "Export trip logs")],
     }),
-    ...only(seesTax && exportsTax, {
+    ...only<GuideItem>(seesTax && exportsTax, {
       title: "Download the papers for SARS",
       steps: ["They are on the Tax Summary, above the figures. What each file is for, you read here under Tax."],
       buttons: [taxPage("Go to the downloads", "SARS eFiling Export", "Tax Year Summary", "No Tax Summary Available")],
@@ -892,7 +1212,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       steps: ["Open your profile.", "Tap the picture to choose a photo of yourself.", "A new password has at least 8 characters, with a capital letter, a small letter, a number and a sign such as ! or #."],
       buttons: [{ label: "Change my password", href: "/dashboard/profile", find: ["Change Password"] }],
     },
-    ...only(!isSolo, {
+    ...only<GuideItem>(!isSolo, {
       title: "Fill in my own details, like my phone and driver's licence",
       steps: [
         "Open your profile. Under User Credentials you press Edit.",
@@ -902,7 +1222,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       buttons: [{ label: "Open my details", href: "/dashboard/profile", find: ["User Credentials"] }],
     }),
     ...only(isOwner, ...permissionItems),
-    ...only(isOwner || person === "fleet-admin", {
+    ...only<GuideItem>(isOwner || person === "fleet-admin", {
       id: "visibility",
       title: isSolo ? "Feature Visibility: hide the Condition Report" : "Feature Visibility: hide the Condition Report or the Odometer",
       steps: isSolo
@@ -956,7 +1276,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [{ label: "Go to Home", href: "/dashboard" }],
     },
-    ...only(costs.length > 0, {
+    ...only<GuideItem>(costs.length > 0, {
       title: "The quickest way to save a cost",
       steps: [
         `On Home, under ${isDriver ? "Log Expense" : "Add Expense"}, there is a button for each kind of cost.`,
@@ -964,7 +1284,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [{ label: "Show me", href: "/dashboard", find: ["Log Expense", "Add Expense"] }],
     }),
-    ...only(addsOpening, {
+    ...only<GuideItem>(addsOpening, {
       title: "A car on Home says Needs confirmation",
       steps: [
         "The opening odometer of this tax year is not there yet, or it is there but not confirmed.",
@@ -975,7 +1295,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       ],
       buttons: [taxReadiness],
     }),
-    ...only(isDriver || isRental, {
+    ...only<GuideItem>(isDriver || isRental, {
       title: "There is no car on Home",
       steps: ["Then no car is in your name yet. Ask the office to hand one over to you.", "Does it say \"A car is waiting for you\"? Then first fill in your part of the handover."],
       buttons: [carsPage("Go to my car", "My Vehicles")],
@@ -1061,12 +1381,16 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
   const topics: GuideTopic[] = [
     { id: "start", title: "Start here", items: startItems[person] },
     { id: "home", title: "Home", items: home },
+    { id: "reminders", title: "Alerts & Reminders", items: reminders },
     { id: "trips", title: "Trips", items: trips },
+    { id: "recurring", title: "Recurring Trips", items: recurring },
+    { id: "drift", title: "Odometer Drift", items: drift },
     { id: "costs", title: "Costs", items: costItems },
+    { id: "service", title: "Service Intervals", items: service },
+    { id: "tyres", title: "Tyre Rotation", items: tyres },
     { id: "tax", title: "Tax", items: tax },
     { id: "cars", title: isDriver || isRental ? "My car" : "Cars", items: carItems },
     { id: "people", title: isSolo ? "Assistants" : "Organization", items: people },
-    { id: "reminders", title: "Reminders", items: reminders },
     { id: "files", title: "Downloads", items: files },
     { id: "settings", title: "Settings & profile", items: settings },
   ];

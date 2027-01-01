@@ -11,6 +11,7 @@ import { AlertTriangle, Car, Check, ExternalLink, RefreshCw } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { GuideHint } from '@/components/navigation/guide-hint'
 import { BIG_JUMP_KM, RealOdometerError, realOdometerReason, realOdometerSavedText, saveRealOdometer } from '@/components/dashboard/real-odometer'
 import { api } from '@/lib/api/client'
 import { useAuth } from '@/lib/contexts/auth-context'
@@ -277,6 +278,7 @@ export function RecurringOdometerBanner({
             limit. The guessed trips now end at {current.guessedOdometer.toLocaleString()} km, but that is only an
             estimate.
           </p>
+          <GuideHint topic="recurring" item="recurring-odometer" about="Recurring Trips" />
           {isLowAssistant ? (
           <p className="text-xs">
             <span className="font-medium">To fix it:</span> please ask the account owner to type the real odometer.

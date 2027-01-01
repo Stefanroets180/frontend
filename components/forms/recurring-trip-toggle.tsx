@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { GuideHint } from "@/components/navigation/guide-hint";
 
 interface RecurringTripToggleProps {
   onRecurringChange: (isRecurring: boolean, days: string[], daysOfMonth: number[], startDate?: string, endDate?: string, startTime?: string, endTime?: string) => void;
@@ -65,6 +66,9 @@ export default function RecurringTripToggle({ onRecurringChange }: RecurringTrip
           />
           <span className="text-sm text-foreground">This is a recurring work trip</span>
         </label>
+      </div>
+      <div className="-mt-3 mb-3">
+        <GuideHint topic="recurring" item="recurring" about="Recurring Trip" />
       </div>
 
       {isRecurring && (

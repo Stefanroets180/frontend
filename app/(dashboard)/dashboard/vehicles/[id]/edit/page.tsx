@@ -14,6 +14,7 @@ import { api } from "@/lib/api/client";
 import { announceOdometerChanged } from "@/lib/hooks/use-odometer-changed";
 import { Vehicle, FuelType } from "@/lib/types/database";
 import { useMyPermissions } from "@/hooks/usePermissions";
+import { GuideHint } from "@/components/navigation/guide-hint";
 
 export default function EditVehiclePage() {
   const router = useRouter();
@@ -467,6 +468,7 @@ export default function EditVehiclePage() {
         <Card>
           <CardHeader>
             <CardTitle>Service Intervals</CardTitle>
+            <GuideHint topic="service" item="service" about="Service Intervals" />
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-4">

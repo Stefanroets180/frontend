@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { GuideHint } from "@/components/navigation/guide-hint";
 import { z } from "zod";
 import { format } from "date-fns";
 import {
@@ -547,6 +548,7 @@ export function TyrePurchaseForm({
             <RotateCcw className="h-5 w-5 text-chart-5" />
             Rotation Tracking
           </CardTitle>
+          <GuideHint topic="tyres" item="tyres" about="Rotation Tracking" />
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Enable Rotation Toggle */}

@@ -12,18 +12,23 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
   Bell,
+  BookOpen,
   Calculator,
   Car,
   ChevronDown,
+  CircleDot,
   CircleHelp,
   Download,
   Flag,
+  Gauge,
   House,
   Info,
   Receipt,
+  Repeat,
   Route,
   Settings,
   Users,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,6 +80,10 @@ const TOPIC_ICONS: Record<GuideTopicId, LucideIcon> = {
   start: Flag,
   home: House,
   trips: Route,
+  recurring: Repeat,
+  drift: Gauge,
+  service: Wrench,
+  tyres: CircleDot,
   costs: Receipt,
   tax: Calculator,
   cars: Car,
@@ -108,8 +117,17 @@ function guidePersonOf(isFleet: boolean, role?: UserRole, assistantRole?: string
 }
 
 /** Closes the guide and brings the reader to the right place */
-function GoButton({ button, first }: { button: GuideButton; first: boolean }) {
+function GoButton({ button, first, onTopic }: { button: GuideButton; first: boolean; onTopic: (id: GuideTopicId) => void }) {
   const look = "h-auto min-h-[44px] gap-2 whitespace-normal py-2 text-left";
+  const { topic } = button;
+  if (topic) {
+    return (
+      <Button variant={first ? "default" : "outline"} className={look} onClick={() => onTopic(topic)}>
+        <BookOpen className="h-4 w-4 shrink-0" />
+        {button.label}
+      </Button>
+    );
+  }
   if (button.bell) {
     return (
       <DialogClose asChild>
@@ -133,12 +151,12 @@ function GoButton({ button, first }: { button: GuideButton; first: boolean }) {
   );
 }
 
-function Buttons({ buttons }: { buttons?: GuideButton[] }) {
+function Buttons({ buttons, onTopic }: { buttons?: GuideButton[]; onTopic: (id: GuideTopicId) => void }) {
   if (!buttons?.length) return null;
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       {buttons.map((button, index) => (
-        <GoButton key={button.label} button={button} first={index === 0} />
+        <GoButton key={button.label} button={button} first={index === 0} onTopic={onTopic} />
       ))}
     </div>
   );
@@ -159,7 +177,7 @@ function StepText({ step }: { step: GuideStep }) {
 }
 
 /** One question: tap it to read what to do */
-function GuideQuestion({ item, asked }: { item: GuideItem; asked: boolean }) {
+function GuideQuestion({ item, asked, onTopic }: { item: GuideItem; asked: boolean; onTopic: (id: GuideTopicId) => void }) {
   const ref = useRef<HTMLDetailsElement>(null);
 
   // The page asked for exactly this question
@@ -195,14 +213,14 @@ function GuideQuestion({ item, asked }: { item: GuideItem; asked: boolean }) {
             <span>{item.note}</span>
           </p>
         )}
-        <Buttons buttons={item.buttons} />
+        <Buttons buttons={item.buttons} onTopic={onTopic} />
       </div>
     </details>
   );
 }
 
 /** Start here: the first steps, all in view */
-function StartStep({ item, number }: { item: GuideItem; number: number }) {
+function StartStep({ item, number, onTopic }: { item: GuideItem; number: number; onTopic: (id: GuideTopicId) => void }) {
   return (
     <li className="flex gap-3 rounded-xl border bg-card p-4">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">
@@ -215,7 +233,7 @@ function StartStep({ item, number }: { item: GuideItem; number: number }) {
             <StepText step={step} />
           </p>
         ))}
-        <Buttons buttons={item.buttons} />
+        <Buttons buttons={item.buttons} onTopic={onTopic} />
       </div>
     </li>
   );
@@ -377,14 +395,14 @@ export function AppUsageGuideDialog({
           {topic.id === "start" ? (
             <ol className="space-y-3">
               {topic.items.map((item, index) => (
-                <StartStep key={item.title} item={item} number={index + 1} />
+                <StartStep key={item.title} item={item} number={index + 1} onTopic={showTopic} />
               ))}
             </ol>
           ) : (
             <div className="space-y-2">
               <p className="pb-1 text-sm text-muted-foreground">Tap what you want to know.</p>
               {topic.items.map((item) => (
-                <GuideQuestion key={`${topic.id}-${item.title}`} item={item} asked={Boolean(askedItem) && item.id === askedItem} />
+                <GuideQuestion key={`${topic.id}-${item.title}`} item={item} asked={Boolean(askedItem) && item.id === askedItem} onTopic={showTopic} />
               ))}
             </div>
           )}
