@@ -34,10 +34,10 @@ export const authService = {
     }
   },
 
-  register: async (userData: RegisterRequest): Promise<AuthResponse> => {
+  // The server gives no session at sign-up: the email must be confirmed first
+  register: async (userData: RegisterRequest): Promise<void> => {
     try {
-      const { data } = await api.post('/auth/register', userData, true)
-      return normalizeAuthResponse(data)
+      await api.post('/auth/register', userData, true)
     } catch (error) {
       console.error('Registration failed:', error)
       throw error

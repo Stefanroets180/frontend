@@ -21,7 +21,7 @@ function ConfirmEmailContent() {
     
     if (!token) {
       setStatus("error");
-      setMessage("Invalid verification link. Please request a new confirmation email.");
+      setMessage("This link is not complete. Sign in with your email and password and we send you a new one.");
       return;
     }
 
@@ -60,7 +60,7 @@ function ConfirmEmailContent() {
           const errorText = await response.text();
           console.error("Verification failed:", response.status, errorText);
           setStatus("error");
-          setMessage("Invalid or expired verification link. Please request a new confirmation email.");
+          setMessage("This link does not work any more. Did you already confirm your email? Then you can just sign in. If not, sign in too and we send you a new link.");
         }
       } catch (error) {
         console.error("Verification error:", error);
@@ -126,11 +126,11 @@ function ConfirmEmailContent() {
                 <AlertDescription>{message}</AlertDescription>
               </Alert>
               <Button
-                onClick={() => router.push("/register")}
+                onClick={() => router.push("/login")}
                 variant="outline"
                 className="w-full"
               >
-                Back to Registration
+                Go to Sign In
               </Button>
             </div>
           )}

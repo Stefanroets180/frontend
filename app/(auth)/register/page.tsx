@@ -24,7 +24,6 @@ import {
 import { Truck, Eye, EyeOff, AlertCircle, User, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authService } from "@/components/auth/auth-service";
-import { persistAuthSession } from "@/lib/auth/normalize-auth-response";
 
 export const dynamic = 'force-dynamic';
 
@@ -80,14 +79,21 @@ export default function RegisterPage() {
       return;
     }
 
-    if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters");
+    // The same rules as the server (RegisterRequest)
+    if (
+      formData.password.length < 8 ||
+      !/[A-Z]/.test(formData.password) ||
+      !/[a-z]/.test(formData.password) ||
+      !/[0-9]/.test(formData.password) ||
+      !/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(formData.password)
+    ) {
+      setError("The password needs at least 8 characters, with a capital letter, a small letter, a number and a special character like ! or #");
       return;
     }
 
     setIsLoading(true);
     try {
-      const data = await authService.register({
+      await authService.register({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
@@ -99,10 +105,7 @@ export default function RegisterPage() {
         organizationMode: accountType === "business" ? businessMode : "SOLO",
       });
 
-      // Do NOT persist auth session - user must verify email first
-      // persistAuthSession(data);
-
-      // Show verification message instead of redirecting
+      // No session yet: the email must be confirmed first. Show verification message instead of redirecting
       setShowVerificationMessage(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -138,7 +141,7 @@ export default function RegisterPage() {
           </CardDescription>
           {step === 2 && accountType === "individual" && !showVerificationMessage && (
             <p className="text-xs text-muted-foreground mt-2">
-              After adding your vehicle, you can edit it anytime at <span className="font-mono">/dashboard/vehicles</span> to add optional details like VIN, insurance policy, or license expiry.
+              After adding your vehicle, you can edit it anytime under Vehicles to add optional details like VIN, insurance policy, or license expiry.
             </p>
           )}
         </CardHeader>
@@ -383,6 +386,9 @@ export default function RegisterPage() {
                       )}
                     </button>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    At least 8 characters, with a capital letter, a small letter, a number and a special character like ! or #
+                  </p>
                 </div>
 
                 <div className="space-y-2">

@@ -708,19 +708,27 @@ function SettingsContent() {
           </CardHeader>
           <CardContent className="space-y-2">
             <StatusRow
-              label="API Server"
-              ok={dbStatus === "up"}
-              loading={dbStatus === "loading"}
-              detail="Spring Boot on port 8080"
-            />
-            <StatusRow
-              label="Database (PostgreSQL)"
+              label="App"
               ok={dbStatus === "up"}
               loading={dbStatus === "loading"}
               detail={
                 dbStatus === "up"
-                  ? "Connected via backend"
-                  : "Cannot reach API — start backend & PostgreSQL"
+                  ? "Working"
+                  : dbStatus === "loading"
+                  ? "Checking..."
+                  : "Not reachable. Check your internet and try again"
+              }
+            />
+            <StatusRow
+              label="Your data"
+              ok={dbStatus === "up"}
+              loading={dbStatus === "loading"}
+              detail={
+                dbStatus === "up"
+                  ? "Working"
+                  : dbStatus === "loading"
+                  ? "Checking..."
+                  : "Not reachable. Check your internet and try again"
               }
             />
           </CardContent>
