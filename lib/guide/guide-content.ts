@@ -188,7 +188,9 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       "Fill in the Condition report and the Odometer with a photo, and press Send my part.",
       "The office looks at it and approves it. Until then the car stays with you in the app.",
     ],
-    note: isRental ? "Fill up the tank before you return the car, so that you don't pay extra for the fuel." : undefined,
+    note: isRental
+      ? "Fill up the tank before you return the car, so that you don't pay extra for the fuel. Do you want to return the car, and don't you see this on Home? Then call the company that gave you the car."
+      : undefined,
     buttons: [carsPage("Go to the handover", "My Vehicles")],
   };
 
@@ -242,7 +244,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       steps: [
         ...(onlyCarId ? [`Open ${logbook}.`] : [`Open ${logbook} and choose the car.`]),
         "Under Logbook summary and filters you choose All Trips, Business Only, Private Only or Needs confirmation, and the month.",
-        "The blocks above it show the business km, the private km and the Business Use Ratio: the part of your km that was for work. Your tax is worked out with that part.",
+        `The blocks above it show the business km, the private km and the Business Use Ratio: the part of the km that was for work.${isDriver ? "" : " The tax is worked out with that part."}`,
       ],
       buttons: [{ label: "Open the filters", href: logbookHref, panel: "logbook-summary", find: ["Logbook summary and filters"] }],
     }),
@@ -380,7 +382,10 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     }),
     ...only<GuideItem>(!isRental && !isLow, {
       title: "A slip is missing",
-      steps: ["Open the bell and choose Receipts. There you see every cost without a photo.", "Press Add Receipt Image and add the photo."],
+      steps: [
+        "Open the bell and choose Receipts. There you see every cost without a photo.",
+        isDriver ? "Is it your fuel? Press Add Receipt Image and add the photo. For another cost you give the slip to the office." : "Press Add Receipt Image and add the photo.",
+      ],
       buttons: [bell("Open the bell", "receipts")],
     }),
   ];
@@ -407,10 +412,15 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       title: "What does the Tax Summary do?",
       steps: [
         "It is a calculator. It reads the km and the costs of the car, and works out what may come off the taxable income.",
-        "It changes nothing in your records, and it is worked out again every time. So when you correct a trip or a cost, the answer is right again at once.",
+        "It changes nothing in your records, and it is worked out again every time. So when a trip or a cost is corrected, the answer is right again at once.",
         "It works per car and per tax year. A tax year runs from 1 March to the end of February.",
         noFiguresYet,
       ],
+      note: isHigh
+        ? "In this part of the guide, \"you\" is the owner of the car: it is about his work, his boss and his tax."
+        : isOffice
+          ? "Where it says Employee in this part, \"you\" is the employee who uses the car."
+          : undefined,
       buttons: [taxPage("Open the Tax Summary")],
     }),
     ...only<GuideItem>(addsOpening, {
@@ -445,7 +455,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
         "Second-hand: also fill in how many years you expect to use it.",
         "Tick the base value to confirm it, and press Save Acquisition Details.",
       ],
-      note: "As long as this is not complete, wear-and-tear is not counted and your deduction is too low.",
+      note: `As long as this is not complete, wear-and-tear is not counted and your deduction is too low.${ownBusiness === "Company" ? " A leased car has no wear-and-tear: the lease payments count instead." : ""}`,
       buttons: [taxPage("Go to Acquisition Facts", "Acquisition Facts", "Vehicle Tax Profile Configuration")],
     }, {
       title: "Employee: a travel allowance, or paid per km?",
@@ -558,7 +568,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       id: "vehicles",
       title: isDriver || isRental ? "What do I see at my car?" : "What do I see at a car?",
       steps: [
-        "Odometer: the last real reading, for example from a fuel slip. A trip does not change it.",
+        `Odometer: the last real reading, for example from a fuel slip.${isRental ? "" : " A trip does not change it."}`,
         ...only(!isDriver && !isRental, "Confirmed, with a lock: the details of the car are fixed and cannot be changed by accident."),
         ...only(!isSolo, "Being handed over: the car is on its way to somebody else. At the top of the page you see whose turn it is."),
         ...only(isOffice, "Pending Approval or Pending Deletion: a manager added or deleted the car, and the owner or an admin still has to approve it."),
@@ -594,7 +604,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       buttons: [carsPage("Go to the cars", "Vehicle list")],
     }),
     ...only<GuideItem>(!isDriver && !isRental, {
-      title: isOffice ? "Look at the condition report of a car" : "Keep a report of the state of the car",
+      title: isOffice || isLow ? "Look at the condition report of a car" : "Keep a report of the state of the car",
       steps: isOffice
         ? [
             `Open ${vehicles} and press Condition Report at the car. You see what the person who has the car now filled in.`,
@@ -815,12 +825,14 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       steps: [
         "A recurring trip is a plan: the same trip, on fixed days of the week. You make the plan once.",
         "Every night, shortly after 2 o'clock, the app makes the trip of that day by itself.",
-        "The app cannot see the odometer in the car. So the km of that trip are a guess: first the km that you typed, later the average of your earlier trips on this route.",
+        "The app cannot see the odometer in the car. So the km of that trip are a guess: first the km that were typed with the plan, later the average of earlier trips on this route.",
         "The trip therefore says NEEDS CONFIRMATION. It does not count as business until somebody says that it was.",
         "A real odometer reading, for example from a fuel slip, makes the guessed trips fit again.",
         ...only(!isSolo, "The trip is in the name of the driver who has the car on that day."),
       ],
-      note: "The app does not know holidays or sick days. A trip that you did not drive has to be deleted.",
+      note: isLow
+        ? "Only the owner or the High assistant can confirm, correct or delete these trips. Do you see many that say NEEDS CONFIRMATION? Tell the owner."
+        : "The app does not know holidays or sick days. A trip that you did not drive has to be deleted.",
       buttons: [isLow ? toLogbook("Go to the trips", "Trip History") : { label: "Show the trips to confirm", href: toConfirmHref, find: ["Trip History"] }],
     }),
     ...only<GuideItem>(logsTrips, {
@@ -992,7 +1004,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       "The reminder is in the bell, under Warning. It comes 5,000 km or 90 days before, and it gets more urgent from 2,000 km or 30 days.",
       "Is the service too late? Then it stays under Warning, at the top, as Critical.",
     ],
-    note: `The km come from the real readings of the car. So save your fuel with the odometer, otherwise the reminder comes too late.${changesCars ? "" : ` Is a reminder there? Tell ${ownerOrOffice}.`}`,
+    note: `The km come from the real readings of the car. ${isLow ? "If fuel is not saved, the reminder comes too late." : "So save your fuel with the odometer, otherwise the reminder comes too late."}${changesCars ? "" : ` Is a reminder there? Tell ${ownerOrOffice}.`}`,
     buttons: [bell("Look in the bell", "warning")],
   }, ...only<GuideItem>(changesCars, {
     title: "Set the service intervals of a car",
@@ -1104,7 +1116,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     steps: [
       "Here is what is too late: a licence disc, a driver's licence, an insurance, a tracking contract, a roadworthy test, or a tyre rotation.",
       ...(isLow || isDriver
-        ? [`Tell ${ownerOrOffice}${isDriver ? ", unless it is your own driver's licence. Renew that one yourself." : "."}`]
+        ? [`Tell ${ownerOrOffice}${isDriver ? ". Is it your own driver's licence? Renew it, and give the office the new date." : "."}`]
         : [
             "Renew it first. Then save it in the app as a cost, with the new date.",
             "The old reminder goes away by itself. The new one comes when the new date gets near.",
@@ -1123,7 +1135,9 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     steps: [
       { text: "Here is what comes soon, the most urgent first:", points: ["Critical: within 7 days", "Warning: within 30 days", "Coming Up: within 90 days", "Tyre Rotations: within 1,000 km"] },
       "The services are here too, with the km and the date on which they are due. A service that is too late stays here, under Critical.",
-      "You don't have to do anything in the app yet. Make the appointment, and save the cost when it is done.",
+      isLow || isDriver
+        ? `Tell ${ownerOrOffice} what is coming, so that it is done in time.`
+        : "You don't have to do anything in the app yet. Make the appointment, and save the cost when it is done.",
     ],
     buttons: [bell("Open this tab", "warning"), readAbout("Service Intervals", "service"), readAbout("Tyre Rotation", "tyres")],
   }, {
@@ -1142,15 +1156,18 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
       : [
           ...only(isOffice, "Trips to check: a driver chose Business or Private for a recurring trip. Confirm it or correct it."),
           "Business km more than total km: a business trip has wrong km or is there twice, or the opening or closing odometer is wrong. No tax figures until it is right.",
-          "Closing odometer must be corrected: a trip or cost came in above the closing odometer that you locked. Correct the closing odometer under Tax Readiness.",
-          "Recurring Trips - real odometer needed: the app guessed too many km. Type what the car shows.",
+          `Closing odometer must be corrected: a trip or cost came in above the locked closing odometer.${
+            changesReadings ? " Correct the closing odometer under Tax Readiness." : isLow ? "" : " Ask the owner or an admin to correct it."
+          }`,
+          `Recurring Trips - real odometer needed: the app guessed too many km.${isLow ? "" : " Type what the car shows."}`,
           "Odometer Drift (expenses): the km of the car don't match the real readings.",
+          ...only(isLow, "Do you see one of these? Tell the owner which car it is."),
         ],
     buttons: [
       bell("Open this tab", "odometer"),
       readAbout("Recurring Trips", "recurring"),
       ...only(!isDriver, readAbout("Odometer Drift", "drift")),
-      ...only(addsClosing && !isDriver, taxReadiness),
+      ...only(changesReadings && !isDriver, taxReadiness),
     ],
   }, ...only<GuideItem>(!isLow, {
     title: "What does Dismiss do?",
@@ -1283,6 +1300,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
         `On Home, under ${isDriver ? "Log Expense" : "Add Expense"}, there is a button for each kind of cost.`,
         "Tap it, and you are in the right form at once.",
       ],
+      note: isDriver || isRental ? "You see these buttons as soon as a car is yours." : undefined,
       buttons: [{ label: "Show me", href: "/dashboard", find: ["Log Expense", "Add Expense"] }],
     }),
     ...only<GuideItem>(addsOpening, {
@@ -1345,7 +1363,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     ],
     "fleet-owner": [
       { ...addCar, title: "Add the cars", steps: ["Registration, make, model, fuel, and what the odometer shows now."], note: undefined },
-      { title: "Invite your people", steps: ["Managers, drivers and customers. Everybody gets his own way in, and sees only his own things."], buttons: [{ label: "Go to the team", href: "/dashboard/organization", find: ["Invite", "Team Members"] }] },
+      { title: "Invite your people", steps: ["Managers, drivers and customers. Everybody signs in with his own email address, and sees only what is meant for him."], buttons: [{ label: "Go to the team", href: "/dashboard/organization", find: ["Invite", "Team Members"] }] },
       { title: "Give every driver his car", steps: ["With Hand over car. The driver fills in the state of the car and the odometer."], buttons: [carsPage("Go to the cars", "Hand over car", "Vehicle list")] },
       { ...opening, title: "Add the opening odometer of every car" },
       { title: "Check what every role may do", steps: ["The app starts with a good setup. Change it if your business works differently. How it works, you read here under Settings."], buttons: [openPermissions] },
