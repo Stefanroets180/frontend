@@ -1132,10 +1132,15 @@ export default function DashboardPage() {
           {
             label: `${vehicleCount} ${vehicleCount === 1 ? "vehicle" : "vehicles"}`,
           },
-          {
-            label: selectedVehicleComplianceStatus ?? "Needs confirmation",
-            tone: getComplianceSummaryTone(selectedVehicleComplianceStatus),
-          },
+          // A rental customer has no logbook and no tax
+          ...(isRentalCustomer
+            ? []
+            : [
+                {
+                  label: selectedVehicleComplianceStatus ?? "Needs confirmation",
+                  tone: getComplianceSummaryTone(selectedVehicleComplianceStatus),
+                },
+              ]),
         ]
       : [
           {
@@ -1181,9 +1186,9 @@ export default function DashboardPage() {
   const taxToggleTone = getComplianceSummaryTone(
     selectedVehicleComplianceStatus,
   );
-  const vehiclesToggleTone = getComplianceSummaryTone(
-    selectedVehicleComplianceStatus,
-  );
+  const vehiclesToggleTone: DashboardSummaryTone = isRentalCustomer
+    ? "info"
+    : getComplianceSummaryTone(selectedVehicleComplianceStatus);
   const analyticsTone: DashboardSummaryTone = "info";
   const addExpenseToggleTone: DashboardSummaryTone = "activity";
   const logbookToggleTone: DashboardSummaryTone =
@@ -1288,7 +1293,7 @@ export default function DashboardPage() {
                     <span className="flex items-center gap-2">
                       <VehicleLogo make={v.make} size="sm"  />
                       {vehicleLabel(v)}
-                      {complianceStatus === "Fully confirmed" ? (
+                      {isRentalCustomer ? null : complianceStatus === "Fully confirmed" ? (
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                       ) : complianceStatus === "Opening reading confirmed" ? (
                         <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" />
@@ -1523,10 +1528,12 @@ export default function DashboardPage() {
                   : "L/100km"
               }
             />
-            <TripSummaryChart
-              data={tripSummaryData}
-              title="Trip Distance — Business vs Private"
-            />
+            {!isRentalCustomer && (
+              <TripSummaryChart
+                data={tripSummaryData}
+                title="Trip Distance — Business vs Private"
+              />
+            )}
           </div>
         </div>
       )}
@@ -1546,8 +1553,9 @@ export default function DashboardPage() {
               <p
                 className={`text-sm ${DASHBOARD_PANEL_SUBTITLE_STYLES[vehiclesToggleTone]}`}
               >
-                Switch the vehicle you are viewing and check each vehicle’s tax
-                confirmation status.
+                {isRentalCustomer
+                  ? "The vehicle that is assigned to you."
+                  : "Switch the vehicle you are viewing and check each vehicle’s tax confirmation status."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 self-start">
@@ -1667,14 +1675,16 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Compliance badge */}
-                        <Link href="/dashboard/settings">
-                          <Badge
-                            variant="outline"
-                            className={`shrink-0 self-start text-xs sm:self-auto cursor-pointer hover:opacity-80 transition-opacity ${badgeClasses}`}
-                          >
-                            {complianceStatus}
-                          </Badge>
-                        </Link>
+                        {!isRentalCustomer && (
+                          <Link href="/dashboard/settings">
+                            <Badge
+                              variant="outline"
+                              className={`shrink-0 self-start text-xs sm:self-auto cursor-pointer hover:opacity-80 transition-opacity ${badgeClasses}`}
+                            >
+                              {complianceStatus}
+                            </Badge>
+                          </Link>
+                        )}
                       </CardContent>
                     </Card>
                   </button>

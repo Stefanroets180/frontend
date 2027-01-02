@@ -966,7 +966,7 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     title: "The drift comes back, or it says 0 km",
     steps: [
       "Then the km of the car are right, but one of your costs does not fit with the others.",
-      "Your newest fuel slip is more than 1,000 km behind another cost, or a service is more than 2,000 km ahead of your fuel. You also see it when a car has a service but no fuel slip yet.",
+      "Your newest fuel slip is more than 1,000 km behind another cost, or a service is more than 2,000 km ahead of your fuel.",
       "Is a fuel slip missing? Add it.",
       "Is an odometer typed wrong with a fuel, tyre or service cost? Open that cost with the pencil and correct it.",
       "The warning then goes away by itself.",
@@ -1017,15 +1017,17 @@ export function buildGuide({ person, isBusinessFleet, may, onlyCarId }: GuideRea
     ],
     note: "No service saved yet? Then there is nothing to count from, and no reminder comes.",
     buttons: [editCar("Go to the intervals", "Service Intervals"), ...only(servicePays, costPage("Add a service", "service"))],
-  }), ...only<GuideItem>(servicePays && !isDriver, {
-    title: "I changed the intervals later",
-    steps: [
-      "The reminder gets its km and date at the moment that you save the service. So it does not follow a new interval by itself.",
-      `Open ${expenses} and find the last service of that kind.`,
-      "Tap the pencil and save it again, without changing anything. Now the reminder uses the new interval.",
-    ],
-    buttons: [costsPage("Find the service")],
   }, {
+    title: "Can I change the intervals later?",
+    steps: [
+      "Yes. Change them at the car, and save the car.",
+      "The app then counts again from the last service of that kind. You don't have to change the service itself.",
+      "Is the next service now further away? Then the reminder goes away by itself, and it comes back when it is time.",
+      "Do you empty the km and the months of one kind? Then there is no reminder for that kind any more.",
+    ],
+    note: "Did somebody press Dismiss on that reminder? Then it stays hidden until the next service of that kind is saved.",
+    buttons: [editCar("Go to the intervals", "Service Intervals")],
+  }), ...only<GuideItem>(servicePays && !isDriver, {
     title: "The service is done",
     steps: [
       "Save it as a cost. Choose the right type: Minor Service, Major Service or Brake Overhaul.",
